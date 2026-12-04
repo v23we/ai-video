@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gemini 4 Neon · 15s Promo (9:16)</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :root {
+    --font-sans: "PingFang SC", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    --font-mono: "SF Mono", "SFNSMono", ui-monospace, Menlo, Monaco, monospace;
+    --ink-dark: #191A1D;
+    --ink-muted: #5C5F66;
+    --coral: #FF5A36;
+    --amber: #FF9442;
+    --gold: #FFE8B6;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #141416;
+    font-family: var(--font-sans);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.capture-mode {
+    background: #DCDCD9;
+    display: block;
+  }
+
+  #viewport-wrap {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    transform-origin: center center;
+  }
+
+  body.capture-mode #viewport-wrap {
+    transform: none !important;
+  }
+
+  /* =========================================================
+     STUDIO STAGE (1080 x 1920 exact 9:16)
+     ========================================================= */
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #EDEDEB;
+    user-select: none;
+  }
+
+  /* Subtle warm studio ambient bounce behind neon hero cards (moves physically on desk surface) */
+  #studio-glow {
+    position: absolute;
+    left: 50%;
+    top: 760px;
+    width: 980px;
+    height: 980px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(255, 102, 56, 0.16) 0%, rgba(255, 152, 74, 0.06) 40%, rgba(255, 152, 74, 0) 72%);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 4;
+  }
+
+  /* Subtle vignette framing (deepens gently during rack-focus blur) */
+  #vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 92% 86% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.16) 100%);
+    opacity: 0.62;
+    z-index: 88;
+  }
+
+  /* Camera wrapper for dynamic dolly push/pull, close-up cuts & FastPushBlur */
+  #camera {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+    z-index: 10;
+  }
+
+  /* =========================================================
+     TOP ARCHITECTURAL STATUS PILL
+     ========================================================= */
+  #top-pill {
+    position: absolute;
+    top: 102px;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 52px;
+    padding: 0 26px 0 20px;
+    border-radius: 999px;
+    background: rgba(252, 252, 250, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    box-shadow:
+      0 10px 26px rgba(0, 0, 0, 0.09),
+      0 2px 6px rgba(0, 0, 0, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 70;
+  }
+
+  .top-pill-star {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  #top-pill-text {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #2B2C30;
+    white-space: nowrap;
+  }
+
+  .top-pill-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--coral);
+    box-shadow: 0 0 10px rgba(255, 90, 54, 0.75);
+    margin-left: 2px;
+  }
+
+  /* =========================================================
+     MACOS WINDOW PRIMITIVES
+     ========================================================= */
+  .mac-window {
+    background: #1A1B1E;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+      0 34px 70px -14px rgba(0, 0, 0, 0.36),
+      0 12px 24px -6px rgba(0, 0, 0, 0.20),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    color: #E6E7EC;
+  }
+
+  .mac-titlebar {
+    height: 48px;
+    background: linear-gradient(180deg, #242529 0%, #1D1E22 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    position: relative;
+  }
+
+  .traffic-lights {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .tl {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+  }
+  .tl-r { background: #FF5F56; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16); }
+  .tl-y { background: #FFBD2E; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16); }
+  .tl-g { background: #27C93F; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16); }
+
+  .mac-search-pill {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 28px;
+    min-width: 260px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #B4B7C0;
+    letter-spacing: 0.01em;
+  }
+
+  /* =========================================================
+     NEON CINEMA VIEWPORT (Signature Gemini 4 Neon Look)
+     ========================================================= */
+  .neon-stage-box {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(180deg, #07080B 0%, #0E1117 58%, #151C22 100%);
+    overflow: hidden;
+  }
+
+  .neon-ambient-halo {
+    position: absolute;
+    left: 50%;
+    top: 43%;
+    width: 88%;
+    height: 70%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(ellipse at center,
+      rgba(255, 95, 48, 0.44) 0%,
+      rgba(255, 134, 56, 0.18) 38%,
+      rgba(255, 95, 48, 0) 72%);
+    pointer-events: none;
+  }
+
+  .neon-sign-frame {
+    position: absolute;
+    left: 50%;
+    top: 43%;
+    transform: translate(-50%, -50%);
+    padding: 24px 40px 22px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(20, 16, 15, 0.88) 0%, rgba(12, 11, 12, 0.94) 100%);
+    border: 1.5px solid rgba(255, 124, 66, 0.34);
+    box-shadow:
+      0 0 38px rgba(255, 90, 44, 0.28),
+      inset 0 0 22px rgba(255, 110, 52, 0.14),
+      0 18px 40px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .neon-lockup-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .neon-wordmark {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #FFF4DC;
+    text-shadow:
+      0 0 6px rgba(255, 240, 200, 0.95),
+      0 0 18px rgba(255, 122, 54, 0.92),
+      0 0 36px rgba(255, 76, 36, 0.78),
+      0 0 66px rgba(255, 62, 24, 0.55);
+    white-space: nowrap;
+  }
+
+  .neon-subtext {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.28em;
+    color: rgba(255, 198, 146, 0.82);
+    text-shadow: 0 0 12px rgba(255, 110, 52, 0.65);
+    text-transform: uppercase;
+  }
+
+  /* =========================================================
+     ACT 1 — HERO INTRO
+     ========================================================= */
+  #act1-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  #hero-card {
+    position: absolute;
+    left: 110px;
+    top: 390px;
+    width: 860px;
+    height: 650px;
+    transform-origin: center center;
+  }
+
+  .hero-cinema {
+    height: 518px;
+  }
+
+  .hero-player-bar {
+    height: 84px;
+    background: #141518;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    padding: 0 30px;
+    gap: 20px;
+  }
+
+  .play-tri {
+    width: 0;
+    height: 0;
+    border-top: 11px solid transparent;
+    border-bottom: 11px solid transparent;
+    border-left: 18px solid #ECEEF2;
+    flex-shrink: 0;
+  }
+
+  .scrub-track {
+    position: relative;
+    flex: 1;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: visible;
+  }
+
+  .scrub-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #FF5A36 0%, #FF9B48 100%);
+    box-shadow: 0 0 12px rgba(255, 102, 54, 0.65);
+    position: relative;
+  }
+
+  .scrub-thumb {
+    position: absolute;
+    right: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 12px rgba(255, 118, 56, 0.65);
+  }
+
+  .scrub-time {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: #9FA3AE;
+    width: 58px;
+    text-align: right;
+  }
+
+  #act1-title-block {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 1120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .studio-h1 {
+    font-size: 76px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink-dark);
+    line-height: 1.08;
+  }
+
+  .studio-sub {
+    margin-top: 16px;
+    font-size: 29px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+  }
+
+  .spec-pill-row {
+    margin-top: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .studio-chip {
+    height: 52px;
+    padding: 0 24px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    box-shadow:
+      0 10px 22px rgba(0, 0, 0, 0.06),
+      0 2px 5px rgba(0, 0, 0, 0.04);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 22px;
+    font-weight: 600;
+    color: #25262A;
+  }
+
+  .chip-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--coral);
+  }
+
+  /* =========================================================
+     ACT 2 — FULL DARK IDE + SKILLS TETHER + CONTEXT GAUGE
+     ========================================================= */
+  #act2-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  #ide-window {
+    position: absolute;
+    left: 78px;
+    top: 268px;
+    width: 924px;
+    height: 868px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ide-main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  .ide-activity {
+    width: 58px;
+    background: #141518;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 18px;
+    gap: 24px;
+  }
+
+  .act-icon {
+    position: relative;
+    width: 58px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6B6F7A;
+  }
+
+  .act-icon.active {
+    color: #ECEEF2;
+  }
+
+  .act-icon.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 2px;
+    bottom: 2px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--coral);
+  }
+
+  .act-badge {
+    position: absolute;
+    right: 9px;
+    bottom: 1px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #2C8DF6;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ide-sidebar {
+    position: relative;
+    width: 310px;
+    background: #17181B;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 16px 0;
+    font-size: 18px;
+  }
+
+  .sidebar-header {
+    padding: 0 20px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #828690;
+  }
+
+  .tree-row {
+    height: 38px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #D2D5DD;
+    font-family: var(--font-sans);
+    font-size: 18px;
+  }
+
+  .tree-row.root {
+    font-weight: 700;
+    color: #F2F3F7;
+  }
+
+  .tree-row.green {
+    color: #8CD98E;
+  }
+
+  .tree-row.selected {
+    background: rgba(56, 146, 245, 0.24);
+    border-left: 3px solid #4CA8FF;
+    color: #FFFFFF;
+  }
+
+  .tree-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .tree-u {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: #79C97C;
+  }
+
+  /* Signature dashed box highlight around .agents/skills */
+  #skills-dashed-box {
+    position: absolute;
+    left: 10px;
+    top: 90px;
+    width: 290px;
+    height: 194px;
+    border: 2.5px dashed rgba(255, 255, 255, 0.88);
+    border-radius: 12px;
+    background: rgba(76, 168, 255, 0.06);
+    box-shadow: 0 0 24px rgba(76, 168, 255, 0.16);
+    pointer-events: none;
+    transform-origin: center center;
+  }
+
+  #skills-callout {
+    position: absolute;
+    left: 174px;
+    top: 72px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #FF5A36 0%, #FF8238 100%);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    box-shadow: 0 8px 20px rgba(255, 90, 54, 0.42);
+    white-space: nowrap;
+    z-index: 5;
+  }
+
+  .ide-editor-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #1C1D21;
+    min-width: 0;
+  }
+
+  .ide-tabs {
+    height: 44px;
+    background: #16171A;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: stretch;
+  }
+
+  .ide-tab {
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: #848894;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .ide-tab.active {
+    background: #1C1D21;
+    color: #F4F5F8;
+    border-top: 2px solid var(--coral);
+  }
+
+  .ide-code-box {
+    flex: 1;
+    padding: 22px 24px 12px;
+    font-family: var(--font-mono);
+    font-size: 18px;
+    line-height: 1.68;
+    color: #D8DCE6;
+    overflow: hidden;
+  }
+
+  .code-line {
+    display: flex;
+    white-space: pre;
+    min-height: 30px;
+  }
+
+  .ln {
+    width: 30px;
+    color: #525662;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .tok-kw { color: #C792EA; }
+  .tok-fn { color: #82AAFF; }
+  .tok-str { color: #A7E389; }
+  .tok-num { color: #FF9E64; }
+  .tok-key { color: #89DDFF; }
+  .tok-dim { color: #676E7D; }
+  .tok-neon { color: #FF7E47; font-weight: 600; }
+
+  .code-caret {
+    display: inline-block;
+    width: 9px;
+    height: 21px;
+    background: var(--coral);
+    vertical-align: -3px;
+    margin-left: 2px;
+    border-radius: 2px;
+    box-shadow: 0 0 10px rgba(255, 90, 54, 0.85);
+  }
+
+  .ide-mini-preview {
+    height: 238px;
+    margin: 0 20px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #0D0E12;
+  }
+
+  .ide-mini-status {
+    height: 38px;
+    padding: 0 14px;
+    background: #14151A;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #9DA2AE;
+  }
+
+  .ide-statusbar {
+    height: 32px;
+    background: #141518;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #888C96;
+  }
+
+  /* Tactile 3D Glossy macOS Folder */
+  .mac-folder-wrap {
+    position: absolute;
+    filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.24)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.14));
+    will-change: transform, opacity;
+  }
+
+  #act2-tether-svg {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* Act 2 Recessed Context Gauge */
+  #act2-gauge-block {
+    position: absolute;
+    left: 50%;
+    top: 1270px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .act2-gauge-label {
+    font-size: 24px;
+    font-weight: 600;
+    color: #3E4046;
+    letter-spacing: 0.03em;
+    background: rgba(255, 255, 255, 0.65);
+    padding: 8px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+  }
+
+  /* =========================================================
+     NEOMORPHIC RECESSED CIRCULAR GAUGE (Signature Reference Style)
+     ========================================================= */
+  .gauge-shell {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #D9D9D6 0%, #EFEFED 100%);
+    box-shadow:
+      inset 0 4px 9px rgba(0, 0, 0, 0.14),
+      inset 0 -3px 6px rgba(255, 255, 255, 0.82),
+      0 3px 10px rgba(255, 255, 255, 0.68);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gauge-inner-disc {
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #F8F8F6 0%, #E7E7E4 100%);
+    box-shadow:
+      0 4px 10px rgba(0, 0, 0, 0.09),
+      inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .gauge-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    overflow: visible;
+  }
+
+  .gauge-num {
+    font-family: var(--font-sans);
+    font-size: 35px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #1D1E22;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gauge-check-svg {
+    position: absolute;
+    width: 68px;
+    height: 68px;
+    opacity: 0;
+  }
+
+  .gauge-ripple {
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(40, 42, 48, 0.28);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  /* =========================================================
+     ACT 3 & ACT 4 — 3-ROW 9:16 PARALLEL BENTO & ARTIFACT MORPH
+     ========================================================= */
+  #act34-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  #parallel-banner {
+    position: absolute;
+    left: 50%;
+    top: 202px;
+    transform: translateX(-50%);
+    height: 46px;
+    padding: 0 24px;
+    border-radius: 999px;
+    background: #1C1D21;
+    color: #F4F5F8;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.16);
+  }
+
+  .bento-row {
+    position: absolute;
+    left: 64px;
+    width: 952px;
+    height: 382px;
+    will-change: transform, opacity;
+  }
+
+  .bento-card-scene {
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 716px;
+    height: 364px;
+    perspective: 1600px;
+  }
+
+  .bento-card-flipper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 24px;
+  }
+
+  .card-face-back {
+    transform: rotateY(180deg);
+  }
+
+  /* Compact IDE Face inside 3 rows */
+  .mini-ide {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mini-ide-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  .mini-ide-side {
+    width: 212px;
+    background: #16171A;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 14px 14px;
+    font-size: 15px;
+    color: #9FA3AF;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .mini-ide-side-title {
+    font-size: 12px;
+    color: #6B707C;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
+  }
+
+  .mini-ide-pane {
+    flex: 1;
+    background: #1B1C20;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .mini-pane-tab {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: #E8EAF0;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mini-code {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    line-height: 1.56;
+    color: #D4D8E3;
+    white-space: pre;
+  }
+
+  /* Artifact 1: Sleek Dark Video Player Card */
+  .artifact-video {
+    width: 100%;
+    height: 100%;
+    border-radius: 24px;
+    background: #0D0E12;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 32px 62px -12px rgba(0, 0, 0, 0.36),
+      0 10px 22px -6px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .artifact-video-bar {
+    height: 68px;
+    background: #121317;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .video-badge-4k {
+    position: absolute;
+    right: 18px;
+    top: 16px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: rgba(15, 16, 20, 0.72);
+    border: 1px solid rgba(255, 146, 76, 0.45);
+    color: #FFE4B8;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  /* Artifact 2: Physical iPhone + Finance App Showcase */
+  .artifact-app {
+    width: 100%;
+    height: 100%;
+    border-radius: 26px;
+    background: linear-gradient(145deg, #FFFFFF 0%, #F5F5F3 100%);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+      0 30px 60px -14px rgba(0, 0, 0, 0.22),
+      0 10px 22px -6px rgba(0, 0, 0, 0.12);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    color: #191A1D;
+  }
+
+  .iphone-frame {
+    width: 246px;
+    height: 324px;
+    border-radius: 34px;
+    background: #16171A;
+    padding: 9px;
+    box-shadow:
+      0 16px 32px rgba(0, 0, 0, 0.24),
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+  }
+
+  .iphone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 26px;
+    background: #FFFFFF;
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  .dynamic-island {
+    width: 68px;
+    height: 17px;
+    border-radius: 999px;
+    background: #121316;
+    margin-bottom: 10px;
+  }
+
+  .app-right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .app-tx-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 13px;
+    background: rgba(240, 241, 244, 0.75);
+    font-size: 17px;
+    font-weight: 600;
+    color: #242529;
+  }
+
+  .app-tx-amt {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    color: #191A1D;
+  }
+
+  /* Artifact 3: Physical Binder-Clipped Paper Research Report */
+  .artifact-paper-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .paper-back-sheet {
+    position: absolute;
+    inset: 6px 4px -4px 8px;
+    border-radius: 14px;
+    background: #EFECE6;
+    transform: rotate(1.4deg);
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.16);
+  }
+
+  .paper-main-sheet {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #FFFDFB 0%, #F7F6F2 100%);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow:
+      0 26px 52px -12px rgba(0, 0, 0, 0.22),
+      0 8px 18px -4px rgba(0, 0, 0, 0.10);
+    padding: 34px 32px 24px;
+    display: flex;
+    gap: 28px;
+    color: #1C1D20;
+  }
+
+  .binder-clip {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 82px;
+    height: 36px;
+    z-index: 6;
+  }
+
+  /* Row Folder & Row Gauge positioning */
+  .row-folder-slot {
+    position: absolute;
+    left: 626px;
+    top: 294px;
+    width: 112px;
+    height: 92px;
+    z-index: 12;
+  }
+
+  .row-ghost-folder {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .row-gauge-slot {
+    position: absolute;
+    left: 778px;
+    top: 106px;
+    width: 170px;
+    height: 170px;
+    z-index: 10;
+  }
+
+  .row-connector-svg {
+    position: absolute;
+    left: 714px;
+    top: 174px;
+    width: 68px;
+    height: 34px;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* =========================================================
+     ACT 5 — GRAND FINALE MONOLITH LOCKUP
+     ========================================================= */
+  #act5-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  #finale-monolith {
+    position: absolute;
+    left: 95px;
+    top: 410px;
+    width: 890px;
+    height: 620px;
+    border-radius: 34px;
+    background: linear-gradient(180deg, #090A0E 0%, #10141B 58%, #161E24 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 46px 96px -16px rgba(0, 0, 0, 0.44),
+      0 18px 36px -8px rgba(0, 0, 0, 0.28),
+      0 0 80px -10px rgba(255, 96, 48, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+  }
+
+  #finale-sheen {
+    position: absolute;
+    top: -30%;
+    left: -60%;
+    width: 48%;
+    height: 170%;
+    background: linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,244,224,0.11) 50%, rgba(255,255,255,0) 100%);
+    transform: rotate(18deg);
+    pointer-events: none;
+  }
+
+  #finale-copy-block {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 1112px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .finale-tagline {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #191A1D;
+  }
+
+  .finale-sub {
+    margin-top: 18px;
+    font-size: 27px;
+    font-weight: 500;
+    color: #54575E;
+    letter-spacing: 0.06em;
+  }
+
+  /* =========================================================
+     EDITORIAL BOTTOM CAPTION (Reference Video Signature Style)
+     ========================================================= */
+  #caption-bar {
+    position: absolute;
+    left: 48px;
+    right: 48px;
+    top: 1682px;
+    text-align: center;
+    z-index: 80;
+    pointer-events: none;
+  }
+
+  #caption-text {
+    display: inline-block;
+    padding: 10px 30px;
+    border-radius: 999px;
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #191A1D;
+    text-shadow:
+      0 0 14px rgba(255, 255, 255, 0.92),
+      0 2px 6px rgba(255, 255, 255, 0.85),
+      0 0 2px rgba(255, 255, 255, 1);
+    line-height: 1.3;
+  }
+
+  @media (max-width: 480px) {
+    body.studio-preview .ml-preview-bar {
+      width: calc(100% - 16px);
+      box-sizing: border-box;
+      bottom: 8px;
+      padding: 6px;
+      gap: 5px;
+    }
+    body.studio-preview .ml-preview-range {
+      width: 0;
+      min-width: 0;
+      flex: 1;
+    }
+    body.studio-preview .ml-preview-time {
+      min-width: 0;
+      font-size: 9px;
+      white-space: nowrap;
+    }
+    body.studio-preview .ml-preview-btn {
+      font-size: 10px;
+      padding: 4px 6px;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="viewport-wrap">
+  <div id="stage">
+    <!-- Top Persistent Studio Status Pill -->
+    <div id="top-pill">
+      <svg class="top-pill-star" viewBox="0 0 32 32" fill="none">
+        <defs>
+          <linearGradient id="pillStarGrad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF542E"/>
+            <stop offset="55%" stop-color="#FF8C3B"/>
+            <stop offset="100%" stop-color="#FFC766"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 2 C17.8 11.2 20.8 14.2 30 16 C20.8 17.8 17.8 20.8 16 30 C14.2 20.8 11.2 17.8 2 16 C11.2 14.2 14.2 11.2 16 2 Z" fill="url(#pillStarGrad)"/>
+      </svg>
+      <span id="top-pill-text">GEMINI 4 NEON · 01 启程</span>
+      <span class="top-pill-dot" id="top-pill-dot"></span>
+    </div>
+
+    <div id="camera">
+      <!-- Desk grid, film dust & sunlit tree shadow are mounted cleanly via StudioGridBg & TreeShadow libs -->
+      <div id="studio-glow"></div>
+
+      <!-- =====================================================
+           ACT 1: STUDIO DESK AWAKENING & NEON IGNITION
+           (Hero player card is mounted via PlayerPresets 'MAC_NEON_CINEMA')
+           ===================================================== -->
+      <div id="act1-layer">
+        <div id="act1-title-block">
+          <div class="studio-h1" id="act1-h1">Gemini 4 Neon</div>
+          <div class="studio-sub" id="act1-sub">新一代全能智能体引擎</div>
+          <div class="spec-pill-row">
+            <div class="studio-chip" id="act1-chip-0"><span class="chip-dot"></span>1M 上下文</div>
+            <div class="studio-chip" id="act1-chip-1"><span class="chip-dot" style="background:#3F9FF4"></span>全模态理解</div>
+            <div class="studio-chip" id="act1-chip-2"><span class="chip-dot" style="background:#34C759"></span>智能体协同</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           ACT 2: DARK IDE WORKSPACE + DASHED BOX + FOLDER + TETHER
+           ===================================================== -->
+      <div id="act2-layer">
+        <div id="ide-window" class="mac-window">
+          <div class="mac-titlebar">
+            <div class="traffic-lights">
+              <span class="tl tl-r"></span>
+              <span class="tl tl-y"></span>
+              <span class="tl tl-g"></span>
+            </div>
+            <div class="mac-search-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              <span>neon-studio · workspace</span>
+            </div>
+          </div>
+
+          <div class="ide-main">
+            <!-- Activity bar -->
+            <div class="ide-activity">
+              <div class="act-icon active">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+              </div>
+              <div class="act-icon">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              </div>
+              <div class="act-icon">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6M9 6h4a5 5 0 0 1 5 5v4"/></svg>
+                <span class="act-badge">3</span>
+              </div>
+              <div class="act-icon">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+            </div>
+
+            <!-- Explorer sidebar -->
+            <div class="ide-sidebar">
+              <div class="sidebar-header">资源管理器</div>
+              <div class="tree-row root"><span class="tree-left">⌄ NEON-STUDIO</span></div>
+              <div class="tree-row green"><span class="tree-left" style="padding-left:14px;">⌄ .agents</span><span class="tree-u">U</span></div>
+              <div class="tree-row green"><span class="tree-left" style="padding-left:30px;">⌄ skills</span><span class="tree-u">U</span></div>
+              <div class="tree-row green"><span class="tree-left" style="padding-left:48px;">› video</span><span class="tree-u">U</span></div>
+              <div class="tree-row green"><span class="tree-left" style="padding-left:48px;">› app-ui</span><span class="tree-u">U</span></div>
+              <div class="tree-row green"><span class="tree-left" style="padding-left:48px;">› research</span><span class="tree-u">U</span></div>
+              <div class="tree-row"><span class="tree-left" style="padding-left:14px;">⌄ gemini-neon-promo</span></div>
+              <div class="tree-row"><span class="tree-left" style="padding-left:30px;">› out</span></div>
+              <div class="tree-row selected"><span class="tree-left" style="padding-left:44px;">✦ agent.ts</span></div>
+              <div class="tree-row"><span class="tree-left" style="padding-left:44px;">03_promo.mp4</span></div>
+              <div class="tree-row"><span class="tree-left" style="padding-left:14px;">› src</span></div>
+              <div class="tree-row"><span class="tree-left" style="padding-left:14px;">README.md</span></div>
+
+              <!-- Animated dashed highlight box (reference 00:01 homage) -->
+              <div id="skills-dashed-box"></div>
+              <div id="skills-callout">✦ 按需挂载</div>
+            </div>
+
+            <!-- Code editor + mini live preview -->
+            <div class="ide-editor-col">
+              <div class="ide-tabs">
+                <div class="ide-tab active"><span style="color:#FF7B3D;">✦</span> agent.ts</div>
+                <div class="ide-tab">03_promo.mp4</div>
+              </div>
+              <div class="ide-code-box" id="act2-code"></div>
+
+              <div class="ide-mini-preview">
+                <div class="neon-stage-box" style="flex:1;">
+                  <div class="neon-ambient-halo" style="opacity:0.9;"></div>
+                  <svg width="510" height="198" viewBox="0 0 510 198" style="position:absolute;inset:0;">
+                    <path d="M0 154 L90 128 L200 146 L330 122 L440 144 L510 130 L510 198 L0 198 Z" fill="#131C20"/>
+                    <g id="act2-mini-city"></g>
+                  </svg>
+                  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding-bottom:16px;">
+                    <svg width="32" height="32" viewBox="0 0 64 64" fill="none" style="filter:drop-shadow(0 0 10px rgba(255,102,48,0.95));">
+                      <path d="M32 4 C35.5 22 42 28.5 60 32 C42 35.5 35.5 42 32 60 C28.5 42 22 35.5 4 32 C22 28.5 28.5 22 32 4 Z" fill="none" stroke="#FFF4DC" stroke-width="4.5"/>
+                    </svg>
+                    <span class="neon-wordmark" style="font-size:32px;">Gemini 4 Neon</span>
+                  </div>
+                </div>
+                <div class="ide-mini-status">
+                  <span style="color:#78D88A;">● Skills Synced · 3 Modules</span>
+                  <div style="width:160px;height:6px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden;">
+                    <div id="act2-mini-bar" style="height:100%;width:35%;background:linear-gradient(90deg,#4DA8FF,#FF783E);border-radius:99px;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ide-statusbar">
+            <span>⎇ main* &nbsp;&nbsp; 0 errors</span>
+            <span style="color:#FFA063;">✦ Gemini 4 Neon · 1M Context</span>
+          </div>
+        </div>
+
+        <!-- Animated Black Bezier Tether Cable (reference 00:06 homage) -->
+        <svg id="act2-tether-svg" viewBox="0 0 1080 1920" fill="none">
+          <path id="tether-path"
+                d="M 730 1136 C 722 1244, 938 1272, 968 1188 C 994 1114, 956 1068, 902 1098"
+                stroke="#1A1B1E" stroke-width="4" stroke-linecap="round"
+                fill="none" />
+          <circle id="tether-pulse" cx="730" cy="1136" r="7" fill="#FF5A36" style="filter:drop-shadow(0 0 8px rgba(255,90,54,0.9));" opacity="0"/>
+        </svg>
+
+        <!-- Secondary companion blue folders -->
+        <div class="mac-folder-wrap" id="act2-folder-sub1" style="left:656px;top:1084px;width:112px;height:92px;"></div>
+        <div class="mac-folder-wrap" id="act2-folder-sub2" style="left:712px;top:1074px;width:122px;height:100px;"></div>
+        <!-- Primary docked glossy 3D macOS blue folder -->
+        <div class="mac-folder-wrap" id="act2-folder-main" style="left:774px;top:1062px;width:162px;height:132px;"></div>
+
+        <!-- Neomorphic Context Gauge -->
+        <div id="act2-gauge-block">
+          <div class="gauge-shell" id="act2-gauge">
+            <svg class="gauge-svg" viewBox="0 0 170 170">
+              <circle cx="85" cy="85" r="75" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="11"/>
+              <circle id="act2-gauge-arc" cx="85" cy="85" r="75" fill="none" stroke="#1D1E22" stroke-width="11" stroke-linecap="round" stroke-dasharray="471.24" stroke-dashoffset="471.24"/>
+            </svg>
+            <div class="gauge-inner-disc">
+              <span class="gauge-num" id="act2-gauge-num">0%</span>
+            </div>
+          </div>
+          <div class="act2-gauge-label">极简上下文占用 · 1M 满血推理</div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           ACT 3 & ACT 4: 3-ROW 9:16 PARALLEL BENTO & ARTIFACT MORPH
+           ===================================================== -->
+      <div id="act34-layer">
+        <div id="parallel-banner">
+          <span style="color:#FF7A38;">✦</span>
+          <span id="parallel-banner-text">多维智能体并行驱动 · 3 项任务同步推进</span>
+        </div>
+
+        <!-- ROW 0: VIDEO WORKSPACE -> CINEMA VIDEO PLAYER -->
+        <div class="bento-row" id="row-0" style="top: 292px;">
+          <div class="bento-card-scene">
+            <div class="bento-card-flipper" id="flip-0">
+              <!-- Front: Dark IDE -->
+              <div class="card-face mac-window mini-ide">
+                <div class="mac-titlebar" style="height:40px;">
+                  <div class="traffic-lights"><span class="tl tl-r"></span><span class="tl tl-y"></span><span class="tl tl-g"></span></div>
+                  <div class="mac-search-pill" style="min-width:210px;height:24px;font-size:13px;">01 · neon-video-promo</div>
+                </div>
+                <div class="mini-ide-body">
+                  <div class="mini-ide-side">
+                    <div class="mini-ide-side-title">资源管理器</div>
+                    <div style="color:#E8EAF0;font-weight:600;">⌄ NEON-PROMO</div>
+                    <div style="padding-left:10px;color:#82D487;">› .agents/video</div>
+                    <div style="padding-left:10px;color:#fff;background:rgba(76,168,255,0.22);border-radius:6px;padding:3px 8px;">03_promo_60fps</div>
+                    <div style="padding-left:10px;">› scenes/</div>
+                    <div style="padding-left:10px;">› audio/</div>
+                    <div style="margin-top:auto;font-family:var(--font-mono);font-size:12px;color:#737885;">⎇ main*</div>
+                  </div>
+                  <div class="mini-ide-pane">
+                    <div class="mini-pane-tab">
+                      <span>03_特写运镜_丝滑版.mp4</span>
+                      <span style="color:#FF8B47;font-size:12px;">● RENDER 60FPS</span>
+                    </div>
+                    <div class="neon-stage-box" style="flex:1;border-radius:12px;border:1px solid rgba(255,255,255,0.08);">
+                      <div class="neon-ambient-halo"></div>
+                      <svg width="470" height="196" viewBox="0 0 470 196" style="position:absolute;inset:0;">
+                        <path d="M0 150 L95 124 L210 142 L340 118 L470 144 L470 196 L0 196 Z" fill="#131C20"/>
+                        <g id="r0-front-city"></g>
+                      </svg>
+                      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding-bottom:14px;">
+                        <svg width="30" height="30" viewBox="0 0 64 64" fill="none" style="filter:drop-shadow(0 0 10px rgba(255,102,48,0.95));">
+                          <path d="M32 4 C35.5 22 42 28.5 60 32 C42 35.5 35.5 42 32 60 C28.5 42 22 35.5 4 32 C22 28.5 28.5 22 32 4 Z" fill="none" stroke="#FFF4DC" stroke-width="4.5"/>
+                        </svg>
+                        <span class="neon-wordmark" style="font-size:30px;">Gemini 4 Neon</span>
+                      </div>
+                    </div>
+                    <div style="height:32px;display:flex;align-items:center;gap:12px;margin-top:10px;">
+                      <div class="play-tri" style="border-top-width:7px;border-bottom-width:7px;border-left-width:11px;"></div>
+                      <div class="scrub-track" style="height:5px;"><div id="r0-front-bar" class="scrub-fill" style="width:20%;"></div></div>
+                      <span style="font-family:var(--font-mono);font-size:12px;color:#8D92A0;" id="r0-front-fps">540/900f</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Back: Sleek Finished Dark Video Player Card -->
+              <div class="card-face card-face-back artifact-video">
+                <div class="neon-stage-box" style="flex:1;">
+                  <div class="neon-ambient-halo" style="opacity:1;"></div>
+                  <svg width="716" height="296" viewBox="0 0 716 296" style="position:absolute;inset:0;">
+                    <g id="r0-back-stars" fill="#FFE8C2"></g>
+                    <path d="M0 226 L120 184 L260 208 L420 174 L575 204 L716 178 L716 296 L0 296 Z" fill="#131C20"/>
+                    <path d="M0 248 L180 212 L345 232 L525 206 L716 232 L716 296 L0 296 Z" fill="#1B282C"/>
+                    <g id="r0-back-city"></g>
+                  </svg>
+                  <div class="video-badge-4k">9:16 · 60FPS</div>
+                  <div class="neon-sign-frame" style="padding:16px 32px 14px;top:44%;">
+                    <div class="neon-lockup-row" style="gap:14px;">
+                      <svg width="46" height="46" viewBox="0 0 64 64" fill="none" style="filter:drop-shadow(0 0 12px rgba(255,102,48,0.95));">
+                        <path d="M32 4 C35.5 22 42 28.5 60 32 C42 35.5 35.5 42 32 60 C28.5 42 22 35.5 4 32 C22 28.5 28.5 22 32 4 Z" fill="none" stroke="#FFF4DC" stroke-width="4.2"/>
+                      </svg>
+                      <span class="neon-wordmark" style="font-size:44px;">Gemini 4 Neon</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="artifact-video-bar">
+                  <div class="play-tri" style="border-top-width:9px;border-bottom-width:9px;border-left-width:15px;"></div>
+                  <div class="scrub-track" style="height:6px;">
+                    <div id="r0-back-scrub" class="scrub-fill" style="width:45%;background:#FFFFFF;box-shadow:0 0 10px rgba(255,255,255,0.6);">
+                      <div class="scrub-thumb" style="width:15px;height:15px;"></div>
+                    </div>
+                  </div>
+                  <div class="scrub-time" style="font-size:16px;" id="r0-back-time">0:03</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Folder Slot Row 0 -->
+          <div class="row-folder-slot" id="r0-folder-wrap">
+            <div class="row-ghost-folder" id="r0-ghost-2"></div>
+            <div class="row-ghost-folder" id="r0-ghost-1"></div>
+            <div class="mac-folder-wrap" id="r0-folder" style="inset:0;"></div>
+          </div>
+
+          <!-- Connector + Gauge Row 0 -->
+          <svg class="row-connector-svg" viewBox="0 0 68 34">
+            <line x1="2" y1="17" x2="62" y2="17" stroke="rgba(28,30,36,0.18)" stroke-width="2.5" stroke-dasharray="5 5"/>
+            <circle id="r0-pulse" cx="10" cy="17" r="4.5" fill="#FF5A36"/>
+          </svg>
+          <div class="row-gauge-slot">
+            <div class="gauge-shell" id="r0-gauge">
+              <div class="gauge-ripple" id="r0-rip1"></div>
+              <div class="gauge-ripple" id="r0-rip2"></div>
+              <svg class="gauge-svg" viewBox="0 0 170 170">
+                <circle cx="85" cy="85" r="75" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="11"/>
+                <circle id="r0-arc" cx="85" cy="85" r="75" fill="none" stroke="#1D1E22" stroke-width="11" stroke-linecap="round" stroke-dasharray="471.24" stroke-dashoffset="471.24"/>
+              </svg>
+              <div class="gauge-inner-disc">
+                <span class="gauge-num" id="r0-num">14%</span>
+                <svg class="gauge-check-svg" id="r0-chk" viewBox="0 0 68 68" fill="none">
+                  <path id="r0-chk-path" d="M16 35 L29 48 L53 21" stroke="#1A1B1E" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 1: APP IDE WORKSPACE -> IPHONE FINANCE APP -->
+        <div class="bento-row" id="row-1" style="top: 712px;">
+          <div class="bento-card-scene">
+            <div class="bento-card-flipper" id="flip-1">
+              <!-- Front: Dark IDE -->
+              <div class="card-face mac-window mini-ide">
+                <div class="mac-titlebar" style="height:40px;">
+                  <div class="traffic-lights"><span class="tl tl-r"></span><span class="tl tl-y"></span><span class="tl tl-g"></span></div>
+                  <div class="mac-search-pill" style="min-width:210px;height:24px;font-size:13px;">02 · 记账 App</div>
+                </div>
+                <div class="mini-ide-body">
+                  <div class="mini-ide-side">
+                    <div class="mini-ide-side-title">资源管理器</div>
+                    <div style="color:#E8EAF0;font-weight:600;">⌄ 记账APP</div>
+                    <div style="padding-left:10px;color:#82D487;">› .agents/app-ui</div>
+                    <div style="padding-left:10px;">› components/</div>
+                    <div style="padding-left:10px;color:#fff;background:rgba(76,168,255,0.22);border-radius:6px;padding:3px 8px;">App.tsx</div>
+                    <div style="padding-left:10px;">package.json</div>
+                    <div style="margin-top:auto;font-family:var(--font-mono);font-size:12px;color:#737885;">⎇ main*</div>
+                  </div>
+                  <div class="mini-ide-pane">
+                    <div class="mini-pane-tab">
+                      <span>App.tsx</span>
+                      <span style="color:#78D88A;font-size:12px;">✓ BUILD 0.4s</span>
+                    </div>
+                    <div class="mini-code" id="r1-front-code"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Back: Physical iPhone + Finance App Showcase -->
+              <div class="card-face card-face-back artifact-app">
+                <div class="iphone-frame">
+                  <div class="iphone-screen">
+                    <div class="dynamic-island"></div>
+                    <div style="width:100%;text-align:left;padding:0 4px;">
+                      <div style="font-size:12px;color:#8B8E96;font-weight:600;">11月 · 支出</div>
+                      <div style="font-size:26px;font-weight:800;letter-spacing:-0.03em;margin-top:2px;font-variant-numeric:tabular-nums;" id="r1-amount">¥2,486<span style="font-size:16px;font-weight:700;">.30</span></div>
+                    </div>
+                    <!-- Animated 4-color Donut Chart -->
+                    <svg width="132" height="132" viewBox="0 0 132 132" style="margin-top:12px;transform:rotate(-90deg);">
+                      <circle cx="66" cy="66" r="46" fill="none" stroke="#F0F1F4" stroke-width="20"/>
+                      <circle id="donut-0" cx="66" cy="66" r="46" fill="none" stroke="#F47B38" stroke-width="20" stroke-dasharray="106 289.03" stroke-dashoffset="0"/>
+                      <circle id="donut-1" cx="66" cy="66" r="46" fill="none" stroke="#F5C747" stroke-width="20" stroke-dasharray="66 289.03" stroke-dashoffset="-110"/>
+                      <circle id="donut-2" cx="66" cy="66" r="46" fill="none" stroke="#56B982" stroke-width="20" stroke-dasharray="55 289.03" stroke-dashoffset="-180"/>
+                      <circle id="donut-3" cx="66" cy="66" r="46" fill="none" stroke="#E85A54" stroke-width="20" stroke-dasharray="48 289.03" stroke-dashoffset="-239"/>
+                    </svg>
+                    <div style="margin-top:auto;display:flex;gap:10px;font-size:11px;font-weight:600;color:#6E717A;">
+                      <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F47B38;margin-right:3px;"></i>餐饮</span>
+                      <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F5C747;margin-right:3px;"></i>购物</span>
+                      <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#56B982;margin-right:3px;"></i>交通</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="app-right-panel" style="padding-bottom: 30px; gap: 11px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:21px;font-weight:800;color:#1A1B1E;">智能记账明细</span>
+                    <span style="font-size:13px;font-weight:700;color:#2E9B5F;background:#E8F8EE;padding:4px 11px;border-radius:99px;">iOS · Live</span>
+                  </div>
+                  <div class="app-tx-row">
+                    <span>🍜 午饭 · 餐饮 38%</span>
+                    <span class="app-tx-amt">-28.00</span>
+                  </div>
+                  <div class="app-tx-row">
+                    <span>☕ 咖啡 · 轻食 24%</span>
+                    <span class="app-tx-amt">-18.00</span>
+                  </div>
+                  <div class="app-tx-row">
+                    <span>🚇 地铁 · 交通 20%</span>
+                    <span class="app-tx-amt">-4.00</span>
+                  </div>
+                  <div style="font-size:14px;font-weight:600;color:#7C808A;padding-left:6px;margin-top:2px;">
+                    本月共 42 笔自动归类 · 预算健康
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Folder Slot Row 1 -->
+          <div class="row-folder-slot" id="r1-folder-wrap">
+            <div class="row-ghost-folder" id="r1-ghost-2"></div>
+            <div class="row-ghost-folder" id="r1-ghost-1"></div>
+            <div class="mac-folder-wrap" id="r1-folder" style="inset:0;"></div>
+          </div>
+
+          <!-- Connector + Gauge Row 1 -->
+          <svg class="row-connector-svg" viewBox="0 0 68 34">
+            <line x1="2" y1="17" x2="62" y2="17" stroke="rgba(28,30,36,0.18)" stroke-width="2.5" stroke-dasharray="5 5"/>
+            <circle id="r1-pulse" cx="10" cy="17" r="4.5" fill="#FF5A36"/>
+          </svg>
+          <div class="row-gauge-slot">
+            <div class="gauge-shell" id="r1-gauge">
+              <div class="gauge-ripple" id="r1-rip1"></div>
+              <div class="gauge-ripple" id="r1-rip2"></div>
+              <svg class="gauge-svg" viewBox="0 0 170 170">
+                <circle cx="85" cy="85" r="75" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="11"/>
+                <circle id="r1-arc" cx="85" cy="85" r="75" fill="none" stroke="#1D1E22" stroke-width="11" stroke-linecap="round" stroke-dasharray="471.24" stroke-dashoffset="471.24"/>
+              </svg>
+              <div class="gauge-inner-disc">
+                <span class="gauge-num" id="r1-num">11%</span>
+                <svg class="gauge-check-svg" id="r1-chk" viewBox="0 0 68 68" fill="none">
+                  <path id="r1-chk-path" d="M16 35 L29 48 L53 21" stroke="#1A1B1E" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: RESEARCH IDE WORKSPACE -> CLIPPED PAPER RESEARCH REPORT -->
+        <div class="bento-row" id="row-2" style="top: 1132px;">
+          <div class="bento-card-scene">
+            <div class="bento-card-flipper" id="flip-2">
+              <!-- Front: Dark IDE -->
+              <div class="card-face mac-window mini-ide">
+                <div class="mac-titlebar" style="height:40px;">
+                  <div class="traffic-lights"><span class="tl tl-r"></span><span class="tl tl-y"></span><span class="tl tl-g"></span></div>
+                  <div class="mac-search-pill" style="min-width:210px;height:24px;font-size:13px;">03 · 深度研究论文</div>
+                </div>
+                <div class="mini-ide-body">
+                  <div class="mini-ide-side">
+                    <div class="mini-ide-side-title">资源管理器</div>
+                    <div style="color:#E8EAF0;font-weight:600;">⌄ 深度研究论文</div>
+                    <div style="padding-left:10px;color:#82D487;">› .agents/research</div>
+                    <div style="padding-left:10px;">› chapters/</div>
+                    <div style="padding-left:10px;">› figures/</div>
+                    <div style="padding-left:10px;color:#fff;background:rgba(76,168,255,0.22);border-radius:6px;padding:3px 8px;">main.tex</div>
+                    <div style="margin-top:auto;font-family:var(--font-mono);font-size:12px;color:#737885;">⎇ main*</div>
+                  </div>
+                  <div class="mini-ide-pane">
+                    <div class="mini-pane-tab">
+                      <span>main.tex</span>
+                      <span style="color:#89DDFF;font-size:12px;">✓ PDF COMPILED</span>
+                    </div>
+                    <div class="mini-code" id="r2-front-code"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Back: Physical Clipped Paper Research Report -->
+              <div class="card-face card-face-back artifact-paper-wrap">
+                <div class="paper-back-sheet"></div>
+                <div class="paper-main-sheet">
+                  <!-- Metallic 3D Binder Clip (reference f20/f22 homage) -->
+                  <svg class="binder-clip" viewBox="0 0 84 38" fill="none">
+                    <path d="M22 20 L42 3 L62 20" stroke="#A6AAB4" stroke-width="3.2" stroke-linejoin="round" fill="none"/>
+                    <rect x="10" y="15" width="64" height="20" rx="3" fill="url(#clipGrad)"/>
+                    <rect x="10" y="15" width="64" height="4" rx="1.5" fill="rgba(255,255,255,0.22)"/>
+                    <defs>
+                      <linearGradient id="clipGrad" x1="10" y1="15" x2="10" y2="35" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#3A3C42"/>
+                        <stop offset="100%" stop-color="#191A1E"/>
+                      </linearGradient>
+                    </defs>
+                  </svg>
+
+                  <div style="width: 280px;display:flex;flex-direction:column;justify-content:center;">
+                    <div style="font-size:14px;font-weight:700;letter-spacing:0.12em;color:#7D808A;">多模态智能体研究报告</div>
+                    <div style="margin-top:10px;font-size:27px;font-weight:800;line-height:1.32;color:#1A1B1E;">基于深度学习的<br/>跨模态复杂推理研究</div>
+                    <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px;">
+                      <div style="height:8px;width:96%;border-radius:4px;background:#E2E1DC;"></div>
+                      <div style="height:8px;width:88%;border-radius:4px;background:#E2E1DC;"></div>
+                      <div style="height:8px;width:72%;border-radius:4px;background:#E2E1DC;"></div>
+                    </div>
+                    <div style="margin-top:20px;font-family:var(--font-mono);font-size:14px;font-weight:700;color:#FF5A36;">+39.4% Accuracy Gain</div>
+                  </div>
+
+                  <div style="flex:1;border:1.5px solid #D5D4CE;border-radius:12px;background:#FFFFFF;padding:14px 16px;display:flex;flex-direction:column;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#6E717A;margin-bottom:8px;">
+                      <span>Reasoning Benchmark</span>
+                      <span style="color:#FF5A36;">● Neon 4</span>
+                    </div>
+                    <svg width="318" height="225" viewBox="0 0 318 225" fill="none" style="width:100%;flex:1;">
+                      <g stroke="#ECECE8" stroke-width="1.2">
+                        <line x1="16" y1="36" x2="306" y2="36"/>
+                        <line x1="16" y1="88" x2="306" y2="88"/>
+                        <line x1="16" y1="140" x2="306" y2="140"/>
+                        <line x1="16" y1="192" x2="306" y2="192"/>
+                      </g>
+                      <!-- Baseline dashed coral curve -->
+                      <path id="paper-curve-base" d="M20 186 L74 166 L132 169 L190 144 L246 146 L300 124"
+                            stroke="#D87158" stroke-width="3.2" stroke-dasharray="7 6" stroke-linecap="round" fill="none"/>
+                      <!-- Main Gemini 4 Neon solid curve -->
+                      <path id="paper-curve-main" d="M20 178 L74 134 L132 142 L190 88 L246 94 L300 32"
+                            stroke="#1B1C20" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"
+                            stroke-dasharray="380" stroke-dashoffset="380"/>
+                      <circle id="paper-dot" cx="300" cy="32" r="7" fill="#FF5A36" stroke="#FFFFFF" stroke-width="2.5" opacity="0"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Folder Slot Row 2 -->
+          <div class="row-folder-slot" id="r2-folder-wrap">
+            <div class="row-ghost-folder" id="r2-ghost-2"></div>
+            <div class="row-ghost-folder" id="r2-ghost-1"></div>
+            <div class="mac-folder-wrap" id="r2-folder" style="inset:0;"></div>
+          </div>
+
+          <!-- Connector + Gauge Row 2 -->
+          <svg class="row-connector-svg" viewBox="0 0 68 34">
+            <line x1="2" y1="17" x2="62" y2="17" stroke="rgba(28,30,36,0.18)" stroke-width="2.5" stroke-dasharray="5 5"/>
+            <circle id="r2-pulse" cx="10" cy="17" r="4.5" fill="#FF5A36"/>
+          </svg>
+          <div class="row-gauge-slot">
+            <div class="gauge-shell" id="r2-gauge">
+              <div class="gauge-ripple" id="r2-rip1"></div>
+              <div class="gauge-ripple" id="r2-rip2"></div>
+              <svg class="gauge-svg" viewBox="0 0 170 170">
+                <circle cx="85" cy="85" r="75" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="11"/>
+                <circle id="r2-arc" cx="85" cy="85" r="75" fill="none" stroke="#1D1E22" stroke-width="11" stroke-linecap="round" stroke-dasharray="471.24" stroke-dashoffset="471.24"/>
+              </svg>
+              <div class="gauge-inner-disc">
+                <span class="gauge-num" id="r2-num">10%</span>
+                <svg class="gauge-check-svg" id="r2-chk" viewBox="0 0 68 68" fill="none">
+                  <path id="r2-chk-path" d="M16 35 L29 48 L53 21" stroke="#1A1B1E" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           ACT 5: GRAND CONVERGENCE & ICONIC NEON FINALE
+           ===================================================== -->
+      <div id="act5-layer">
+        <div id="finale-monolith">
+          <div class="neon-ambient-halo" id="finale-halo" style="width:94%;height:82%;top:45%;"></div>
+          <svg width="890" height="620" viewBox="0 0 890 620" style="position:absolute;inset:0;">
+            <defs>
+              <radialGradient id="horizonGlowGrad5" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FF622E" stop-opacity="0.36"/>
+                <stop offset="52%" stop-color="#FF7A38" stop-opacity="0.13"/>
+                <stop offset="100%" stop-color="#FF7A38" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <g id="finale-stars" fill="#FFE8C2"></g>
+            <path d="M0 478 L125 416 L275 452 L440 398 L615 444 L765 402 L890 442 L890 620 L0 620 Z" fill="#131C20"/>
+            <path d="M0 518 L190 462 L360 492 L545 452 L730 486 L890 462 L890 620 L0 620 Z" fill="#1B282C"/>
+            <g id="finale-city"></g>
+            <ellipse cx="445" cy="482" rx="400" ry="135" fill="url(#horizonGlowGrad5)"/>
+          </svg>
+
+          <div class="neon-sign-frame" id="finale-sign" style="top:44%;padding:32px 52px 28px;border-radius:22px;">
+            <div class="neon-lockup-row" style="gap:22px;">
+              <svg id="finale-star-svg" width="76" height="76" viewBox="0 0 64 64" fill="none" style="filter:drop-shadow(0 0 14px rgba(255,104,48,0.98)) drop-shadow(0 0 34px rgba(255,66,24,0.8));">
+                <path d="M32 4 C35.5 22 42 28.5 60 32 C42 35.5 35.5 42 32 60 C28.5 42 22 35.5 4 32 C22 28.5 28.5 22 32 4 Z"
+                      fill="none" stroke="#FFF4DC" stroke-width="4.2" stroke-linejoin="round"/>
+                <path d="M32 14 C34.4 25 39 29.6 50 32 C39 34.4 34.4 39 32 50 C29.6 39 25 34.4 14 32 C25 29.6 29.6 25 32 14 Z"
+                      fill="rgba(255,146,66,0.42)"/>
+              </svg>
+              <span class="neon-wordmark" style="font-size: 72px;">Gemini 4 Neon</span>
+            </div>
+            <div class="neon-subtext" style="font-size: 15px;margin-top:6px;">NEXT-GEN MULTIMODAL INTELLIGENCE</div>
+          </div>
+
+          <div id="finale-sheen"></div>
+        </div>
+
+        <div id="finale-copy-block">
+          <div class="finale-tagline" id="finale-tagline">最大化 AI 的智商与创造力</div>
+          <div class="finale-sub" id="finale-sub">一个引擎 · 搞定视频、应用与深度研究</div>
+          <div class="spec-pill-row" style="margin-top:42px;">
+            <div class="studio-chip" id="fin-chip-0"><span style="color:#1A1B1E;font-weight:800;">✓</span> 视频直出</div>
+            <div class="studio-chip" id="fin-chip-1"><span style="color:#1A1B1E;font-weight:800;">✓</span> 应用构建</div>
+            <div class="studio-chip" id="fin-chip-2"><span style="color:#1A1B1E;font-weight:800;">✓</span> 深度研究</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Editorial Caption -->
+    <div id="caption-bar">
+      <span id="caption-text"></span>
+    </div>
+
+    <div id="vignette"></div>
+  </div>
+</div>
+
+<!-- Shared frontend-style motion, preset & preview player libraries -->
+<script src="../../../motion-libs/motion-core/motion-core.js"></script>
+<script src="../../../motion-libs/fast-push-blur/fast-push-blur.js"></script>
+<script src="../../../motion-libs/studio-grid-bg/studio-grid-bg.js"></script>
+<script src="../../../motion-libs/tree-shadow/tree-shadow.js"></script>
+<script src="../../../motion-libs/bg-presets/bg-presets.js"></script>
+<script src="../../../motion-libs/player-presets/player-presets.js"></script>
+<script src="../../../motion-libs/screen-moire/screen-moire.js"></script>
+<script src="../../../motion-libs/preview-player/preview-player.js"></script>
+<script src="./config.js"></script>
+<script src="./motion.js"></script>
+<script>
+const {
+  DURATION, FPS, clamp, lerp, remap,
+  easeOutCubic, easeInCubic, easeInOutCubic, easeOutQuint, easeOutExpo, easeOutBack,
+  spring, bell, fastPushBlur, getCameraState, neonFlicker, mulberry32, getActiveCaption, getActivePhaseLabel
+} = window.Motion;
+
+const params = new URLSearchParams(location.search);
+const isCapture = params.get('capture') === '1';
+const isStudioPreview = params.get('studio_preview') === '1';
+if (isStudioPreview) document.body.classList.add('studio-preview');
+if (isCapture) document.body.classList.add('capture-mode');
+
+// Fit preview cleanly into browser window when opened interactively
+function fitPreview() {
+  if (isCapture) return;
+  const wrap = document.getElementById('viewport-wrap');
+  const scale = Math.min((window.innerWidth - 32) / 1080, (window.innerHeight - 84) / 1920);
+  wrap.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', fitPreview);
+fitPreview();
+
+// =========================================================================
+// 1. MOUNT SAVED BACKGROUND, PLAYER & OPTICAL MOIRE (driven by ./config.js)
+// =========================================================================
+const savedConfig = window.SCENE_CONFIG || {};
+
+function mountSceneBackground(config = {}) {
+  return BgPresets.mount(config.preset || 'SUNLIT_GRID_DESK', {
+    camera: '#camera', stage: '#stage', ...config.overrides,
+  });
+}
+
+function getSceneOptics(config = {}) {
+  return {
+    stage: '#stage',
+    preset: config.preset || 'SHOUZHUO_OPTICAL',
+    fullScreen: true,
+    ...config.overrides,
+  };
+}
+
+let sceneBg = mountSceneBackground(savedConfig['bg-presets']);
+const playerCfg = savedConfig['player-presets'] || {};
+const heroPlayer = PlayerPresets.mount(playerCfg.preset || 'MAC_NEON_CINEMA', '#act1-layer', Object.assign({
+  id: 'hero-card',
+  left: 110,
+  top: 390,
+  width: 860,
+  height: 650,
+  prepend: true,
+}, playerCfg.overrides || {}));
+const screenMoire = ScreenMoire.attach(null, getSceneOptics(savedConfig['screen-moire']));
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+
+function populateStars(groupId, w, h, count, seed) {
+  const g = document.getElementById(groupId);
+  if (!g) return;
+  const rand = mulberry32(seed);
+  for (let i = 0; i < count; i++) {
+    const cx = rand() * w;
+    const cy = rand() * (h * 0.62);
+    const r = 0.8 + rand() * 1.5;
+    const op = 0.25 + rand() * 0.65;
+    g.appendChild(svgEl('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: r.toFixed(2), opacity: op.toFixed(2) }));
+  }
+}
+
+function populateCity(groupId, w, h, seed) {
+  const g = document.getElementById(groupId);
+  if (!g) return;
+  const rand = mulberry32(seed);
+  const bldCount = Math.floor(w / 32);
+  const windows = [];
+  for (let i = 0; i < bldCount; i++) {
+    const bx = i * 33 + rand() * 8;
+    const bw = 20 + rand() * 22;
+    const bh = 38 + rand() * (h * 0.22);
+    const by = h - bh;
+    g.appendChild(svgEl('rect', {
+      x: bx.toFixed(1), y: by.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1),
+      fill: rand() > 0.5 ? '#0B1014' : '#0E1519'
+    }));
+    const cols = Math.max(2, Math.floor((bw - 6) / 6));
+    const rows = Math.max(2, Math.floor((bh - 10) / 8));
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (rand() > 0.54) {
+          const wx = bx + 4 + c * 5.8;
+          const wy = by + 6 + r * 7.8;
+          const warm = rand() > 0.3 ? '#FFD98E' : '#FFAA5E';
+          const rect = svgEl('rect', {
+            x: wx.toFixed(1), y: wy.toFixed(1), width: '3.2', height: '4.2', rx: '0.6',
+            fill: warm, opacity: (0.45 + rand() * 0.5).toFixed(2)
+          });
+          rect.dataset.phase = (rand() * Math.PI * 2).toFixed(2);
+          g.appendChild(rect);
+          windows.push(rect);
+        }
+      }
+    }
+  }
+  return windows;
+}
+
+// =========================================================================
+// 2. 3D GLOSSY MACOS BLUE FOLDER SVG FACTORY (Exact Reference Style)
+// =========================================================================
+function folderSVG(kind, idSuffix) {
+  const gBack = `fb_${idSuffix}`;
+  const gFront = `ff_${idSuffix}`;
+  let glyph = '';
+  if (kind === 'sound') {
+    glyph = `
+      <g fill="#196FB8" transform="translate(58, 52)">
+        <path d="M4 14 H14 L26 4 V38 L14 28 H4 C2.3 28 1 26.7 1 25 V17 C1 15.3 2.3 14 4 14 Z"/>
+        <path d="M33 13 C37.5 16.5 37.5 25.5 33 29" fill="none" stroke="#196FB8" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M40 7 C48 13.5 48 28.5 40 35" fill="none" stroke="#196FB8" stroke-width="4.2" stroke-linecap="round"/>
+      </g>`;
+  } else if (kind === 'grid') {
+    glyph = `
+      <g fill="none" stroke="#196FB8" stroke-width="3.8" stroke-linejoin="round" transform="translate(60, 52)">
+        <rect x="2" y="4" width="40" height="32" rx="5"/>
+        <line x1="2" y1="15" x2="42" y2="15"/>
+        <line x1="16" y1="15" x2="16" y2="36"/>
+        <line x1="29" y1="15" x2="29" y2="36"/>
+      </g>`;
+  } else {
+    glyph = `
+      <g fill="none" stroke="#196FB8" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(62, 50)">
+        <path d="M6 2 H26 L36 12 V38 H6 Z"/>
+        <path d="M26 2 V12 H36"/>
+        <line x1="13" y1="20" x2="29" y2="20"/>
+        <line x1="13" y1="28" x2="25" y2="28"/>
+      </g>`;
+  }
+
+  return `
+  <svg viewBox="0 0 164 134" width="100%" height="100%" fill="none">
+    <defs>
+      <linearGradient id="${gBack}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#58B7FA"/>
+        <stop offset="100%" stop-color="#368FE0"/>
+      </linearGradient>
+      <linearGradient id="${gFront}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#87D6FF"/>
+        <stop offset="18%" stop-color="#69C4FF"/>
+        <stop offset="100%" stop-color="#41A0F4"/>
+      </linearGradient>
+    </defs>
+    <!-- Back tab -->
+    <path d="M10 22 C10 13 16 8 24 8 H54 C60 8 64 11 69 17 L75 23 H142 C150 23 156 29 156 37 V114 C156 122 150 128 142 128 H22 C14 128 10 122 10 114 Z" fill="url(#${gBack})"/>
+    <!-- Front glossy body -->
+    <rect x="8" y="30" width="148" height="98" rx="14" fill="url(#${gFront})"/>
+    <!-- Top specular rim -->
+    <rect x="9.5" y="31.5" width="145" height="95" rx="12.5" stroke="rgba(255,255,255,0.48)" stroke-width="1.6"/>
+    <!-- Subtle inner lip shine -->
+    <path d="M18 33 H146" stroke="rgba(255,255,255,0.65)" stroke-width="2" stroke-linecap="round"/>
+    <!-- Bottom depth shadow strip -->
+    <path d="M16 124 H148" stroke="rgba(16,80,152,0.32)" stroke-width="3" stroke-linecap="round"/>
+    ${glyph}
+  </svg>`;
+}
+
+// Mount folders
+document.getElementById('act2-folder-main').innerHTML = folderSVG('sound', 'a2m');
+document.getElementById('act2-folder-sub1').innerHTML = folderSVG('doc', 'a2s1');
+document.getElementById('act2-folder-sub2').innerHTML = folderSVG('grid', 'a2s2');
+document.getElementById('r0-folder').innerHTML = folderSVG('sound', 'r0');
+document.getElementById('r0-ghost-1').innerHTML = folderSVG('grid', 'r0g1');
+document.getElementById('r0-ghost-2').innerHTML = folderSVG('doc', 'r0g2');
+document.getElementById('r1-folder').innerHTML = folderSVG('grid', 'r1');
+document.getElementById('r1-ghost-1').innerHTML = folderSVG('sound', 'r1g1');
+document.getElementById('r1-ghost-2').innerHTML = folderSVG('doc', 'r1g2');
+document.getElementById('r2-folder').innerHTML = folderSVG('doc', 'r2');
+document.getElementById('r2-ghost-1').innerHTML = folderSVG('grid', 'r2g1');
+document.getElementById('r2-ghost-2').innerHTML = folderSVG('sound', 'r2g2');
+
+// Populate stars & cities
+populateStars('r0-back-stars', 716, 296, 28, 202);
+populateStars('finale-stars', 890, 620, 54, 303);
+populateCity('act2-mini-city', 510, 198, 222);
+populateCity('r0-front-city', 470, 196, 333);
+populateCity('r0-back-city', 716, 296, 444);
+const finWin = populateCity('finale-city', 890, 620, 555);
+
+// =========================================================================
+// 3. SYNTAX-HIGHLIGHTED STREAMING CODE DEFINITIONS
+// =========================================================================
+const ACT2_CODE_LINES = [
+  [{ c: 'tok-kw', t: 'import ' }, { c: '', t: '{ ' }, { c: 'tok-neon', t: 'GeminiNeon' }, { c: '', t: ' } ' }, { c: 'tok-kw', t: 'from ' }, { c: 'tok-str', t: "'@google/neon'" }],
+  [{ c: '', t: '' }],
+  [{ c: 'tok-kw', t: 'const ' }, { c: 'tok-fn', t: 'studio' }, { c: '', t: ' = ' }, { c: 'tok-kw', t: 'new ' }, { c: 'tok-neon', t: 'GeminiNeon' }, { c: '', t: '({' }],
+  [{ c: 'tok-key', t: '  model' }, { c: '', t: ': ' }, { c: 'tok-str', t: "'gemini-4-neon'" }, { c: '', t: ',' }],
+  [{ c: 'tok-key', t: '  context' }, { c: '', t: ': ' }, { c: 'tok-num', t: '1_000_000' }, { c: '', t: ',' }],
+  [{ c: 'tok-key', t: '  skills' }, { c: '', t: ': [' }, { c: 'tok-str', t: "'video'" }, { c: '', t: ', ' }, { c: 'tok-str', t: "'app-ui'" }, { c: '', t: ', ' }, { c: 'tok-str', t: "'research'" }, { c: '', t: ']' }],
+  [{ c: '', t: '})' }],
+  [{ c: '', t: '' }],
+  [{ c: 'tok-kw', t: 'await ' }, { c: 'tok-fn', t: 'studio.runParallel' }, { c: '', t: '([' }],
+  [{ c: '', t: '  ' }, { c: 'tok-fn', t: 'renderPromo' }, { c: '', t: '(' }, { c: 'tok-str', t: "'9:16 · 60fps'" }, { c: '', t: '),' }],
+  [{ c: '', t: '  ' }, { c: 'tok-fn', t: 'buildApp' }, { c: '', t: '(' }, { c: 'tok-str', t: "'iOS Finance'" }, { c: '', t: '),' }],
+  [{ c: '', t: '  ' }, { c: 'tok-fn', t: 'writePaper' }, { c: '', t: '(' }, { c: 'tok-str', t: "'LaTeX · PDF'" }, { c: '', t: ')' }],
+  [{ c: '', t: '])' }],
+];
+
+const R1_CODE_HTML = [
+  `<span class="tok-kw">import</span> { useState } <span class="tok-kw">from</span> <span class="tok-str">'react'</span>`,
+  `<span class="tok-kw">import</span> { Donut, Ledger } <span class="tok-kw">from</span> <span class="tok-str">'./ui'</span>`,
+  ``,
+  `<span class="tok-kw">export default function</span> <span class="tok-fn">App</span>() {`,
+  `  <span class="tok-kw">const</span> total = items.<span class="tok-fn">reduce</span>((s, i) => s + i.amt, <span class="tok-num">0</span>)`,
+  `  <span class="tok-kw">return</span> (`,
+  `    &lt;<span class="tok-neon">Screen</span> title=<span class="tok-str">"11月 · 支出"</span> total={total}&gt;`,
+  `      &lt;<span class="tok-fn">Donut</span> data={items} animated /&gt;`,
+  `      &lt;<span class="tok-fn">Ledger</span> rows={items} /&gt;`,
+  `    &lt;/<span class="tok-neon">Screen</span>&gt;`,
+  `  )`,
+  `}`,
+];
+
+const R2_CODE_HTML = [
+  `<span class="tok-kw">\\documentclass</span>{ctexbook}`,
+  `<span class="tok-kw">\\usepackage</span>{graphicx, amsmath}`,
+  `<span class="tok-kw">\\title</span>{基于深度学习的跨模态推理研究}`,
+  `<span class="tok-kw">\\begin</span>{document}`,
+  `<span class="tok-fn">\\maketitle</span>`,
+  ``,
+  `<span class="tok-kw">\\chapter</span>{多模态长上下文架构}`,
+  `<span class="tok-dim">% Gemini 4 Neon · 1M Context Evaluation</span>`,
+  `<span class="tok-kw">\\input</span>{chapters/benchmark_table}`,
+  `<span class="tok-kw">\\plotcurve</span>{figures/neon_gain.svg}`,
+  `<span class="tok-kw">\\bibliography</span>{refs}`,
+  `<span class="tok-kw">\\end</span>{document}`,
+];
+
+function renderTypedCode(container, lines, progress) {
+  const totalChars = lines.reduce((acc, row) => acc + row.reduce((a, seg) => a + seg.t.length, 0) + 1, 0);
+  let remaining = Math.floor(clamp(progress) * totalChars);
+  let html = '';
+  for (let i = 0; i < lines.length; i++) {
+    const lineNum = String(i + 1).padStart(2, ' ');
+    let lineHtml = '';
+    let caretHere = false;
+    const row = lines[i];
+    const rowLen = row.reduce((a, s) => a + s.t.length, 0);
+    if (remaining >= 0) {
+      let rowRem = remaining;
+      for (const seg of row) {
+        if (rowRem <= 0) break;
+        const slice = seg.t.slice(0, rowRem);
+        rowRem -= seg.t.length;
+        const safe = slice.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        lineHtml += seg.c ? `<span class="${seg.c}">${safe}</span>` : safe;
+      }
+      if (remaining <= rowLen && progress > 0.01 && progress < 0.995) {
+        caretHere = true;
+      }
+    }
+    remaining -= (rowLen + 1);
+    html += `<div class="code-line"><span class="ln">${lineNum}</span><span>${lineHtml}${caretHere ? '<span class="code-caret"></span>' : ''}</span></div>`;
+  }
+  container.innerHTML = html;
+}
+
+// Precompute tether SVG path length
+const tetherPath = document.getElementById('tether-path');
+const tetherLen = tetherPath.getTotalLength();
+tetherPath.setAttribute('stroke-dasharray', String(tetherLen));
+tetherPath.setAttribute('stroke-dashoffset', String(tetherLen));
+
+// Cache DOM elements
+const els = {
+  studioGlow: document.getElementById('studio-glow'),
+  camera: document.getElementById('camera'),
+  vignette: document.getElementById('vignette'),
+  topPill: document.getElementById('top-pill'),
+  topPillText: document.getElementById('top-pill-text'),
+  topPillDot: document.getElementById('top-pill-dot'),
+  captionText: document.getElementById('caption-text'),
+
+  // Act 1
+  act1: document.getElementById('act1-layer'),
+  heroCard: heroPlayer.el,
+  act1TitleBlock: document.getElementById('act1-title-block'),
+  act1Chips: [0, 1, 2].map(i => document.getElementById(`act1-chip-${i}`)),
+
+  // Act 2
+  act2: document.getElementById('act2-layer'),
+  ideWindow: document.getElementById('ide-window'),
+  dashedBox: document.getElementById('skills-dashed-box'),
+  callout: document.getElementById('skills-callout'),
+  act2Code: document.getElementById('act2-code'),
+  act2MiniBar: document.getElementById('act2-mini-bar'),
+  tetherPulse: document.getElementById('tether-pulse'),
+  act2FolderMain: document.getElementById('act2-folder-main'),
+  act2FolderSub1: document.getElementById('act2-folder-sub1'),
+  act2FolderSub2: document.getElementById('act2-folder-sub2'),
+  act2GaugeBlock: document.getElementById('act2-gauge-block'),
+  act2GaugeArc: document.getElementById('act2-gauge-arc'),
+  act2GaugeNum: document.getElementById('act2-gauge-num'),
+
+  // Act 3 & 4
+  act34: document.getElementById('act34-layer'),
+  parallelBanner: document.getElementById('parallel-banner'),
+  parallelBannerText: document.getElementById('parallel-banner-text'),
+  rows: [0, 1, 2].map(i => ({
+    row: document.getElementById(`row-${i}`),
+    flip: document.getElementById(`flip-${i}`),
+    folderWrap: document.getElementById(`r${i}-folder-wrap`),
+    folder: document.getElementById(`r${i}-folder`),
+    ghost1: document.getElementById(`r${i}-ghost-1`),
+    ghost2: document.getElementById(`r${i}-ghost-2`),
+    pulse: document.getElementById(`r${i}-pulse`),
+    gauge: document.getElementById(`r${i}-gauge`),
+    arc: document.getElementById(`r${i}-arc`),
+    num: document.getElementById(`r${i}-num`),
+    chk: document.getElementById(`r${i}-chk`),
+    chkPath: document.getElementById(`r${i}-chk-path`),
+    rip1: document.getElementById(`r${i}-rip1`),
+    rip2: document.getElementById(`r${i}-rip2`),
+  })),
+  r0FrontBar: document.getElementById('r0-front-bar'),
+  r0FrontFps: document.getElementById('r0-front-fps'),
+  r0BackScrub: document.getElementById('r0-back-scrub'),
+  r0BackTime: document.getElementById('r0-back-time'),
+  r1FrontCode: document.getElementById('r1-front-code'),
+  r1Amount: document.getElementById('r1-amount'),
+  donuts: [0, 1, 2, 3].map(i => document.getElementById(`donut-${i}`)),
+  r2FrontCode: document.getElementById('r2-front-code'),
+  paperCurveMain: document.getElementById('paper-curve-main'),
+  paperDot: document.getElementById('paper-dot'),
+
+  // Act 5
+  act5: document.getElementById('act5-layer'),
+  finaleMonolith: document.getElementById('finale-monolith'),
+  finaleHalo: document.getElementById('finale-halo'),
+  finaleSign: document.getElementById('finale-sign'),
+  finaleStarSvg: document.getElementById('finale-star-svg'),
+  finaleSheen: document.getElementById('finale-sheen'),
+  finaleCopyBlock: document.getElementById('finale-copy-block'),
+  finChips: [0, 1, 2].map(i => document.getElementById(`fin-chip-${i}`)),
+};
+
+const GAUGE_CIRC = 2 * Math.PI * 75; // 471.2389
+
+// =========================================================================
+// 4. MASTER DETERMINISTIC FRAME RENDERER: renderAt(t)
+// =========================================================================
+let renderedTime = 0;
+function renderAt(rawT) {
+  const t = clamp(rawT, 0, DURATION);
+  renderedTime = t;
+
+  // Master dynamic camera: push-ins (推镜), pull-outs (拉镜), hard-cut close-ups (切镜近景),
+  // and fast push-ins powered exclusively by FastPushBlur (replicated from reference clip).
+  const cam = getCameraState(t);
+  els.camera.style.transform = `translate(540px, 910px) rotate(${cam.rot.toFixed(3)}deg) scale(${cam.scale.toFixed(4)}) translate(${(-cam.fx).toFixed(2)}px, ${(-cam.fy).toFixed(2)}px)`;
+  els.camera.style.filter = cam.filterCss || 'none';
+  els.vignette.style.opacity = clamp(0.62 + (cam.blur / 15.0) * 0.34, 0.62, 1.0).toFixed(3);
+  sceneBg.renderAt(t);
+
+  // Subtle top pill entrance & live phase label (gracefully retreats during lower-panned close-ups to avoid UI overlap)
+  const pillIn = spring(remap(t, 0.08, 0.65), 0.78, 2.0);
+  const pillHide = clamp((cam.scale - 1.20) / 0.18) * clamp((cam.fy - 820) / 80);
+  const pillVis = clamp(pillIn) * (1 - pillHide);
+  els.topPill.style.opacity = pillVis.toFixed(3);
+  els.topPill.style.transform = `translateX(-50%) translateY(${(lerp(-24, 0, pillIn) - pillHide * 26).toFixed(2)}px) scale(${(lerp(0.92, 1, pillIn) * lerp(1, 0.94, pillHide)).toFixed(4)})`;
+  els.topPillText.textContent = getActivePhaseLabel(t);
+  const dotPulse = 0.65 + 0.35 * Math.sin(t * 6.0);
+  els.topPillDot.style.opacity = dotPulse.toFixed(3);
+
+  // Warm ambient studio tabletop bounce (active during Act 1 & Act 5 hero neon shots)
+  const glowA1 = easeOutCubic(remap(t, 0.45, 1.25)) * (1 - easeInCubic(remap(t, 2.55, 2.95)));
+  const glowA5 = easeOutCubic(remap(t, 12.60, 13.40));
+  const studioGlowOp = Math.max(glowA1 * 0.85, glowA5 * 1.0);
+  els.studioGlow.style.opacity = studioGlowOp.toFixed(3);
+
+  // =========================================================================
+  // ACT 1 (0.00s -> 3.00s): Hero Studio Card + Neon Ignition
+  // =========================================================================
+  const a1Vis = t < 3.08;
+  els.act1.style.display = a1Vis ? 'block' : 'none';
+  if (a1Vis) {
+    const enter = spring(remap(t, 0.02, 0.78), 0.72, 2.1);
+    const exit = easeInCubic(remap(t, 2.55, 2.98));
+    const cardY = lerp(170, 0, enter) + lerp(0, -85, exit);
+    const cardScale = lerp(0.84, 1.0, enter) * lerp(1.0, 1.08, exit);
+    const cardTilt = lerp(11, 0, enter);
+    els.heroCard.style.opacity = String(clamp(remap(t, 0.0, 0.25)) * (1 - exit));
+    els.heroCard.style.transform = `perspective(1400px) translateY(${cardY.toFixed(2)}px) scale(${cardScale.toFixed(4)}) rotateX(${cardTilt.toFixed(2)}deg)`;
+
+    // Neon ignition flicker, twinkling skyline & playhead scrub driven by PlayerPresets
+    const p1 = remap(t, 0.45, 2.75);
+    heroPlayer.renderAt(t, {
+      flicker: neonFlicker(t, 0.44),
+      signScale: lerp(0.93, 1.0, easeOutCubic(remap(t, 0.42, 0.95))),
+      progress: lerp(0.08, 0.76, easeOutCubic(p1)),
+      timeText: `0:0${Math.min(2, Math.floor(t))}`,
+    });
+
+    // Editorial title & spec chips
+    const titleIn = spring(remap(t, 0.82, 1.48), 0.78, 1.9);
+    const titleOut = easeInCubic(remap(t, 2.48, 2.86));
+    els.act1TitleBlock.style.opacity = (clamp(titleIn) * (1 - titleOut)).toFixed(3);
+    els.act1TitleBlock.style.transform = `translateY(${(lerp(48, 0, titleIn) + lerp(0, 32, titleOut)).toFixed(2)}px)`;
+
+    els.act1Chips.forEach((chip, idx) => {
+      const cIn = spring(remap(t, 1.18 + idx * 0.12, 1.72 + idx * 0.12), 0.68, 2.2);
+      chip.style.opacity = clamp(cIn).toFixed(3);
+      chip.style.transform = `translateY(${lerp(28, 0, cIn).toFixed(2)}px) scale(${lerp(0.86, 1, cIn).toFixed(4)})`;
+    });
+  }
+
+  // =========================================================================
+  // ACT 2 (2.65s -> 6.24s): Dark IDE + Dashed Box + Blue Folder + Tether + Gauge
+  // =========================================================================
+  const a2Vis = t >= 2.62 && t < 6.24;
+  els.act2.style.display = a2Vis ? 'block' : 'none';
+  if (a2Vis) {
+    const enter = spring(remap(t, 2.72, 3.36), 0.76, 2.0);
+    const exit = easeInCubic(remap(t, 6.12, 6.24));
+    const op = clamp(remap(t, 2.68, 2.96)) * (1 - exit);
+    els.act2.style.opacity = op.toFixed(3);
+
+    const ideScale = lerp(0.90, 1.0, enter) * lerp(1.0, 0.96, exit);
+    const ideY = lerp(52, 0, enter) + lerp(0, -18, exit);
+    els.ideWindow.style.transform = `translateY(${ideY.toFixed(2)}px) scale(${ideScale.toFixed(4)})`;
+
+    // Dashed box snaps tightly around .agents/skills (synced to 3.38s hard-cut close-up!)
+    const boxIn = spring(remap(t, 3.38, 3.86), 0.66, 2.4);
+    els.dashedBox.style.opacity = clamp(remap(t, 3.36, 3.48)).toFixed(3);
+    els.dashedBox.style.transform = `scale(${lerp(1.14, 1.0, boxIn).toFixed(4)})`;
+
+    const callIn = spring(remap(t, 3.48, 3.96), 0.68, 2.4);
+    els.callout.style.opacity = clamp(callIn).toFixed(3);
+    els.callout.style.transform = `translateX(${lerp(-18, 0, callIn).toFixed(2)}px) scale(${lerp(0.82, 1, callIn).toFixed(4)})`;
+
+    // Stream live TypeScript code cleanly
+    const codeP = remap(t, 3.00, 5.45);
+    renderTypedCode(els.act2Code, ACT2_CODE_LINES, codeP);
+    els.act2MiniBar.style.width = `${lerp(18, 92, easeOutCubic(remap(t, 3.05, 5.95))).toFixed(1)}%`;
+
+    // Primary 3D glossy blue macOS folder arcs & docks onto bottom-right corner
+    const fMain = spring(remap(t, 3.92, 4.68), 0.66, 2.15);
+    const fX = lerp(290, 0, fMain);
+    const fY = lerp(150, 0, fMain) - Math.sin(clamp(remap(t, 3.92, 4.55)) * Math.PI) * 58;
+    const fRot = lerp(18, -6.5, fMain);
+    els.act2FolderMain.style.opacity = clamp(remap(t, 3.90, 4.14)).toFixed(3);
+    els.act2FolderMain.style.transform = `translate(${fX.toFixed(2)}px, ${fY.toFixed(2)}px) rotate(${fRot.toFixed(2)}deg) scale(${lerp(0.75, 1.0, fMain).toFixed(4)})`;
+
+    // Companion sub-folders fan cleanly behind primary folder
+    const fSub1 = spring(remap(t, 4.12, 4.78), 0.72, 2.0);
+    els.act2FolderSub1.style.opacity = (clamp(fSub1) * 0.85).toFixed(3);
+    els.act2FolderSub1.style.transform = `translate(${lerp(120, 0, fSub1).toFixed(2)}px, ${lerp(60, 0, fSub1).toFixed(2)}px) rotate(${lerp(10, -14, fSub1).toFixed(2)}deg)`;
+
+    const fSub2 = spring(remap(t, 4.20, 4.86), 0.72, 2.0);
+    els.act2FolderSub2.style.opacity = (clamp(fSub2) * 0.92).toFixed(3);
+    els.act2FolderSub2.style.transform = `translate(${lerp(100, 0, fSub2).toFixed(2)}px, ${lerp(45, 0, fSub2).toFixed(2)}px) rotate(${lerp(8, -10, fSub2).toFixed(2)}deg)`;
+
+    // Signature black Bezier tether cable draws out (reference 00:06 homage)
+    const tDraw = easeOutCubic(remap(t, 4.42, 5.10));
+    tetherPath.setAttribute('stroke-dashoffset', String((tetherLen * (1 - tDraw)).toFixed(2)));
+    if (t >= 4.95 && t < 6.24) {
+      const pulseP = ((t - 4.95) * 1.15) % 1;
+      const pt = tetherPath.getPointAtLength(pulseP * tetherLen);
+      els.tetherPulse.setAttribute('cx', pt.x.toFixed(1));
+      els.tetherPulse.setAttribute('cy', pt.y.toFixed(1));
+      els.tetherPulse.setAttribute('opacity', String(Math.sin(pulseP * Math.PI).toFixed(3)));
+    } else {
+      els.tetherPulse.setAttribute('opacity', '0');
+    }
+
+    // Neomorphic recessed context gauge (sweeps smoothly to crisp lean 18% right as 1s blur clears!)
+    const gIn = spring(remap(t, 4.62, 5.30), 0.70, 2.1);
+    els.act2GaugeBlock.style.opacity = clamp(gIn).toFixed(3);
+    els.act2GaugeBlock.style.transform = `translateX(-50%) translateY(${lerp(56, 0, gIn).toFixed(2)}px) scale(${lerp(0.86, 1, gIn).toFixed(4)})`;
+
+    const pct = Math.round(lerp(0, 18, easeOutQuint(remap(t, 4.82, 5.88))));
+    els.act2GaugeNum.textContent = `${pct}%`;
+    els.act2GaugeArc.setAttribute('stroke-dashoffset', (GAUGE_CIRC * (1 - pct / 100)).toFixed(2));
+  }
+
+  // =========================================================================
+  // ACT 3 & ACT 4 (6.24s -> 12.56s): 3-Row Parallel Bento -> 3D Artifact Morph
+  // =========================================================================
+  const a34Vis = t >= 6.24 && t < 12.56;
+  els.act34.style.display = a34Vis ? 'block' : 'none';
+  if (a34Vis) {
+    const layerIn = easeOutCubic(remap(t, 6.24, 6.52));
+    // Stay solid into tCut=12.56s so FastPushBlur 'out' (左低右高) carries full motion energy across the cut
+    els.act34.style.opacity = layerIn.toFixed(3);
+
+    // Top banner switches seamlessly between Act 3 and Act 4
+    const banIn = spring(remap(t, 6.30, 6.82), 0.76, 2.0);
+    els.parallelBanner.style.opacity = clamp(banIn).toFixed(3);
+    els.parallelBanner.style.transform = `translateX(-50%) translateY(${lerp(-20, 0, banIn).toFixed(2)}px)`;
+    els.parallelBannerText.textContent = t < 9.75
+      ? '多维智能体并行驱动 · 3 项任务同步推进'
+      : '全模态成果已直出 · 即刻交付使用';
+
+    // Live typing inside Row 1 & Row 2 front IDEs during Act 3
+    const r1Lines = Math.max(4, Math.floor(lerp(4, R1_CODE_HTML.length + 0.9, remap(t, 6.55, 9.20))));
+    els.r1FrontCode.innerHTML = R1_CODE_HTML.slice(0, r1Lines).join('\n');
+    const r2Lines = Math.max(4, Math.floor(lerp(4, R2_CODE_HTML.length + 0.9, remap(t, 6.65, 9.25))));
+    els.r2FrontCode.innerHTML = R2_CODE_HTML.slice(0, r2Lines).join('\n');
+
+    // Row 0 front live render bar
+    const r0P = remap(t, 6.50, 9.45);
+    els.r0FrontBar.style.width = `${lerp(18, 100, easeOutCubic(r0P)).toFixed(1)}%`;
+    els.r0FrontFps.textContent = `${Math.round(lerp(160, 900, easeOutCubic(r0P)))}/900f`;
+
+    // Row 0 back finished video playback scrub
+    const r0BackP = remap(t, 9.80, 12.55);
+    els.r0BackScrub.style.width = `${lerp(24, 78, r0BackP).toFixed(1)}%`;
+    els.r0BackTime.textContent = `0:0${Math.min(6, 3 + Math.floor(r0BackP * 3.5))}`;
+
+    // Row 1 back iPhone Donut & Amount smooth animation (still completing live during 10.88s close-up!)
+    const appAnim = easeOutQuint(remap(t, 10.15, 11.48));
+    const amtVal = lerp(1640.0, 2486.30, appAnim);
+    const amtWhole = Math.floor(amtVal).toLocaleString('en-US');
+    const amtDec = (amtVal % 1).toFixed(2).slice(1);
+    els.r1Amount.innerHTML = `¥${amtWhole}<span style="font-size:16px;font-weight:700;">${amtDec}</span>`;
+
+    const segLengths = [106, 66, 55, 48];
+    const segOffsets = [0, -110, -180, -239];
+    els.donuts.forEach((d, idx) => {
+      const sp = easeOutCubic(remap(t, 10.12 + idx * 0.10, 11.18 + idx * 0.10));
+      d.setAttribute('stroke-dasharray', `${(segLengths[idx] * sp).toFixed(1)} 289.03`);
+      d.setAttribute('stroke-dashoffset', String(segOffsets[idx]));
+    });
+
+    // Row 2 back paper dual-curve draw-on (peaks & pops dot right during 11.72s close-up!)
+    const curveP = easeOutCubic(remap(t, 10.35, 12.02));
+    els.paperCurveMain.setAttribute('stroke-dashoffset', (380 * (1 - curveP)).toFixed(1));
+    const dotOp = curveP > 0.90 ? clamp((curveP - 0.90) / 0.10) : 0;
+    els.paperDot.setAttribute('opacity', dotOp.toFixed(2));
+    const dotR = dotOp > 0.9 ? 7 + 1.2 * Math.sin(Math.max(0, t - 12.0) * 9.0) : 7;
+    els.paperDot.setAttribute('r', dotR.toFixed(2));
+
+    // Per-row entrance, folder collapse, 3D flip, gauge -> checkmark morph, and clean exit
+    const rowRestRot = [-5.5, 4.2, -4.0];
+    const rowStartPct = [14, 11, 10];
+
+    els.rows.forEach((R, idx) => {
+      const rIn = spring(remap(t, 6.26 + idx * 0.12, 7.02 + idx * 0.12), 0.72, 2.05);
+      const slideX = lerp(idx % 2 === 0 ? -90 : 90, 0, rIn);
+      const slideY = lerp(42, 0, rIn);
+
+      R.row.style.opacity = clamp(rIn).toFixed(3);
+      R.row.style.transform = `translate(${slideX.toFixed(2)}px, ${slideY.toFixed(2)}px) scale(${lerp(0.93, 1, rIn).toFixed(4)})`;
+
+      // Folder stack-to-single focus homage (reference f14 -> f17)
+      const fFocus = easeOutQuint(remap(t, 6.65 + idx * 0.12, 7.65 + idx * 0.12));
+      const ghostSpread = 1 - fFocus;
+      R.ghost1.style.opacity = (ghostSpread * 0.78).toFixed(3);
+      R.ghost1.style.transform = `translate(${(-18 * ghostSpread).toFixed(1)}px, ${(-22 * ghostSpread).toFixed(1)}px) rotate(${(-12 * ghostSpread).toFixed(1)}deg)`;
+      R.ghost2.style.opacity = (ghostSpread * 0.55).toFixed(3);
+      R.ghost2.style.transform = `translate(${(-34 * ghostSpread).toFixed(1)}px, ${(-42 * ghostSpread).toFixed(1)}px) rotate(${(-22 * ghostSpread).toFixed(1)}deg)`;
+
+      // 3D Physical Flip: IDE Workspace -> Finished Real-World Artifact!
+      const flipStart = 9.58 + idx * 0.17;
+      const flipU = easeInOutCubic(remap(t, flipStart, flipStart + 0.72));
+      const flipDeg = flipU * 180;
+      const midLift = Math.sin(flipU * Math.PI);
+      const flipScale = 1 + midLift * 0.045;
+      R.flip.style.transform = `rotateY(${flipDeg.toFixed(2)}deg) scale(${flipScale.toFixed(4)})`;
+
+      // Folder reacts playfully with bounce during flip
+      const fBounce = Math.sin(flipU * Math.PI);
+      R.folderWrap.style.transform = `translateY(${(-14 * fBounce).toFixed(1)}px) rotate(${(rowRestRot[idx] + fBounce * 8).toFixed(2)}deg) scale(${(1 + fBounce * 0.08).toFixed(4)})`;
+
+      // Connector traveling dot pulse
+      const pulsePhase = ((t * 1.4 + idx * 0.33) % 1);
+      R.pulse.setAttribute('cx', lerp(6, 58, pulsePhase).toFixed(1));
+      R.pulse.setAttribute('opacity', (Math.sin(pulsePhase * Math.PI) * (t < 10.6 ? 0.9 : 0.25)).toFixed(2));
+
+      // Circular recessed gauge: progress (Act 3) -> Checkmark + Ripples (Act 4, exact reference f22 homage!)
+      const checkStart = 10.42 + idx * 0.22;
+      if (t < checkStart) {
+        const gProg = easeInOutCubic(remap(t, 6.60 + idx * 0.12, 9.65 + idx * 0.14));
+        const pct = Math.round(lerp(rowStartPct[idx], 100, gProg));
+        R.num.textContent = `${pct}%`;
+        R.num.style.opacity = '1';
+        R.num.style.transform = 'scale(1)';
+        R.chk.style.opacity = '0';
+        R.arc.setAttribute('stroke-dashoffset', (GAUGE_CIRC * (1 - pct / 100)).toFixed(2));
+        // Shift smoothly to vibrant Neon Coral during high-velocity processing, returning dark near 100%
+        R.arc.setAttribute('stroke', pct > 38 && pct < 96 ? '#FF5A36' : '#1D1E22');
+        R.rip1.style.opacity = '0';
+        R.rip2.style.opacity = '0';
+      } else {
+        const cU = remap(t, checkStart, checkStart + 0.52);
+        const cSpring = spring(cU, 0.62, 2.3);
+        const numFade = 1 - easeOutCubic(remap(t, checkStart, checkStart + 0.18));
+        R.num.style.opacity = numFade.toFixed(3);
+        R.num.style.transform = `scale(${lerp(1, 0.65, 1 - numFade).toFixed(3)})`;
+
+        // Signature partial sleek dark outer accent arc (matches reference f22.png!)
+        const arcShrink = easeOutCubic(remap(t, checkStart, checkStart + 0.38));
+        const finalFrac = lerp(1.0, 0.28, arcShrink);
+        R.arc.setAttribute('stroke', '#1D1E22');
+        R.arc.setAttribute('stroke-dashoffset', (GAUGE_CIRC * (1 - finalFrac)).toFixed(2));
+
+        // Draw crisp checkmark path with pop
+        R.chk.style.opacity = clamp(remap(t, checkStart + 0.08, checkStart + 0.22)).toFixed(3);
+        R.chk.style.transform = `scale(${lerp(0.65, 1.0, cSpring).toFixed(4)})`;
+        const drawChk = easeOutCubic(remap(t, checkStart + 0.08, checkStart + 0.38));
+        R.chkPath.setAttribute('stroke-dashoffset', (60 * (1 - drawChk)).toFixed(2));
+
+        // Two subtle expanding studio ripples across tabletop (Row 2 echoes again during 11.72s close-up!)
+        const r1U = remap(t, checkStart + 0.06, checkStart + 0.92);
+        const r1Echo = idx === 2 ? remap(t, 11.76, 12.48) : 0;
+        const r1Act = r1Echo > 0 && r1Echo < 1 ? r1Echo : r1U;
+        R.rip1.style.opacity = (Math.sin(r1Act * Math.PI) * 0.55).toFixed(3);
+        R.rip1.style.transform = `scale(${lerp(1.0, 1.48, easeOutCubic(r1Act)).toFixed(4)})`;
+
+        const r2U = remap(t, checkStart + 0.24, checkStart + 1.15);
+        const r2Echo = idx === 2 ? remap(t, 11.94, 12.56) : 0;
+        const r2Act = r2Echo > 0 && r2Echo < 1 ? r2Echo : r2U;
+        R.rip2.style.opacity = (Math.sin(r2Act * Math.PI) * 0.36).toFixed(3);
+        R.rip2.style.transform = `scale(${lerp(1.0, 1.68, easeOutCubic(r2Act)).toFixed(4)})`;
+      }
+    });
+  }
+
+  // =========================================================================
+  // ACT 5 (12.56s -> 15.00s): Fast Push-in Monolith -> Grand Pull-out Lockup
+  // =========================================================================
+  const a5Vis = t >= 12.56;
+  els.act5.style.display = a5Vis ? 'block' : 'none';
+  if (a5Vis) {
+    // Enter immediately at full opacity at tCut=12.56s so FastPushBlur 'in' (左高右低) catches peak momentum cleanly
+    els.act5.style.opacity = '1';
+    els.finaleMonolith.style.transform = 'translateY(0px) scale(1)';
+
+    // Radiant neon breathing & star shimmer
+    const breathe = 0.92 + 0.08 * Math.sin((t - 13.0) * 3.4);
+    els.finaleHalo.style.opacity = breathe.toFixed(3);
+    const starScale = 1 + 0.035 * Math.sin((t - 13.0) * 3.4);
+    els.finaleStarSvg.style.transform = `scale(${starScale.toFixed(4)})`;
+
+    // Diagonal glass specular sweep timed right as 1s Gaussian blur snaps sharp at 13.56s
+    const sheenU = easeInOutCubic(remap(t, 13.45, 14.68));
+    els.finaleSheen.style.left = `${lerp(-65, 135, sheenU).toFixed(1)}%`;
+
+    // Twinkling finale cityscape windows
+    for (let i = 0; i < finWin.length; i += 3) {
+      const ph = Number(finWin[i].dataset.phase);
+      finWin[i].setAttribute('opacity', (0.45 + 0.45 * Math.sin(t * 2.8 + ph)).toFixed(2));
+    }
+
+    // Tagline & checkmark feature pills choreographed to emerge during grand pull-out (13.80 -> 14.58s)
+    const copyIn = spring(remap(t, 13.78, 14.38), 0.76, 1.9);
+    els.finaleCopyBlock.style.opacity = clamp(copyIn).toFixed(3);
+    els.finaleCopyBlock.style.transform = `translateY(${lerp(42, 0, copyIn).toFixed(2)}px)`;
+
+    els.finChips.forEach((chip, idx) => {
+      const cIn = spring(remap(t, 13.96 + idx * 0.10, 14.48 + idx * 0.10), 0.68, 2.2);
+      chip.style.opacity = clamp(cIn).toFixed(3);
+      chip.style.transform = `translateY(${lerp(26, 0, cIn).toFixed(2)}px) scale(${lerp(0.86, 1, cIn).toFixed(4)})`;
+    });
+  }
+
+  // =========================================================================
+  // BOTTOM EDITORIAL CAPTION (Adaptive frosted studio pill during close-ups)
+  // =========================================================================
+  const cap = getActiveCaption(t);
+  els.captionText.textContent = cap.text;
+  els.captionText.style.opacity = cap.opacity.toFixed(3);
+  els.captionText.style.transform = `translateY(${cap.yOffset.toFixed(2)}px)`;
+  els.captionText.style.filter = cap.blur > 0.15 ? `blur(${cap.blur.toFixed(2)}px)` : 'none';
+
+  const pillAlpha = cap.text ? clamp((cam.scale - 1.12) / 0.24) : 0;
+  if (pillAlpha > 0.01) {
+    els.captionText.style.background = `rgba(247, 247, 244, ${(0.90 * pillAlpha).toFixed(3)})`;
+    els.captionText.style.border = `1px solid rgba(255, 255, 255, ${(0.92 * pillAlpha).toFixed(3)})`;
+    els.captionText.style.boxShadow = `0 12px 28px rgba(0, 0, 0, ${(0.14 * pillAlpha).toFixed(3)}), 0 2px 6px rgba(0, 0, 0, ${(0.08 * pillAlpha).toFixed(3)})`;
+    const glowA = (1 - pillAlpha * 0.85).toFixed(3);
+    els.captionText.style.textShadow = `0 0 14px rgba(255,255,255,${glowA}), 0 2px 6px rgba(255,255,255,${glowA})`;
+  } else {
+    els.captionText.style.background = 'transparent';
+    els.captionText.style.border = '1px solid transparent';
+    els.captionText.style.boxShadow = 'none';
+    els.captionText.style.textShadow = '0 0 14px rgba(255,255,255,0.92), 0 2px 6px rgba(255,255,255,0.85), 0 0 2px rgba(255,255,255,1)';
+  }
+
+  // Update physical WebGL2 optical moiré AFTER all Act visibility & 3D flip transforms settle
+  screenMoire.update(t, cam);
+}
+
+// Expose deterministic render API for render.mjs
+window.PROMO = {
+  duration: DURATION,
+  fps: FPS,
+  renderAt,
+};
+window.renderAt = renderAt;
+renderAt(0);
+window.animationReady = true;
+
+// Accept live drafts only in a preview opened by Motion Studio.
+const studioHost = window.parent !== window ? window.parent : window.opener;
+if (!isCapture && isStudioPreview && studioHost) {
+  const origin = location.protocol === 'file:' ? 'null' : location.origin;
+  const presetTables = {
+    'fast-push-blur': FastPushBlur.PRESETS,
+    'bg-presets': BgPresets.PRESETS,
+    'screen-moire': ScreenMoire.PRESETS,
+  };
+  function readSettings(config) {
+    const push = config['fast-push-blur'] || {};
+    const bg = config['bg-presets'] || {};
+    const moire = config['screen-moire'] || {};
+    return {
+      push: JSON.stringify([
+        push, FastPushBlur.PRESETS[push.preset || 'VOX_FAST_PUSH_12F'],
+        FastPushBlur.PRESETS[push.switchOut?.preset || 'VOX_SWITCH_OUT'],
+        FastPushBlur.PRESETS[push.switchIn?.preset || 'VOX_SWITCH_IN'],
+      ]),
+      bg: JSON.stringify([bg, BgPresets.PRESETS[bg.preset || 'SUNLIT_GRID_DESK']]),
+      moire: JSON.stringify([moire, ScreenMoire.PRESETS[moire.preset || 'SHOUZHUO_OPTICAL']]),
+    };
+  }
+  let settings = readSettings(savedConfig);
+  window.addEventListener('message', (event) => {
+    if (event.source !== studioHost || event.origin !== origin || event.data?.type !== 'motion-studio:scene-draft') return;
+    const { config = savedConfig, presets = {} } = event.data;
+    for (const [library, table] of Object.entries(presetTables)) {
+      if (presets[library]) Object.assign(table, presets[library]);
+    }
+    const next = readSettings(config);
+    if (next.push !== settings.push) window.Motion.setFastPushConfig(config['fast-push-blur']);
+    if (next.bg !== settings.bg) {
+      sceneBg.destroy();
+      sceneBg = mountSceneBackground(config['bg-presets']);
+    }
+    if (next.moire !== settings.moire) screenMoire.setOptics(getSceneOptics(config['screen-moire']));
+    if (next.push !== settings.push || next.bg !== settings.bg || next.moire !== settings.moire) renderAt(renderedTime);
+    settings = next;
+  });
+  studioHost.postMessage({ type: 'motion-studio:scene-ready' }, origin === 'null' ? '*' : origin);
+}
+
+// =========================================================================
+// INTERACTIVE PREVIEW PLAYER + ONE-CLICK SCREENSHOT (hidden in ?capture=1)
+// =========================================================================
+if (!isCapture && window.PreviewPlayer) {
+  PreviewPlayer.mount({
+    duration: DURATION,
+    fps: FPS,
+    stage: '#stage',
+    renderAt,
+    filenamePrefix: 'gemini_neon',
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motion Studio · 曲线与预设工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0d0d'/%3E%3Cpath d='M16 5l2.8 8.2L27 16l-8.2 2.8L16 27l-2.8-8.2L5 16l8.2-2.8z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="../motion-curve-editor/motion-curve-editor.css" />
+</head>
+<body>
+  <div class="studio-app">
+    <!-- MINIMAL TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">∿</span>
+          <span>Motion Studio</span>
+        </div>
+        <div class="scope-switch" role="group" aria-label="编辑范围">
+          <button id="scope-project" class="scope-btn active" data-scope="project">当前项目</button>
+          <button id="scope-global" class="scope-btn" data-scope="global">公共库</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="conn-badge" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="conn-text">连接中…</span>
+        </span>
+        <button id="btn-live-scene" class="btn btn-secondary" aria-pressed="false" aria-controls="scene-preview">主片预览</button>
+        <button id="btn-save-apply" class="btn btn-primary" title="写入源码，刷新主片即生效 (Cmd/Ctrl + S)">
+          <span class="dirty-dot"></span>
+          <span id="btn-save-text">保存到本项目</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="library-rail" aria-label="动效库">
+        <h2>动效库</h2>
+        <nav class="lib-tabs"  aria-label="动效库">
+          <button class="lib-tab active" aria-pressed="true" data-lib="fast-push-blur"><span aria-hidden="true">↗</span>推镜模糊</button>
+          <button class="lib-tab" aria-pressed="false" data-lib="screen-moire"><span aria-hidden="true">◉</span>光学摩尔纹</button>
+          <button class="lib-tab" aria-pressed="false" data-lib="bg-presets"><span aria-hidden="true">▦</span>背景预设</button>
+          <button type="button" class="lib-tab" aria-pressed="false" data-lib="directional-slide"><span aria-hidden="true">⇥</span>同向动势</button>
+        </nav>
+      </aside>
+      <div class="workspace-shell">
+    <!-- PROJECT LINKED LIBRARIES MANIFEST (only shown in Project scope) -->
+    <div id="manifest-bar" class="manifest-bar" aria-label="当前项目链接的库清单"></div>
+
+    <!-- 2-COLUMN WORKSPACE -->
+    <main class="workspace" id="preset-workspace">
+      <!-- LEFT: LIVE VIEWPORT + CURVE EDITOR -->
+      <section class="main-col">
+        <!-- VIEWPORT CARD -->
+        <div class="stage-card">
+          <div class="stage-viewport">
+            <!-- FAST PUSH STAGE -->
+            <div id="stage-fast-push" style="position:absolute;inset:0;">
+              <div class="stage-badge">
+                <span id="hud-phase">单主体急推</span>
+                <span id="hud-metrics" class="mono">1.00× · 0.0px</span>
+              </div>
+              <div id="fp-camera" class="preview-camera">
+                <div class="preview-desk-grid"></div>
+                <div id="fp-subject-a" class="subject-layer">
+                  <div class="subject-a-card">
+                    <div class="sub-a-bar">
+                      <div class="sub-a-dots">
+                        <i style="background:#d97757"></i>
+                        <i style="background:#d8b36a"></i>
+                        <i style="background:#788c5d"></i>
+                      </div>
+                      <span style="font-family:var(--font-mono);font-size:10.5px;color:#9a978e;">Subject A · Code</span>
+                    </div>
+                    <div class="sub-a-body">
+                      <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <strong style="font-size:15px;">主体 A · 暗色代码窗</strong>
+                        <span class="sub-a-tag">主体 01</span>
+                      </div>
+                      <div class="sub-a-code">
+                        <div>const push = FastPushBlur.createFastPush();</div>
+                        <div style="color:#d97757;">// 最高点切换主体 · 速度耦合高斯模糊</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div id="fp-subject-b" class="subject-layer" style="display:none;">
+                  <div class="subject-b-card">
+                    <div class="sub-b-phone">
+                      <div class="sub-b-screen">
+                        <div class="sub-b-island"></div>
+                        <div style="font-size:9px;color:#8c897f;width:100%;">11月 · 支出</div>
+                        <div style="font-size:15px;font-weight:700;width:100%;font-variant-numeric:tabular-nums;">¥2,486.30</div>
+                        <svg width="70" height="70" viewBox="0 0 132 132" style="margin-top:6px;transform:rotate(-90deg);">
+                          <circle cx="66" cy="66" r="46" fill="none" stroke="#e8e6dc" stroke-width="20"/>
+                          <circle cx="66" cy="66" r="46" fill="none" stroke="#d97757" stroke-width="20" stroke-dasharray="108 289"/>
+                          <circle cx="66" cy="66" r="46" fill="none" stroke="#6a9bcc" stroke-width="20" stroke-dasharray="74 289" stroke-dashoffset="-112"/>
+                          <circle cx="66" cy="66" r="46" fill="none" stroke="#788c5d" stroke-width="20" stroke-dasharray="60 289" stroke-dashoffset="-190"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="sub-b-right">
+                      <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <strong style="font-size:14.5px;">主体 B · 亮白成品卡</strong>
+                        <span style="font-size:10px;color:#788c5d;background:rgba(120,140,93,0.14);padding:2px 8px;border-radius:99px;font-weight:600;">主体 02</span>
+                      </div>
+                      <div class="sub-b-row"><span>餐饮消费</span><span>-28.00</span></div>
+                      <div class="sub-b-row"><span>咖啡轻食</span><span>-18.00</span></div>
+                      <div class="sub-b-row"><span>通勤交通</span><span>-4.00</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SCREEN MOIRE STAGE -->
+            <div id="stage-screen-moire" class="moire-stage-inner" style="display:none;">
+              <div id="moire-stage" style="position:absolute;inset:0;overflow:hidden;">
+                <div id="moire-camera" class="moire-camera">
+                  <div class="preview-desk-grid"></div>
+                  <div class="moire-demo-grid">
+                    <div id="moire-demo-ide" class="moire-ide-demo">
+                      <div class="sub-a-bar">
+                        <div class="sub-a-dots">
+                          <i style="background:#d97757"></i>
+                          <i style="background:#d8b36a"></i>
+                          <i style="background:#788c5d"></i>
+                        </div>
+                        <span style="font-family:var(--font-mono);font-size:10px;color:#9a978e;">暗色 IDE 屏</span>
+                      </div>
+                      <div style="padding:14px;font-family:var(--font-mono);font-size:11px;line-height:1.65;color:#c8c6bd;">
+                        <div style="color:#9ec07b;">⌄ .agents / skills</div>
+                        <div style="padding-left:10px;">› optical-mtf</div>
+                        <div style="padding-left:10px;">› bayer-demosaic</div>
+                        <div style="margin-top:10px;padding:6px 8px;border-radius:6px;background:rgba(106,155,204,0.22);color:#fff;">✦ agent.ts</div>
+                      </div>
+                    </div>
+                    <div class="moire-phone-wrap">
+                      <div id="moire-demo-phone" class="moire-phone-screen">
+                        <div class="sub-b-island"></div>
+                        <div style="font-size:10px;color:#8c897f;width:100%;">白色 OLED 屏</div>
+                        <div style="font-size:17px;font-weight:700;width:100%;margin-top:2px;">¥2,486.30</div>
+                        <svg width="82" height="82" viewBox="0 0 132 132" style="margin-top:10px;transform:rotate(-90deg);">
+                          <circle cx="66" cy="66" r="46" fill="none" stroke="#e8e6dc" stroke-width="20"/>
+                          <circle cx="66" cy="66" r="46" fill="none" stroke="#d97757" stroke-width="20" stroke-dasharray="106 289"/>
+                          <circle cx="66" cy="66" r="46" fill="none" stroke="#788c5d" stroke-width="20" stroke-dasharray="90 289" stroke-dashoffset="-112"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="moire-paper-card">
+                      <span style="font-size:10px;font-weight:600;color:var(--accent-orange);">暖白底色区</span>
+                      <strong style="font-size:12.5px;line-height:1.35;">全屏屏摄摩尔纹</strong>
+                      <p style="font-size:10.5px;color:var(--ink-secondary);line-height:1.5;">放大至近景时，整块画面的暗部、亮部与浅底均同步显现真实 RGB 光学摩尔纹。</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BG PRESETS STAGE -->
+            <div id="stage-bg-presets" style="position:absolute;inset:0;display:none;">
+              <div id="bg-preview-stage" style="position:absolute;inset:0;overflow:hidden;">
+                <div id="bg-preview-camera" style="position:absolute;inset:0;"></div>
+                <div style="position:relative;z-index:20;height:100%;display:grid;place-items:center;pointer-events:none;">
+                  <div style="background:rgba(255,255,255,0.92);color:#141413;padding:16px 24px;border-radius:14px;box-shadow:0 16px 36px rgba(20,20,19,0.12);border:1px solid #e8e6dc;text-align:center;">
+                    <div style="font-size:11px;font-weight:600;color:var(--accent-orange);letter-spacing:0.06em;">STUDIO DESK</div>
+                    <div style="font-size:17px;font-weight:700;margin-top:2px;">背景材质 · 实时预览</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MINIMAL TRANSPORT -->
+          <div id="transport-bar" class="transport-bar">
+            <button id="btn-play" class="play-btn" title="播放 / 暂停 (Space)" aria-label="播放或暂停">⏸</button>
+            <div class="scrubber-wrap">
+              <input id="timeline-scrub" type="range" min="0" max="1000" value="0" aria-label="时间轴" />
+              <div id="cut-marker" class="cut-marker"></div>
+            </div>
+            <span id="timecode" class="timecode">0.00s</span>
+            <select id="playback-rate" class="transport-select" title="播放速度" aria-label="播放速度">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+            </select>
+          </div>
+          <div id="moire-transport" class="transport-bar" hidden>
+            <label class="preview-loop"><input id="moire-auto" type="checkbox" checked> 自动推拉</label>
+            <input id="moire-zoom" type="range" min="0.92" max="2.15" step="0.01" value="1.65" aria-label="预览缩放">
+            <output id="moire-zoom-value" class="timecode" for="moire-zoom">1.65×</output>
+          </div>
+        </div>
+
+        <!-- CLEAN AE SPEED GRAPH CARD -->
+        <div id="graph-card" class="graph-card motion-curve-panel">
+          <div class="graph-header">
+            <h2 class="graph-title">曲线编辑器</h2>
+            <div class="graph-actions">
+              <button id="btn-reset-curve" class="param-reset" type="button" title="恢复公共库的曲线" hidden>恢复曲线</button>
+              <div class="motion-curve-modes" role="group" aria-label="曲线类型">
+                <button type="button" data-graph-mode="speed" aria-pressed="true">速度曲线</button>
+                <button type="button" data-graph-mode="value" aria-pressed="false">值曲线</button>
+              </div>
+            </div>
+          </div>
+          <div class="graph-canvas-wrap motion-curve-plot">
+            <canvas id="curve-canvas" tabindex="0" aria-label="曲线编辑区"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: CALM INSPECTOR -->
+      <aside class="inspector-card">
+        <div class="inspector-header">
+          <div class="inspector-heading">
+            <label for="preset-select">预设</label>
+            <button id="btn-new-preset" type="button" class="param-reset" hidden>另存预设</button>
+          </div>
+          <select id="preset-select" class="param-select preset-select"></select>
+        </div>
+        <div id="inspector-body" class="inspector-body"></div>
+        <div class="inspector-footer">
+          <button id="btn-reset-all" class="btn btn-ghost" style="display:none;">全部恢复跟随库</button>
+          <button id="btn-bind-project" class="btn btn-ghost">设为项目默认</button>
+          <button id="btn-delete-preset" class="btn btn-ghost" style="color:var(--accent-danger);">删除</button>
+        </div>
+      </aside>
+    </main>
+    <section id="directional-workspace" class="directional-workspace" aria-label="同向动势工作台" hidden>
+      <iframe id="directional-frame" title="同向动势预览与曲线编辑" data-src="../directional-slide/preview.html?studio=1"></iframe>
+    </section>
+      </div>
+      <aside id="scene-preview" class="scene-preview" aria-labelledby="scene-preview-title" hidden>
+        <header class="scene-preview-toolbar">
+          <h2 id="scene-preview-title">主片预览</h2>
+          <div class="scene-preview-actions">
+            <button id="btn-reload-iframe" class="btn btn-ghost" type="button">刷新</button>
+            <button id="btn-open-tab" class="btn btn-ghost" type="button">新标签 ↗</button>
+            <button id="btn-close-scene" class="btn btn-ghost" type="button">关闭</button>
+          </div>
+        </header>
+        <iframe id="live-scene-iframe" class="live-scene-iframe" title="主片实时预览"></iframe>
+      </aside>
+    </div>
+  </div>
+
+  <!-- NEW PRESET MODAL -->
+  <div id="modal-new" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-new-title">
+    <div class="modal-card">
+      <h2 id="modal-new-title" class="modal-title">另存为新预设</h2>
+      <div class="modal-field">
+        <label for="new-preset-key">预设标识 Key（英文大写与下划线）</label>
+        <input id="new-preset-key" class="modal-input" type="text" placeholder="MY_FAST_PUSH" />
+      </div>
+      <div class="modal-field">
+        <label for="new-preset-label">中文名称</label>
+        <input id="new-preset-label" class="modal-input" type="text" placeholder="我的自定义急推" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" class="btn btn-ghost">取消</button>
+        <button id="btn-modal-confirm" class="btn btn-primary">创建预设</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="../motion-core/motion-core.js"></script>
+  <script src="../fast-push-blur/fast-push-blur.js"></script>
+  <script src="../studio-grid-bg/studio-grid-bg.js"></script>
+  <script src="../tree-shadow/tree-shadow.js"></script>
+  <script src="../bg-presets/bg-presets.js"></script>
+  <script src="../screen-moire/screen-moire.js"></script>
+  <script src="../motion-curve-editor/motion-curve-editor.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

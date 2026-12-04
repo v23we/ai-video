@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>桌面拖拽动画</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="player.css">
+  <script src="config.js" defer></script>
+  <script src="desktop-state.js" defer></script>
+  <script src="static-camera.js" defer></script>
+  <script src="paint/me.js" defer></script>
+  <script src="skin_kit.js" defer></script>
+  <script src="paint/oil.js" defer></script>
+  <script src="scenes/home.js" defer></script>
+  <script src="scenes/work.js" defer></script>
+  <script src="assets/sonoma.js" defer></script>
+  <script src="assets/dock-icons.js" defer></script>
+  <script src="assets/cursors.js" defer></script>
+  <script src="skin_modern.js" defer></script>
+  <script src="assets/cursor-sway.js" defer></script>
+  <script src="timeline.js" defer></script>
+  <script src="screen-effect.js" defer></script>
+  <script src="player.js" defer></script>
+</head>
+<body>
+  <main class="player">
+    <div class="stage">
+      <div class="plane">
+        <canvas id="wall-extension" width="2160" height="1620" aria-hidden="true"></canvas>
+        <canvas id="desktop" width="1440" height="1080" aria-label="桌面与两个窗口"></canvas>
+        <canvas id="motion" width="1440" height="1080" aria-label="文档与光标动画"></canvas>
+      </div>
+      <canvas id="screen-effect" width="720" height="540" aria-hidden="true"></canvas>
+    </div>
+    <div class="controls">
+      <button id="play" type="button" disabled>播放</button>
+      <input id="seek" type="range" min="0" value="0" step="0.001" aria-label="动画时间轴" disabled>
+      <output id="time">0.00 s</output>
+    </div>
+    <fieldset id="camera-controls" disabled>
+      <legend>左窗特写</legend>
+      <div class="camera-grid">
+        <label>景别 <output id="zoom-value" for="zoom"></output>
+          <input id="zoom" type="range" min="1.4" max="3" step="0.01">
+        </label>
+        <label>X 轴 <output id="tilt-x-value" for="tilt-x"></output>
+          <input id="tilt-x" type="range" min="-45" max="45" step="1">
+        </label>
+        <label>Y 轴 <output id="tilt-y-value" for="tilt-y"></output>
+          <input id="tilt-y" type="range" min="-45" max="45" step="1">
+        </label>
+        <button id="reset-camera" type="button">恢复原片参数</button>
+      </div>
+    </fieldset>
+    <p id="status" role="status">正在加载桌面…</p>
+  </main>
+</body>
+</html>

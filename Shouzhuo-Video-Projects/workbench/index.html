@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>守拙前端动画工作台 · Shouzhuo Motion Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="stylesheet" href="workbench.css">
+</head>
+<body>
+<div id="app">
+  <!-- Top App Header -->
+  <header class="app-header">
+    <div class="brand-section">
+      <div class="brand-logo" aria-hidden="true">M</div>
+      <div class="brand-title">
+        <span>动画工作台</span>
+      </div>
+      <div class="project-select-wrapper">
+        <label for="project-select">项目</label>
+        <select id="project-select">
+        </select>
+      </div>
+      <button class="btn-header-action" id="btn-import-folder" title="导入包含 motion.project.json 的项目文件夹">导入项目</button>
+      <input id="folder-input" type="file" webkitdirectory multiple hidden>
+      <input id="edits-input" type="file" accept=".json,application/json" hidden>
+    </div>
+
+    <!-- Center Transport Controls -->
+    <div class="transport-controls">
+      <button class="transport-btn" id="btn-prev-shot" title="上一镜头 [A]">⏮</button>
+      <button class="transport-btn" id="btn-step-back" title="上一帧 [←]">◀</button>
+      <button class="transport-btn btn-play" id="btn-play" title="播放 / 暂停 [空格]">播放</button>
+      <button class="transport-btn" id="btn-step-fwd" title="下一帧 [→]">▶</button>
+      <button class="transport-btn" id="btn-next-shot" title="下一镜头 [D]">⏭</button>
+    </div>
+
+    <!-- Header Telemetry Bar -->
+    <div class="telemetry-bar">
+      <div class="telemetry-item">
+        <span class="telemetry-label">时间码</span>
+        <span class="telemetry-val" id="time-display">00:00:00.00</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-label">当前帧 / 总帧</span>
+        <span class="telemetry-val frames" id="frame-display">0f / 0f</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-label">节拍小节</span>
+        <span class="telemetry-val" id="bar-display">Bar -</span>
+      </div>
+    </div>
+
+    <!-- Header Settings & Export -->
+    <div class="header-settings">
+      <div class="setting-pill">
+        <label for="fps-select">FPS</label>
+        <input id="fps-select" title="输出时间轴帧率" type="number" min="1" max="120" step="1" value="30">
+      </div>
+      <div class="setting-pill">
+        <label for="speed-select">倍速</label>
+        <select id="speed-select">
+          <option value="0.1">0.1x (超慢)</option>
+          <option value="0.25">0.25x (慢放)</option>
+          <option value="0.5">0.5x</option>
+          <option value="1.0" selected>1.0x (原速)</option>
+          <option value="2.0">2.0x (加速)</option>
+        </select>
+      </div>
+      <button class="btn-header-action" id="btn-shortcuts" title="快捷键速查">快捷键</button>
+      <button class="btn-header-action export" id="btn-export-top" title="导出调试配置">保存配置</button>
+    </div>
+  </header>
+
+  <!-- Middle Main Workspace -->
+  <div class="main-workspace">
+    <!-- Viewport Container -->
+    <div class="viewport-container">
+      <div class="viewport-toolbar">
+        <div class="view-mode-tabs">
+          <button class="view-tab active" data-mode="project" id="tab-mode-project">动画预览</button>
+          <button class="view-tab" data-mode="sandbox" id="tab-mode-sandbox">动效沙盒</button>
+          <button class="view-tab" data-mode="split" id="tab-mode-split">并排查看</button>
+        </div>
+        <div class="viewport-tools-right">
+          <label class="viewport-toggle">
+            <input type="checkbox" id="toggle-safe-guides"> 安全线
+          </label>
+          <label class="viewport-toggle">
+            <input type="checkbox" id="toggle-onion-skin"> 运动残影
+          </label>
+          <div class="setting-pill">
+            <span>缩放:</span>
+            <select id="view-zoom-select">
+              <option value="fit" selected>适应 (Fit)</option>
+              <option value="0.5">50%</option>
+              <option value="0.75">75%</option>
+              <option value="1.0">100%</option>
+              <option value="1.25">125%</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Viewport Stage Area -->
+      <div class="viewport-stage" id="viewport-stage">
+        <!-- Live Project Iframe Wrapper -->
+        <div class="viewport-frame-wrapper" id="project-frame-wrapper">
+          <iframe id="project-iframe" title="动画预览"></iframe>
+          <div class="safe-guides" id="safe-guides">
+            <div class="safe-guides-inner"></div>
+            <div class="safe-guides-center-x"></div>
+            <div class="safe-guides-center-y"></div>
+          </div>
+        </div>
+
+        <!-- Standalone Motion Sandbox View -->
+        <div class="sandbox-view-container" id="sandbox-view-container">
+          <!-- Sandbox is injected here by sandbox.js -->
+        </div>
+      </div>
+      <div class="project-status" id="project-status" role="status">正在读取项目</div>
+    </div>
+
+    <!-- Right Inspector Panel -->
+    <aside class="inspector-panel">
+      <!-- Tabs -->
+      <div class="inspector-tabs">
+        <button class="inspector-tab active" data-pane="timing">时间与数据</button>
+        <button class="inspector-tab" data-pane="curve">运动曲线</button>
+        <button class="inspector-tab" data-pane="spring">弹簧</button>
+        <button class="inspector-tab" data-pane="enter">出入场</button>
+        <button class="inspector-tab" data-pane="export">配置</button>
+      </div>
+
+      <!-- Tab Content Area -->
+      <div class="inspector-content">
+        <div class="inspector-pane active" id="pane-timing">
+          <section class="pane-section project-summary">
+            <h2 class="pane-section-title">合成设置</h2>
+            <div class="timing-fields">
+              <label>总时长（秒）<input id="project-duration" type="number" min="0.001" max="1800" step="any"></label>
+              <label>总帧数<input id="project-frames" type="number" min="1" step="1"></label>
+            </div>
+            <p id="project-details"></p>
+            <p class="help-text">修改总时长会等比重定时。FPS 改变时间轴的采样密度。</p>
+          </section>
+          <section class="pane-section">
+            <h2 class="pane-section-title">动效事件</h2>
+            <label class="sr-only" for="event-select">选择动效</label>
+            <select id="event-select"></select>
+            <p id="event-details" class="help-text"></p>
+            <div class="timing-fields">
+              <label>起始帧 <input id="event-start" type="number" step="1"></label>
+              <label>持续帧数 <input id="event-duration" type="number" min="1" step="1"></label>
+            </div>
+            <div id="event-properties" class="timing-fields"></div>
+            <div class="inspector-actions">
+              <button class="tl-btn" id="btn-jump-event">定位事件</button>
+              <button class="tl-btn" id="btn-preview-event">循环本段</button>
+              <button class="tl-btn" id="btn-event-curve">编辑曲线</button>
+              <button class="tl-btn" id="btn-reset-event">重置此项</button>
+            </div>
+            <details id="keyframes-details" hidden>
+              <summary id="keyframes-summary">关键帧</summary>
+              <p id="event-keyframes" class="event-keyframes"></p>
+            </details>
+          </section>
+        </div>
+
+        <!-- Pane 1: 拉曲线 (Bezier & Speed Graph) -->
+        <div class="inspector-pane" id="pane-curve">
+          <div class="pane-section">
+            <div class="pane-section-title">
+              <span id="curve-target">贝塞尔曲线</span>
+              <div class="setting-pill">
+                <select id="curve-mode-select">
+                  <option value="position" selected>位移曲线 y(x)</option>
+                  <option value="speed">速度图谱 dy/dx</option>
+                  <option value="both">两者叠显</option>
+                </select>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="curve-canvas" class="curve-canvas"></canvas>
+            </div>
+            <div class="control-row">
+              <span class="control-label">P1 坐标:</span>
+              <div class="control-inputs">
+                <span>X</span><input type="number" step="0.01" min="0" max="1" id="input-p1x" class="control-num" value="0.70">
+                <span>Y</span><input type="number" step="0.01" min="-0.5" max="1.8" id="input-p1y" class="control-num" value="0.00">
+              </div>
+            </div>
+            <div class="control-row">
+              <span class="control-label">P2 坐标:</span>
+              <div class="control-inputs">
+                <span>X</span><input type="number" step="0.01" min="0" max="1" id="input-p2x" class="control-num" value="0.32">
+                <span>Y</span><input type="number" step="0.01" min="-0.5" max="1.8" id="input-p2y" class="control-num" value="1.00">
+              </div>
+            </div>
+          </div>
+
+          <!-- Curve Presets -->
+          <div class="pane-section">
+            <div class="pane-section-title">常用曲线预设库</div>
+            <div class="presets-grid" id="curve-presets-grid">
+              <button class="preset-chip active" data-p1="0.70,0.00" data-p2="0.32,1.00">AE Move 平移</button>
+              <button class="preset-chip" data-p1="0.65,0.00" data-p2="0.40,1.00">AE Swipe 滑动</button>
+              <button class="preset-chip" data-p1="0.40,0.00" data-p2="0.20,1.00">快出慢入 (Standard)</button>
+              <button class="preset-chip" data-p1="0.75,0.00" data-p2="0.82,0.45">蓄力拉扯 (Pull)</button>
+              <button class="preset-chip" data-p1="0.34,1.56" data-p2="0.64,1.00">冲撞回弹 (Slam)</button>
+              <button class="preset-chip" data-p1="0.42,0.00" data-p2="0.58,1.00">Ease In-Out</button>
+              <button class="preset-chip" data-p1="0.16,1.00" data-p2="0.30,1.00">Ease Out Expo</button>
+              <button class="preset-chip" data-p1="0.00,0.00" data-p2="1.00,1.00">匀速线性 (Linear)</button>
+            </div>
+          </div>
+
+          <!-- Code Output -->
+          <div class="pane-section">
+            <div class="pane-section-title">实时生成代码</div>
+            <div class="code-preview-box" id="curve-code-box">cubic-bezier(0.700, 0.000, 0.320, 1.000)</div>
+            <button class="btn-action-full primary" id="btn-apply-curve-to-project">应用到选中动效</button>
+            <button class="btn-action-full" id="btn-preview-curve-event">循环预览选中动效</button>
+            <button class="btn-action-full" id="btn-copy-curve">复制曲线代码</button>
+          </div>
+        </div>
+
+        <!-- Pane 2: 物理阻尼与弹簧 (Spring Physics) -->
+        <div class="inspector-pane" id="pane-spring">
+          <div class="pane-section">
+            <div class="pane-section-title">
+              <span>阻尼谐振波形图 x(t)</span>
+            </div>
+            <div class="canvas-box">
+              <canvas id="spring-canvas" class="spring-canvas"></canvas>
+            </div>
+            <!-- Hz Slider -->
+            <div class="control-row">
+              <span class="control-label">频率 (Hz):</span>
+              <div class="control-inputs">
+                <input type="range" min="0.5" max="8.0" step="0.1" value="3.2" id="slider-spring-hz" class="control-slider">
+                <input type="number" step="0.1" min="0.5" max="8.0" id="num-spring-hz" class="control-num" value="3.2">
+              </div>
+            </div>
+            <!-- Zeta Slider -->
+            <div class="control-row">
+              <span class="control-label">阻尼比 (ζ Zeta):</span>
+              <div class="control-inputs">
+                <input type="range" min="0.1" max="1.5" step="0.01" value="0.45" id="slider-spring-zeta" class="control-slider">
+                <input type="number" step="0.01" min="0.1" max="1.5" id="num-spring-zeta" class="control-num" value="0.45">
+              </div>
+            </div>
+            <!-- ZetaBack Slider -->
+            <div class="control-row">
+              <span class="control-label">返程阻尼（沙盒）</span>
+              <div class="control-inputs">
+                <input type="range" min="0.1" max="1.5" step="0.01" value="0.25" id="slider-spring-zetaback" class="control-slider">
+                <input type="number" step="0.01" min="0.1" max="1.5" id="num-spring-zetaback" class="control-num" value="0.25">
+              </div>
+            </div>
+          </div>
+
+          <!-- Spring Presets -->
+          <div class="pane-section">
+            <div class="pane-section-title">弹簧物理预设</div>
+            <div class="presets-grid">
+              <button class="preset-chip active" data-hz="3.2" data-zeta="0.45" data-zb="0.25">守拙入场 (Enter)</button>
+              <button class="preset-chip" data-hz="4.4" data-zeta="0.60" data-zb="0.30">重力沉击 (Thud)</button>
+              <button class="preset-chip" data-hz="2.4" data-zeta="0.80" data-zb="0.25">平滑旋转 (Rotate)</button>
+              <button class="preset-chip" data-hz="3.6" data-zeta="0.50" data-zb="0.25">按压回弹 (Press)</button>
+              <button class="preset-chip" data-hz="2.2" data-zeta="0.75" data-zb="0.28">拖拽滞后 (Carry)</button>
+              <button class="preset-chip" data-hz="1.8" data-zeta="0.35" data-zb="0.20">高弹性果冻 (Jelly)</button>
+            </div>
+          </div>
+
+          <div class="pane-section">
+            <button class="btn-action-full primary" id="btn-apply-spring-to-project">应用到《复刻》入场</button>
+            <button class="btn-action-full" id="btn-copy-spring">📋 复制物理参数代码</button>
+          </div>
+        </div>
+
+        <!-- Pane 3: 出入场与运动曲线微调 (Enter/Exit Tuning) -->
+        <div class="inspector-pane" id="pane-enter">
+          <div class="pane-section">
+            <div class="pane-section-title">
+              <span>出入场参数精细微调 (Enter / Exit)</span>
+            </div>
+            <!-- Initial Scale s0 -->
+            <div class="control-row">
+              <span class="control-label">初始缩放 (s0):</span>
+              <div class="control-inputs">
+                <input type="range" min="0.1" max="1.5" step="0.05" value="0.55" id="slider-enter-s0" class="control-slider">
+                <input type="number" step="0.05" min="0.1" max="1.5" id="num-enter-s0" class="control-num" value="0.55">
+              </div>
+            </div>
+            <!-- Vertical Offset dy -->
+            <div class="control-row">
+              <span class="control-label">垂直落差 (dy):</span>
+              <div class="control-inputs">
+                <input type="range" min="0.0" max="1.5" step="0.05" value="0.45" id="slider-enter-dy" class="control-slider">
+                <input type="number" step="0.05" min="0.0" max="1.5" id="num-enter-dy" class="control-num" value="0.45">
+              </div>
+            </div>
+            <!-- Motion Blur -->
+            <div class="control-row">
+              <span class="control-label">动态模糊 (Blur):</span>
+              <div class="control-inputs">
+                <input type="range" min="0.0" max="1.0" step="0.02" value="0.20" id="slider-enter-blur" class="control-slider">
+                <input type="number" step="0.02" min="0.0" max="1.0" id="num-enter-blur" class="control-num" value="0.20">
+              </div>
+            </div>
+            <!-- Settle Frames -->
+            <div class="control-row">
+              <span class="control-label">入场帧数 (Settle):</span>
+              <div class="control-inputs">
+                <input type="range" min="1" max="180" step="1" value="45" id="slider-enter-settle" class="control-slider">
+                <input type="number" step="1" min="1" max="180" id="num-enter-settle" class="control-num" value="45">
+              </div>
+            </div>
+            <!-- Transform Origin -->
+            <div class="control-row">
+              <span class="control-label">变换原点:</span>
+              <div class="control-inputs">
+                <select id="select-enter-origin" style="width:100%; background:#09090b; border:1px solid var(--border-color); color:#fff; border-radius:4px; padding:4px;">
+                  <option value="50% 80%" selected>底部居中 (50% 80% - 守拙默认)</option>
+                  <option value="50% 50%">正中心 (50% 50%)</option>
+                  <option value="50% 100%">贴底 (50% 100%)</option>
+                  <option value="0% 0%">左上角 (0% 0%)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Test Buttons -->
+          <div class="pane-section">
+            <div class="pane-section-title">沙盒交互测试</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-action-full primary" id="btn-trigger-enter">▶ 触发入场</button>
+              <button class="btn-action-full amber" id="btn-trigger-exit">◀ 触发出场</button>
+            </div>
+            <button class="btn-action-full" id="btn-loop-sandbox">🔁 开启沙盒循环演练</button>
+            <button class="btn-action-full primary" id="btn-apply-enter-to-project">应用到《复刻》入场</button>
+          </div>
+        </div>
+
+        <!-- Pane 4: 代码导出 (Export & Presets) -->
+        <div class="inspector-pane" id="pane-export">
+          <div class="pane-section">
+            <p class="help-text">调整自动保存在此浏览器。导出的 JSON 可在同一项目重新导入。</p>
+            <div class="pane-section-title">项目调整记录</div>
+            <pre class="code-preview-box" id="full-export-code"></pre>
+            <button class="btn-action-full primary" id="btn-download-config">下载调整 JSON</button>
+            <button class="btn-action-full" id="btn-import-edits">导入调整 JSON</button>
+            <button class="btn-action-full" id="btn-download-tune" hidden>下载《复刻》的 tune.js</button>
+            <button class="btn-action-full" id="btn-reset-project">恢复项目默认</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bottom Pro Multi-Track Timeline -->
+  <footer class="timeline-panel" id="timeline-panel">
+    <!-- Populated by timeline-ui.js -->
+  </footer>
+</div>
+
+<!-- Shortcuts Modal -->
+<div class="modal-overlay" id="shortcuts-modal">
+  <div class="modal-card">
+    <div class="modal-title">
+      <span>⌨️ 守拙前端动画工作台 · 快捷键一览</span>
+      <button class="modal-close" id="modal-close-btn">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-shortcut-row">
+        <span>播放 / 暂停</span>
+        <span class="shortcut-key">Space 空格</span>
+      </div>
+      <div class="modal-shortcut-row">
+        <span>上一帧 / 下一帧 (逐帧步进)</span>
+        <span class="shortcut-key">← / →</span>
+      </div>
+      <div class="modal-shortcut-row">
+        <span>快退 / 快进 10 帧</span>
+        <span class="shortcut-key">Shift + ← / →</span>
+      </div>
+      <div class="modal-shortcut-row">
+        <span>跳转上一镜头 / 下一镜头</span>
+        <span class="shortcut-key">A / D</span>
+      </div>
+      <div class="modal-shortcut-row">
+        <span>设置当前时间为循环入点</span>
+        <span class="shortcut-key">I</span>
+      </div>
+      <div class="modal-shortcut-row">
+        <span>设置当前时间为循环出点</span>
+        <span class="shortcut-key">O</span>
+      </div>
+      <div class="modal-shortcut-row">
+        <span>开启 / 关闭局部循环播放</span>
+        <span class="shortcut-key">L</span>
+      </div>
+      <div class="modal-shortcut-row">
+        <span>时间轴缩放</span>
+        <span class="shortcut-key">Ctrl / ⌥ + 滚轮</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notice -->
+<div class="toast-notice" id="toast-notice" role="status"></div>
+
+<!-- Scripts -->
+<script src="curve-editor.js"></script>
+<script src="spring-editor.js"></script>
+<script src="timeline-ui.js"></script>
+<script src="sandbox.js"></script>
+<script>
+if (location.protocol === 'file:') {
+  document.getElementById('project-status').textContent = '请在工程根目录运行 npm run workbench，再打开终端打印的地址。';
+}
+</script>
+<script type="module" src="workbench.js"></script>
+</body>
+</html>

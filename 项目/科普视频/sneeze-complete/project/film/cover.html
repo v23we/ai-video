@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>喷嚏封面</title><style>@font-face{font-family:Plex;src:url('fonts/NotoSansSC.ttf');font-weight:100 900}body{margin:0;background:#060e17}canvas{display:block}</style><canvas id="cover"></canvas><script src="core.js"></script><script>
+async function drawCover(vertical=false,guides=false){await document.fonts.load('700 120px Plex');const cv=document.getElementById('cover');const w=vertical?1080:1920,h=vertical?1440:1080;cv.width=w;cv.height=h;const c=cv.getContext('2d');c.fillStyle='#060e17';c.fillRect(0,0,w,h);const g=c.createRadialGradient(w*.6,h*.6,10,w*.6,h*.6,w*.7);g.addColorStop(0,'#12323d');g.addColorStop(1,'#060e17');c.fillStyle=g;c.fillRect(0,0,w,h);
+for(let i=0;i<100;i++){c.fillStyle='rgba(113,244,211,.16)';c.beginPath();c.arc((i*377)%w,(i*263)%h,1.2,0,7);c.fill()}
+if(vertical){text(c,'鼻子里的',540,265,112,ice,'center',700);text(c,'自动清除键',540,410,112,mint,'center',700);nose(c,2,560,930,.82);text(c,'为什么人会打喷嚏',540,1260,40,'#b0d1d3','center')}
+else{text(c,'鼻子里的',350,405,120,ice,'left',700);text(c,'自动清除键',350,560,120,mint,'left',700);text(c,'为什么人会打喷嚏',356,730,40,'#b0d1d3');nose(c,2,1260,560,.78)}
+if(guides){c.fillStyle='rgba(255,45,45,.28)';if(vertical){c.fillRect(0,0,w,90);c.fillRect(0,h-90,w,90);c.fillRect(0,0,80,h);c.fillRect(w-80,0,80,h)}else{c.fillRect(0,0,240,h);c.fillRect(1680,0,240,h)}}return{w,h}}
+</script></html>

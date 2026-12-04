@@ -1,0 +1,126 @@
+====================================================================
+AI 视频 · 常用工作台与主页链接清单
+更新日期：2026-12-03
+所在目录：/Users/lcy/Desktop/AI 视频/项目/gemini-neon-promo/常用链接.txt
+====================================================================
+
+一、核心入口（工作台 & 当前项目主页）
+--------------------------------------------------------------------
+1. Motion Studio（AE 曲线与预设工作台，默认端口 3457）
+   - 工作台主页：http://127.0.0.1:3457/motion-libs/studio/
+   - 短地址跳转：http://127.0.0.1:3457/
+   - 作用：调节推镜模糊 / 光学摩尔纹 / 背景预设，支持保存到当前项目（scene/config.js）或公共库（motion-libs）
+   - 快捷键：Space 播放/暂停 | Cmd/Ctrl + S 保存并写入源码
+
+2. 当前项目主页 / 主片预览（Gemini 4 Neon · 15s Promo 9:16）
+   - 联动预览（经由 3457，无缓存，改预设后刷新即生效）：
+     http://127.0.0.1:3457/%E9%A1%B9%E7%9B%AE/gemini-neon-promo/scene/index.html
+   - 纯净画面（隐藏底部控制条，渲染抓帧模式）：
+     http://127.0.0.1:3457/%E9%A1%B9%E7%9B%AE/gemini-neon-promo/scene/index.html?capture=1
+   - 截屏预览（经由 3456，按 S 免弹窗直存原生 1080x1920 PNG 到当前目录）：
+     http://127.0.0.1:3456/%E9%A1%B9%E7%9B%AE/gemini-neon-promo/scene/index.html
+   - 播放器快捷键：Space 播放/暂停 | ← / → 逐帧步进 | S 截屏
+
+
+二、Motion Libs 预设预览器 & 本地 API（需先启动 3457 服务）
+--------------------------------------------------------------------
+- 背景预设预览器：
+  http://127.0.0.1:3457/motion-libs/bg-presets/preview.html
+- 播放器预设预览器：
+  http://127.0.0.1:3457/motion-libs/player-presets/preview.html
+- 同向位移动势转场预览器（DirectionalSlide）：
+  http://127.0.0.1:3457/motion-libs/directional-slide/preview.html
+- Studio 健康检查 API：
+  http://127.0.0.1:3457/api/studio/health
+- Studio 预设与项目清单 API：
+  http://127.0.0.1:3457/api/studio/presets
+- 截屏服务健康检查 API（需先启动 3456 服务）：
+  http://127.0.0.1:3456/api/health
+
+
+三、常用启动与渲染命令
+--------------------------------------------------------------------
+# 启动 Motion Studio 工作台（3457，可通过 PORT=xxxx 修改端口）
+node "/Users/lcy/Desktop/AI 视频/motion-libs/studio/server.mjs"
+
+# 启动预览与一键直存截屏服务（3456，截屏保存到当前终端所在目录）
+cd "/Users/lcy/Desktop/AI 视频/项目/gemini-neon-promo" && node ../../motion-libs/preview-player/dev-server.mjs
+
+# 导出 16 张关键帧预览图（输出到 out/preview_frames/）
+cd "/Users/lcy/Desktop/AI 视频/项目/gemini-neon-promo" && node render.mjs --preview
+
+# 渲染完整 15s 60fps 成片（输出到 out/gemini-neon-promo-9x16.mp4）
+cd "/Users/lcy/Desktop/AI 视频/项目/gemini-neon-promo" && node render.mjs
+
+
+四、离线直开链接（file://，无需启动本地服务）
+--------------------------------------------------------------------
+注：离线模式下无法直接写入源码保存预设；截屏将走浏览器原生捕获/保存流程。
+
+- 当前项目主片预览：
+  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/%E9%A1%B9%E7%9B%AE/gemini-neon-promo/scene/index.html
+- Motion Studio 工作台：
+  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/motion-libs/studio/index.html
+- 背景预设预览器：
+  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/motion-libs/bg-presets/preview.html
+- 播放器预设预览器：
+  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/motion-libs/player-presets/preview.html
+- 同向位移动势转场预览器（DirectionalSlide）：
+  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/motion-libs/directional-slide/preview.html
+
+
+五、其他动画工作台与参考工程（上级目录 AI 视频/）
+--------------------------------------------------------------------
+1. 守拙前端动画工作台（Shouzhuo-Video-Projects，默认端口 3000，占用自动递增）
+   - 启动命令：cd "/Users/lcy/Desktop/AI 视频/Shouzhuo-Video-Projects" && npm run workbench
+   - 工作台地址：http://127.0.0.1:3000/workbench/
+   - 离线入口：file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/Shouzhuo-Video-Projects/workbench/index.html
+
+2. 守拙往期参考工程
+   - 01 分身乏术
+     本地(3457)：http://127.0.0.1:3457/Shouzhuo-Video-Projects/01-split-desktop/index.html
+     离线直开：  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/Shouzhuo-Video-Projects/01-split-desktop/index.html
+     B 站原视频：https://www.bilibili.com/video/BV1rJno6EECw/
+   - 02 复刻
+     本地(3457)：http://127.0.0.1:3457/Shouzhuo-Video-Projects/02-recreation-film/index.html
+     离线直开：  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/Shouzhuo-Video-Projects/02-recreation-film/index.html
+     B 站原视频：https://www.bilibili.com/video/BV1rwWd6QEUk/
+   - 03 没有 AI 的世界线
+     本地(3457)：http://127.0.0.1:3457/Shouzhuo-Video-Projects/03-world-without-ai/index.html
+     离线直开：  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/Shouzhuo-Video-Projects/03-world-without-ai/index.html
+     B 站原视频：https://www.bilibili.com/video/BV1eG4K6kERC/
+
+3. 手搓 HTML 动画复刻（shouzhuo-html-recreation）
+   - 本地(3457)：http://127.0.0.1:3457/%E9%A1%B9%E7%9B%AE/shouzhuo-html-recreation/index.html
+   - 离线直开：  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/%E9%A1%B9%E7%9B%AE/shouzhuo-html-recreation/index.html
+
+4. 动画练习与组件库（项目/动画练习、motion-libs）
+   - 桌面拖拽动画：
+     http://127.0.0.1:3457/%E9%A1%B9%E7%9B%AE/%E5%8A%A8%E7%94%BB%E7%BB%83%E4%B9%A0/Desktop-Drag-Animation/index.html
+     file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/%E9%A1%B9%E7%9B%AE/%E5%8A%A8%E7%94%BB%E7%BB%83%E4%B9%A0/Desktop-Drag-Animation/index.html
+   - 分身乏术 · 静态桌面：
+     http://127.0.0.1:3457/%E9%A1%B9%E7%9B%AE/%E5%8A%A8%E7%94%BB%E7%BB%83%E4%B9%A0/Desktop-Static-Preview/index.html
+     file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/%E9%A1%B9%E7%9B%AE/%E5%8A%A8%E7%94%BB%E7%BB%83%E4%B9%A0/Desktop-Static-Preview/index.html
+   - 光标动作库：
+     http://127.0.0.1:3457/motion-libs/Cursor-Motion-Library/index.html
+     file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/motion-libs/Cursor-Motion-Library/index.html
+
+5. 科普视频 · 八小时工作制代码关键帧（项目/科普视频）
+   - 本地(3457)：http://127.0.0.1:3457/%E9%A1%B9%E7%9B%AE/%E7%A7%91%E6%99%AE%E8%A7%86%E9%A2%91/eight-hour-keyframes/preview.html
+   - 离线直开：  file:///Users/lcy/Desktop/AI%20%E8%A7%86%E9%A2%91/%E9%A1%B9%E7%9B%AE/%E7%A7%91%E6%99%AE%E8%A7%86%E9%A2%91/eight-hour-keyframes/preview.html
+
+
+六、关键本地文件与目录
+--------------------------------------------------------------------
+- 当前项目配置（局部参数覆盖）：/Users/lcy/Desktop/AI 视频/项目/gemini-neon-promo/scene/config.js
+- 当前项目时间轴与运镜脚本：    /Users/lcy/Desktop/AI 视频/项目/gemini-neon-promo/scene/motion.js
+- 当前项目成片输出：            /Users/lcy/Desktop/AI 视频/项目/gemini-neon-promo/out/gemini-neon-promo-9x16.mp4
+- 公共动效库文档：              /Users/lcy/Desktop/AI 视频/motion-libs/README.md
+
+
+七、个人 / 外部链接（可按需自行补充）
+--------------------------------------------------------------------
+- 个人主页：
+- 代码仓库：
+- 发布平台：
+- 常用参考：

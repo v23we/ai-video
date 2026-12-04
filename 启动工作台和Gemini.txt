@@ -1,0 +1,36 @@
+启动 Motion Studio 和 Gemini 4 Neon
+==================================
+
+1. 启动本地服务
+
+打开 Mac 的「终端」，粘贴这条命令，按回车。
+
+node "/Users/lcy/Desktop/AI 视频/motion-libs/studio/server.mjs"
+
+看到「Motion Studio running at」就启动好了。保留这个终端窗口。
+
+2. 打开工作台和 Gemini 主片
+
+Motion Studio 工作台
+http://127.0.0.1:3457/motion-libs/studio/
+
+Gemini 4 Neon 主片
+http://127.0.0.1:3457/%E9%A1%B9%E7%9B%AE/gemini-neon-promo/scene/index.html
+
+两个页面共用同一个服务。调参时，在工作台右上角点「主片预览」，可以直接看尚未保存的修改。需要写入 Gemini 项目时，选择「当前项目」，再点「保存到本项目」。独立打开的 Gemini 主片页面在保存后刷新即可看到新参数。
+
+3. 重启服务或处理端口占用
+
+如果工作台只显示「预览已连接」，或终端报 EADDRINUSE，说 3457 端口已被占用，回到运行旧服务的终端，按 Control + C 停止，再执行第 1 步。
+
+找不到旧终端时，可以用另一个端口启动新版。
+
+PORT=3458 node "/Users/lcy/Desktop/AI 视频/motion-libs/studio/server.mjs"
+
+工作台（备用端口）
+http://127.0.0.1:3458/motion-libs/studio/
+
+Gemini 主片（备用端口）
+http://127.0.0.1:3458/%E9%A1%B9%E7%9B%AE/gemini-neon-promo/scene/index.html
+
+Gemini 工程在「项目/gemini-neon-promo」。只想离线看看主片，也可以在 Finder 里双击其中的「scene/index.html」。

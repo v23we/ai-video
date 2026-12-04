@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手搓 · HTML 动画复刻</title>
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+  <header><div class="brand"><span class="brand-icon">S</span><div>手搓 <span class="muted">/ HTML RECREATION</span></div></div><span class="spec">960 × 720 · 30 FPS · 24.49 S</span></header>
+  <main>
+    <section class="viewer">
+      <div class="viewer-title"><span><i></i> 动画预览</span><button id="clean">纯净画面 ↗</button></div>
+      <div class="canvas-wrap"><canvas id="film" width="960" height="720" aria-label="手搓老艺术家代码动画复刻"></canvas></div>
+      <div class="transport"><button id="play" class="primary">▶ 播放</button><button id="replay" title="从头播放">↺</button><span id="clock">00:00.00</span><input id="scrub" aria-label="播放进度" type="range" min="0" max="24.489" step="0.001" value="0"><span class="duration">00:24.49</span><label class="audio"><input id="loop" type="checkbox">循环</label></div>
+      <div class="chapters" id="chapters"></div>
+      <div class="caption"><span>基于 @守拙Shouzhuo 开源工程复用</span><span>空格 播放 / 暂停　← → 逐帧　R 重播</span></div>
+    </section>
+    <aside>
+      <div class="panel-heading"><span class="eyebrow">MOTION CONTROLS</span><h1>弹簧与阻尼</h1><p>调整参数，立即回看当前帧。</p></div>
+      <canvas id="spring-graph" aria-label="弹簧响应曲线"></canvas>
+      <label class="param">弹簧频率 <output id="hz-val"></output><input id="hz" type="range" min="1" max="6" step="0.1"></label>
+      <label class="param">入场阻尼 <output id="zeta-val"></output><input id="zeta" type="range" min="0.2" max="1.5" step="0.01"></label>
+      <label class="param">返程阻尼 <output id="zetaBack-val"></output><input id="zetaBack" type="range" min="0.2" max="1.5" step="0.01"></label>
+      <label class="param">卡片回弹 <output id="bounce-val"></output><input id="bounce" type="range" min="0" max="1" step="0.01"></label>
+      <div class="preset-row"><button data-preset="soft">柔和</button><button data-preset="snappy">利落</button><button data-preset="springy">弹性</button></div>
+      <div class="divider"></div><span class="eyebrow">CARD COMPOSITING</span><div class="safe"><i></i> 卡片独立合成 · 安全换层</div><p class="help">卡片先分开，再切换前后顺序。文字与图案随卡片整体运动。</p>
+      <div class="save-row"><button id="reset">恢复默认</button><button id="export">导出参数 ↓</button></div><span id="notice" role="status"></span>
+    </aside>
+  </main>
+  <script src="vendor/motion.js"></script><script src="vendor/spring-editor.js"></script><script src="animation.js"></script><script src="studio.js"></script>
+</body>
+</html>

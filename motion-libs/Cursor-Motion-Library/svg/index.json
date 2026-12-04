@@ -1,0 +1,461 @@
+[
+  {
+    "id": "arrow",
+    "label": "默认箭头",
+    "category": "基础",
+    "hot": [
+      15,
+      7.125
+    ]
+  },
+  {
+    "id": "crosshair",
+    "label": "十字定位",
+    "category": "基础",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "text",
+    "label": "文本选取 / I 形",
+    "category": "基础",
+    "hot": [
+      24.1875,
+      25.5
+    ]
+  },
+  {
+    "id": "vertical-text",
+    "label": "竖排文本选取",
+    "category": "基础",
+    "hot": [
+      24.9375,
+      24.1875
+    ]
+  },
+  {
+    "id": "pointing-hand",
+    "label": "食指手 / 链接",
+    "category": "手势",
+    "hot": [
+      17.25,
+      9.9375
+    ]
+  },
+  {
+    "id": "open-hand",
+    "label": "张掌 / 可抓取",
+    "category": "手势",
+    "hot": [
+      25.125,
+      15.1875
+    ]
+  },
+  {
+    "id": "closed-hand",
+    "label": "握拳 / 抓取中",
+    "category": "手势",
+    "hot": [
+      26.0625,
+      16.125
+    ]
+  },
+  {
+    "id": "drag-copy",
+    "label": "拖拽复制",
+    "category": "操作反馈",
+    "hot": [
+      10.5,
+      3.1875
+    ]
+  },
+  {
+    "id": "drag-link",
+    "label": "拖拽链接",
+    "category": "操作反馈",
+    "hot": [
+      21.9375,
+      19.875
+    ]
+  },
+  {
+    "id": "context-menu",
+    "label": "上下文菜单",
+    "category": "操作反馈",
+    "hot": [
+      7.3125,
+      7.125
+    ]
+  },
+  {
+    "id": "not-allowed",
+    "label": "禁止操作",
+    "category": "操作反馈",
+    "hot": [
+      10.5,
+      3.1875
+    ]
+  },
+  {
+    "id": "disappearing",
+    "label": "拖出移除",
+    "category": "操作反馈",
+    "hot": [
+      8,
+      5
+    ]
+  },
+  {
+    "id": "zoom-in",
+    "label": "放大",
+    "category": "操作反馈",
+    "hot": [
+      18.5625,
+      18.375
+    ]
+  },
+  {
+    "id": "zoom-out",
+    "label": "缩小",
+    "category": "操作反馈",
+    "hot": [
+      18.5625,
+      18.375
+    ]
+  },
+  {
+    "id": "column-resize",
+    "label": "列宽 / 双向",
+    "category": "行列调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "column-left",
+    "label": "列宽 / 向左",
+    "category": "行列调整",
+    "hot": [
+      19.875,
+      24
+    ]
+  },
+  {
+    "id": "column-right",
+    "label": "列宽 / 向右",
+    "category": "行列调整",
+    "hot": [
+      28.875,
+      24
+    ]
+  },
+  {
+    "id": "row-resize",
+    "label": "行高 / 双向",
+    "category": "行列调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "row-up",
+    "label": "行高 / 向上",
+    "category": "行列调整",
+    "hot": [
+      24,
+      18.375
+    ]
+  },
+  {
+    "id": "row-down",
+    "label": "行高 / 向下",
+    "category": "行列调整",
+    "hot": [
+      23.625,
+      29.25
+    ]
+  },
+  {
+    "id": "frame-top-both",
+    "label": "上边 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-out",
+    "label": "上边 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-in",
+    "label": "上边 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-right-both",
+    "label": "右上角 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-right-out",
+    "label": "右上角 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-right-in",
+    "label": "右上角 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-right-both",
+    "label": "右边 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-right-out",
+    "label": "右边 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-right-in",
+    "label": "右边 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-right-both",
+    "label": "右下角 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-right-out",
+    "label": "右下角 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-right-in",
+    "label": "右下角 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-both",
+    "label": "下边 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-out",
+    "label": "下边 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-in",
+    "label": "下边 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-left-both",
+    "label": "左下角 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-left-out",
+    "label": "左下角 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-bottom-left-in",
+    "label": "左下角 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-left-both",
+    "label": "左边 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-left-out",
+    "label": "左边 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-left-in",
+    "label": "左边 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-left-both",
+    "label": "左上角 / 双向",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-left-out",
+    "label": "左上角 / 向外",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "frame-top-left-in",
+    "label": "左上角 / 向内",
+    "category": "边角调整",
+    "hot": [
+      24,
+      24
+    ]
+  },
+  {
+    "id": "pen",
+    "label": "钢笔尖",
+    "category": "工程工具",
+    "hot": [
+      6,
+      40
+    ]
+  },
+  {
+    "id": "pen-close",
+    "label": "钢笔闭合",
+    "category": "工程工具",
+    "hot": [
+      6,
+      40
+    ]
+  },
+  {
+    "id": "blade",
+    "label": "剃刀工具",
+    "category": "工程工具",
+    "hot": [
+      7,
+      33
+    ]
+  },
+  {
+    "id": "color-arrow",
+    "label": "彩色协作箭头",
+    "category": "工程工具",
+    "hot": [
+      15,
+      7.125
+    ]
+  },
+  {
+    "id": "code-arrow",
+    "label": "字符拼成的光标",
+    "category": "工程工具",
+    "hot": [
+      7,
+      6
+    ]
+  },
+  {
+    "id": "busy-wheel",
+    "label": "忙碌彩轮",
+    "category": "系统状态",
+    "hot": [
+      10.5,
+      3.1875
+    ]
+  },
+  {
+    "id": "wait-ring",
+    "label": "等待圆环",
+    "category": "系统状态",
+    "hot": [
+      24,
+      24
+    ]
+  }
+]

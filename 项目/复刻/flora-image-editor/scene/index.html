@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FLORA — Image Editor Showcase (1:1 Recreation)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-canvas: #000000;
+    --bg-card: #161616;
+    --bg-card-elev: #1a1a1a;
+    --bg-pill: rgba(20, 20, 20, 0.96);
+    --border-subtle: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text-primary: #ececec;
+    --text-secondary: #a1a1a1;
+    --text-muted: #707070;
+    --flora-sage: #aeba9a;
+    --select-green: #58e35c;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Menlo', 'Monaco', monospace;
+    --font-serif: 'Charter', 'Iowan Old Style', 'Georgia', 'Times New Roman', serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+  }
+
+  /* Viewport wrapper scales 1920x1080 cleanly into any browser window */
+  #viewport {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+  }
+
+  #stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background: var(--bg-canvas);
+    overflow: hidden;
+    transform-origin: center center;
+    flex-shrink: 0;
+  }
+
+  /* =========================================================
+     INFINITE DOT-GRID BACKGROUND CANVAS
+     ========================================================= */
+  #dot-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* =========================================================
+     WORLD SPACE (CAMERA-TRANSFORMED INFINITE CANVAS)
+     ========================================================= */
+  #world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+    z-index: 2;
+  }
+
+  #wires-svg {
+    position: absolute;
+    left: -2000px;
+    top: -2500px;
+    width: 10000px;
+    height: 6000px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .node-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+  }
+
+  /* =========================================================
+     SHARED FLORA NODE PRIMITIVES
+     ========================================================= */
+  .node-label {
+    position: absolute;
+    left: 6px;
+    bottom: calc(100% + 14px);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: rgba(236, 236, 236, 0.88);
+    white-space: nowrap;
+  }
+
+  .node-label svg {
+    width: 20px;
+    height: 20px;
+    opacity: 0.82;
+    flex-shrink: 0;
+  }
+
+  .port-circle {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #141414;
+    border: 2.5px solid rgba(220, 220, 220, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(235, 235, 235, 0.85);
+    z-index: 12;
+  }
+  .port-circle svg { width: 20px; height: 20px; }
+
+  .card-dark {
+    background: var(--bg-card);
+    border: 1.5px solid rgba(255, 255, 255, 0.13);
+    border-radius: 42px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  }
+
+  /* =========================================================
+     ACT 1-2: PROMPT CARD 1 & GENERATED TEXT 1 (WORLD A)
+     ========================================================= */
+  #node-text1 {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 860px;
+    height: 820px;
+  }
+
+  #node-text1 .node-label {
+    font-size: 28px;
+    gap: 16px;
+    bottom: calc(100% + 22px);
+    left: 10px;
+  }
+  #node-text1 .node-label svg { width: 28px; height: 28px; }
+
+  #text1-card {
+    width: 860px;
+    height: 820px;
+    border-radius: 52px;
+    background: #171717;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+  }
+
+  #text1-prompt-view {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 46px 46px 26px 46px;
+    gap: 28px;
+  }
+
+  #text1-prompt-typing {
+    font-size: 32px;
+    line-height: 1.38;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    color: #e9e9e9;
+    min-height: 92px;
+    max-width: 720px;
+  }
+
+  .prompt-bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+  }
+
+  .prompt-plus {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(235, 235, 235, 0.85);
+  }
+
+  .prompt-right-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .prompt-enhance-ico {
+    width: 34px;
+    height: 34px;
+    color: rgba(230, 230, 230, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .submit-circle {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: #f0f0f0;
+    color: #111111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    transform-origin: center center;
+  }
+  .submit-circle svg { width: 38px; height: 38px; }
+
+  #text1-result-view {
+    position: absolute;
+    inset: 0;
+    padding: 58px 62px;
+    opacity: 0;
+  }
+
+  .generated-prose {
+    font-size: 54px;
+    line-height: 1.22;
+    font-weight: 400;
+    letter-spacing: -0.022em;
+    color: #eaeaea;
+  }
+  .generated-prose p + p { margin-top: 48px; }
+
+  .prose-bottom-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 340px;
+    background: linear-gradient(to bottom, rgba(23, 23, 23, 0) 0%, rgba(16, 16, 16, 0.84) 68%, rgba(12, 12, 12, 0.98) 100%);
+    pointer-events: none;
+  }
+
+  #port-text1-out {
+    right: -82px;
+    top: 472px;
+    width: 58px;
+    height: 58px;
+  }
+  #port-text1-out svg { width: 28px; height: 28px; }
+
+  /* =========================================================
+     ACT 3: ATHLETIC HERO PAGE NODE (WORLD A)
+     ========================================================= */
+  #node-hero1 {
+    position: absolute;
+    left: 1960px;
+    top: -10px;
+    width: 1790px;
+    height: 850px;
+  }
+
+  #node-hero1 .node-label {
+    font-size: 21px;
+    font-weight: 500;
+    color: rgba(226, 226, 226, 0.84);
+    bottom: calc(100% + 14px);
+    left: 6px;
+  }
+
+  .floating-toolbar {
+    position: absolute;
+    bottom: calc(100% + 72px);
+    left: 50%;
+    transform: translateX(-50%);
+    height: 92px;
+    padding: 0 22px;
+    border-radius: 28px;
+    background: rgba(20, 20, 20, 0.96);
+    border: 1.5px solid rgba(255, 255, 255, 0.15);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+    white-space: nowrap;
+    z-index: 20;
+  }
+
+  .tb-btn {
+    height: 66px;
+    padding: 0 18px;
+    border-radius: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 28px;
+    font-weight: 450;
+    color: #efefef;
+    letter-spacing: -0.01em;
+  }
+  .tb-btn.active {
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .tb-btn svg { width: 29px; height: 29px; flex-shrink: 0; }
+  .tb-chev { width: 17px !important; height: 17px !important; opacity: 0.72; }
+  .tb-sep {
+    width: 1.5px;
+    height: 34px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 0 4px;
+  }
+
+  #hero1-frame {
+    position: relative;
+    width: 1790px;
+    height: 850px;
+    border-radius: 36px;
+    overflow: hidden;
+    background: #141414;
+    border: 3px solid rgba(196, 240, 255, 0.88);
+    box-shadow: 0 0 0 1px rgba(130, 220, 255, 0.25), 0 28px 80px rgba(0, 0, 0, 0.72);
+  }
+
+  #hero1-frame img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #inpaint-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1790px;
+    height: 850px;
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  #hero1-dim {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 14, 14, 0.78);
+    opacity: 0;
+    z-index: 7;
+    pointer-events: none;
+  }
+
+  #hero1-shimmer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1120px;
+    left: -1160px;
+    background: linear-gradient(90deg, rgba(160,164,166,0.16) 0%, rgba(168,172,175,0.40) 85%, rgba(168,172,175,0.44) 98%, rgba(168,172,175,0) 100%);
+    border-radius: 34px;
+    border-right: 1.5px solid rgba(255, 255, 255, 0.16);
+    opacity: 0;
+    z-index: 8;
+    pointer-events: none;
+  }
+
+  /* Bottom floating Inpaint prompt pill inside hero1 */
+  #hero1-inpaint-bar {
+    position: absolute;
+    left: 225px;
+    right: 265px;
+    bottom: 72px;
+    height: 132px;
+    border-radius: 66px;
+    background: rgba(24, 24, 24, 0.96);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    padding: 0 22px 0 40px;
+    gap: 24px;
+    z-index: 12;
+    opacity: 0;
+  }
+
+  #hero1-inpaint-text {
+    flex: 1;
+    font-size: 36px;
+    font-weight: 400;
+    color: #e6e6e6;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 2.5px;
+    height: 1.05em;
+    background: rgba(240, 240, 240, 0.9);
+    vertical-align: -0.14em;
+    margin-left: 2px;
+  }
+
+  #port-hero1-in {
+    left: -82px;
+    top: 402px;
+    width: 52px;
+    height: 52px;
+  }
+  #port-hero1-in svg { width: 24px; height: 24px; }
+
+  /* =========================================================
+     TOOLS DROPDOWN MENU (SHARED STYLE FOR ACT 3 & ACT 5)
+     ========================================================= */
+  .tools-dropdown {
+    position: absolute;
+    width: 650px;
+    padding: 18px;
+    border-radius: 34px;
+    background: rgba(24, 24, 24, 0.97);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.82);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 30;
+    transform-origin: top center;
+    opacity: 0;
+  }
+
+  .td-item {
+    height: 98px;
+    padding: 0 18px;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-size: 35px;
+    font-weight: 420;
+    color: #eaeaea;
+    letter-spacing: -0.01em;
+  }
+  .td-item.highlighted {
+    background: rgba(255, 255, 255, 0.085);
+  }
+  .td-icon-box {
+    width: 62px;
+    height: 62px;
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #efefef;
+    flex-shrink: 0;
+  }
+  .td-item.highlighted .td-icon-box {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .td-icon-box svg { width: 32px; height: 32px; }
+
+  .td-label { flex: 1; }
+  .td-check {
+    width: 28px;
+    height: 28px;
+    color: #eaeaea;
+    opacity: 0;
+  }
+  .td-item.checked .td-check { opacity: 1; }
+
+  .split-nums {
+    display: inline-flex;
+    align-items: center;
+    gap: 24px;
+    padding-right: 10px;
+    font-size: 30px;
+    color: #7c7c7c;
+  }
+  .split-nums span.active {
+    color: #ffffff;
+    font-weight: 550;
+  }
+
+  /* =========================================================
+     WORLD B (ACT 4-9): TEXT 2, LUCK SPLIT, ADD BLOCK, LAYER EDITOR
+     ========================================================= */
+  #world-b {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: none;
+  }
+
+  #node-text2 {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 960px;
+    height: 820px;
+  }
+
+  #node-text2 .node-label {
+    font-size: 26px;
+    gap: 14px;
+    bottom: calc(100% + 22px);
+    left: 10px;
+  }
+  #node-text2 .node-label svg { width: 26px; height: 26px; }
+
+  #text2-card {
+    width: 960px;
+    height: 820px;
+    border-radius: 50px;
+    background: #171717;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #text2-prompt-view {
+    position: absolute;
+    inset: 0;
+    padding: 58px 58px 34px 58px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  #text2-typing {
+    font-size: 38px;
+    line-height: 1.42;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    color: #ececec;
+  }
+
+  #text2-submit-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  #text2-skeleton-view {
+    position: absolute;
+    inset: 0;
+    padding: 64px 54px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    opacity: 0;
+  }
+  .skel-bar {
+    height: 50px;
+    border-radius: 16px;
+    background: #333333;
+  }
+  .skel-bar.long { width: 92%; }
+  .skel-bar.short { width: 48%; }
+
+  #text2-result-view {
+    position: absolute;
+    inset: 0;
+    padding: 50px 54px;
+    opacity: 0;
+  }
+  #text2-result-view p {
+    font-size: 46px;
+    line-height: 1.28;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: #ececec;
+  }
+
+  #port-text2-out {
+    right: -76px;
+    top: 384px;
+    width: 54px;
+    height: 54px;
+  }
+  #port-text2-out svg { width: 26px; height: 26px; }
+
+  /* ACT 5: LUCK IMAGE & SPLIT LAYERS */
+  #node-luck-bg {
+    position: absolute;
+    left: 1580px;
+    top: 120px;
+    width: 1060px;
+    height: 560px;
+  }
+
+  #node-luck-bg .node-label {
+    font-size: 20px;
+    bottom: calc(100% + 14px);
+    left: 4px;
+    gap: 8px;
+  }
+  #node-luck-bg .node-label svg { width: 19px; height: 19px; }
+
+  #luck-bg-frame {
+    position: relative;
+    width: 1060px;
+    height: 560px;
+    border-radius: 30px;
+    overflow: hidden;
+    background: #171717;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+  }
+
+  #luck-sky-fill {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 100% at 48% 42%, #44a2df 0%, #3896d8 62%, #328ed1 100%);
+    opacity: 0;
+  }
+
+  #luck-bg-art {
+    position: absolute;
+    left: 48%;
+    top: 50%;
+    width: 820px;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+  }
+  #luck-bg-art svg { width: 100%; height: auto; display: block; }
+
+  #port-luck-in {
+    left: -68px;
+    top: 256px;
+    width: 46px;
+    height: 46px;
+  }
+
+  /* Split transparent Luck card */
+  #node-luck-fg {
+    position: absolute;
+    left: 1580px;
+    top: 120px;
+    width: 1060px;
+    height: 560px;
+    opacity: 0;
+  }
+
+  #node-luck-fg .node-label {
+    font-size: 20px;
+    bottom: calc(100% + 14px);
+    left: 4px;
+    gap: 8px;
+  }
+  #node-luck-fg .node-label svg { width: 19px; height: 19px; }
+
+  .checker-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 30px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    background-color: #161616;
+    background-image:
+      linear-gradient(45deg, #212121 25%, transparent 25%),
+      linear-gradient(-45deg, #212121 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #212121 75%),
+      linear-gradient(-45deg, transparent 75%, #212121 75%);
+    background-size: 36px 36px;
+    background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+  }
+
+  #luck-fg-art {
+    position: absolute;
+    left: 50%;
+    top: 51%;
+    width: 560px;
+    transform: translate(-50%, -50%);
+  }
+  #luck-fg-art svg { width: 100%; height: auto; display: block; }
+
+  #port-luck-out {
+    right: -70px;
+    top: 256px;
+    width: 48px;
+    height: 48px;
+  }
+  #port-luck-out svg { width: 22px; height: 22px; }
+
+  /* ACT 6: ADD BLOCK MENU */
+  #add-block-menu {
+    position: absolute;
+    left: 3440px;
+    top: -320px;
+    width: 470px;
+    border-radius: 28px;
+    background: rgba(20, 20, 20, 0.97);
+    border: 1.5px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    z-index: 35;
+    opacity: 0;
+  }
+
+  .ab-header {
+    padding: 22px 26px 10px 26px;
+    font-size: 22px;
+    font-weight: 500;
+    color: #d8d8d8;
+  }
+
+  .ab-list {
+    padding: 8px 12px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ab-item {
+    height: 76px;
+    padding: 0 16px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 26px;
+    font-weight: 420;
+    color: #ededed;
+  }
+  .ab-item.highlighted {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .ab-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #eeeeee;
+  }
+  .ab-icon svg { width: 24px; height: 24px; }
+  .ab-name { flex: 1; }
+  .ab-key {
+    font-size: 22px;
+    color: #909090;
+    font-weight: 450;
+  }
+
+  .ab-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.11);
+    padding: 18px 26px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    font-size: 21px;
+    color: #888888;
+  }
+  .ab-help {
+    border-top: 1px solid rgba(255, 255, 255, 0.11);
+    padding: 18px 26px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 21px;
+    color: #777777;
+  }
+
+  /* ACT 7-9: CLEAN ATHLETIC HERO REF NODE + LAYER EDITOR NODE */
+  #node-hero2 {
+    position: absolute;
+    left: 2440px;
+    top: -1020px;
+    width: 1420px;
+    height: 674px;
+    opacity: 0;
+  }
+
+  #hero2-frame {
+    width: 1420px;
+    height: 674px;
+    border-radius: 34px;
+    overflow: hidden;
+    border: 2px solid rgba(185, 232, 248, 0.65);
+    box-shadow: 0 24px 68px rgba(0, 0, 0, 0.65);
+    position: relative;
+  }
+  #hero2-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #port-hero2-out {
+    right: -76px;
+    top: 312px;
+    width: 52px;
+    height: 52px;
+  }
+  #port-hero2-out svg { width: 24px; height: 24px; }
+
+  /* LAYER EDITOR NODE */
+  #node-le {
+    position: absolute;
+    left: 4480px;
+    top: -360px;
+    width: 1380px;
+    height: 655px;
+    opacity: 0;
+  }
+
+  #le-toolbar {
+    position: absolute;
+    bottom: calc(100% + 44px);
+    left: 50%;
+    transform: translateX(-50%);
+    height: 82px;
+    padding: 0 20px;
+    border-radius: 26px;
+    background: rgba(20, 20, 20, 0.96);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.72);
+    z-index: 20;
+    opacity: 0;
+  }
+  #le-toolbar .tb-btn { height: 58px; padding: 0 14px; font-size: 27px; }
+  #le-toolbar .tb-btn svg { width: 29px; height: 29px; }
+
+  #le-card {
+    position: relative;
+    width: 1380px;
+    height: 655px;
+    border-radius: 28px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  }
+
+  #le-checker {
+    position: absolute;
+    inset: 0;
+    background-color: #161616;
+    background-image:
+      linear-gradient(45deg, #212121 25%, transparent 25%),
+      linear-gradient(-45deg, #212121 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #212121 75%),
+      linear-gradient(-45deg, transparent 75%, #212121 75%);
+    background-size: 36px 36px;
+    background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+  }
+
+  #le-hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0;
+  }
+
+  #le-dim-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Editable Luck layer + green bounding box */
+  #le-luck-layer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 890px;
+    height: 304px;
+    transform: translate(-50%, -50%);
+    transform-origin: center center;
+    z-index: 6;
+  }
+
+  #le-luck-art {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #le-luck-art svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #le-select-box {
+    position: absolute;
+    inset: -78px -74px;
+    border: 3px solid var(--select-green);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sel-handle {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: var(--select-green);
+    border-radius: 2px;
+  }
+  .sel-handle.tl { left: -9px; top: -9px; }
+  .sel-handle.tr { right: -9px; top: -9px; }
+  .sel-handle.bl { left: -9px; bottom: -9px; }
+  .sel-handle.br { right: -9px; bottom: -9px; }
+
+  /* =========================================================
+     ACT 8: RIGHT INSPECTOR PANEL (SCREEN-SPACE OVERLAY)
+     ========================================================= */
+  #inspector-wrap {
+    position: absolute;
+    top: 0;
+    right: 40px;
+    width: 632px;
+    height: 1080px;
+    overflow: hidden;
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  #inspector-scroll {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 52px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .insp-card {
+    background: rgba(21, 21, 21, 0.96);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72);
+  }
+
+  .insp-title-bar {
+    height: 112px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 33px;
+    font-weight: 450;
+    letter-spacing: -0.015em;
+    color: #eeeeee;
+  }
+  .insp-title-bar svg { width: 34px; height: 34px; color: #8c8c8c; }
+
+  .insp-sec-head {
+    height: 76px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 28px;
+    font-weight: 450;
+    color: #e6e6e6;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.018);
+  }
+  .insp-sec-head svg { width: 27px; height: 27px; color: #cfcfcf; }
+
+  .insp-row {
+    height: 88px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 28px;
+  }
+  .insp-row:last-child { border-bottom: none; }
+
+  .insp-kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 230px;
+  }
+  .insp-k { color: #8b8b8b; font-weight: 450; }
+  .insp-v { color: #ececec; font-family: var(--font-mono); font-size: 27px; letter-spacing: -0.02em; }
+
+  .insp-icon-row {
+    height: 88px;
+    padding: 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #9c9c9c;
+  }
+  .insp-icon-row:last-child { border-bottom: none; }
+  .insp-icon-row svg { width: 32px; height: 32px; }
+  .insp-mini-sep { width: 1.5px; height: 26px; background: rgba(255,255,255,0.12); }
+
+  .insp-opacity-body {
+    padding: 24px 30px 30px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .insp-op-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 28px;
+    color: #c8c8c8;
+  }
+  .insp-slider-track {
+    position: relative;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .insp-slider-thumb {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #8f8f8f;
+    transform: translateY(-50%);
+  }
+
+  .insp-layers-body {
+    padding: 18px 18px 22px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .layer-row {
+    height: 98px;
+    padding: 0 18px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 28px;
+    color: #d8d8d8;
+  }
+  .layer-row.selected {
+    background: #3d3d3d;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #f3f3f3;
+  }
+
+  .layer-thumb {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: #272727;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .layer-thumb.luck-th {
+    background: #0e0e0e;
+    padding: 6px;
+  }
+  .layer-thumb.luck-th svg { width: 100%; height: auto; }
+  .layer-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  .layer-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layer-dots { font-size: 24px; color: #d0d0d0; letter-spacing: 2px; }
+
+  /* =========================================================
+     MULTIPLAYER COLLABORATOR CURSORS (Cursor-Motion-Library SVG + FLORA Pills)
+     ========================================================= */
+  #cursors-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  #cursors-svg {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 42;
+  }
+
+  .collab-pill-wrap {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    will-change: transform, opacity;
+    z-index: 41;
+  }
+
+  .cursor-pill {
+    position: absolute;
+    left: 34px;
+    top: 40px;
+    height: 66px;
+    padding: 0 28px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 450;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+  }
+
+  /* Megha (terracotta coral) */
+  #pill-megha .cursor-pill {
+    background: rgba(64, 28, 22, 0.94);
+    border: 2px solid rgba(242, 126, 100, 0.42);
+    color: #f4866c;
+  }
+  /* Orpheas (emerald mint) */
+  #pill-orpheas .cursor-pill {
+    background: rgba(18, 52, 34, 0.94);
+    border: 2px solid rgba(74, 222, 128, 0.42);
+    color: #4be080;
+  }
+  /* Dhairya (warm orange) */
+  #pill-dhairya .cursor-pill {
+    background: rgba(64, 38, 16, 0.94);
+    border: 2px solid rgba(246, 148, 72, 0.44);
+    color: #fa9c52;
+  }
+  /* Maxim (chartreuse lime) */
+  #pill-maxim .cursor-pill {
+    background: rgba(38, 48, 20, 0.94);
+    border: 2px solid rgba(184, 227, 86, 0.44);
+    color: #c6ee64;
+  }
+
+  /* =========================================================
+     ACT 10: MINIMALIST SERIF END CARDS (31.598s - 37.371s)
+     ========================================================= */
+  #end-screen {
+    position: absolute;
+    inset: 0;
+    background: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+  }
+
+  .end-card-text {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Georgia', 'Charter', 'Iowan Old Style', serif;
+    font-size: 80px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.048em;
+    color: var(--flora-sage);
+    -webkit-text-stroke: 1.1px var(--flora-sage);
+    paint-order: stroke fill;
+    white-space: nowrap;
+    text-align: center;
+    opacity: 0;
+  }
+
+  .end-card-text em {
+    font-style: italic;
+    font-weight: 400;
+    -webkit-text-stroke: 0.55px var(--flora-sage);
+    margin-right: 0.08em;
+  }
+
+  /* =========================================================
+     INTERACTIVE PREVIEW PLAYER HUD (HIDDEN WHEN ?capture=1)
+     ========================================================= */
+  body.capture-mode #preview-hud { display: none !important; }
+
+  #preview-hud {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(18, 18, 18, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(14px);
+    color: #ececec;
+    font-size: 13px;
+    min-width: 680px;
+    max-width: calc(100vw - 32px);
+  }
+
+  .hud-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f0f0f0;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: var(--font-ui);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background 0.12s;
+  }
+  .hud-btn:hover { background: rgba(255, 255, 255, 0.16); }
+  .hud-btn.primary { background: #aeba9a; color: #0c0c0c; border-color: transparent; font-weight: 600; }
+  .hud-btn.primary:hover { background: #c0cca9; }
+
+  #hud-scrub {
+    flex: 1;
+    accent-color: #aeba9a;
+    cursor: pointer;
+    height: 4px;
+  }
+
+  #hud-time {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #c2c2c2;
+    min-width: 96px;
+    text-align: center;
+  }
+
+  #hud-act {
+    font-size: 11px;
+    color: #aeba9a;
+    background: rgba(174, 186, 154, 0.14);
+    border: 1px solid rgba(174, 186, 154, 0.25);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+</style>
+<link rel="stylesheet" href="./workbench.css" />
+<link rel="stylesheet" href="./camera-workbench.css" />
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <!-- 1. Sharp Infinite Dot Grid -->
+    <canvas id="dot-canvas" width="1920" height="1080"></canvas>
+
+    <!-- 2. Infinite Camera-Transformed Node World -->
+    <div id="world">
+      <!-- Dynamic SVG Bezier Wires with Specular Travelling Glint -->
+      <svg id="wires-svg" viewBox="-2000 -2500 10000 6000" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="wire-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2.5" result="b" />
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g id="wires-group"></g>
+      </svg>
+
+      <!-- ===================================================
+           WORLD A (Acts 1–3: 0.00s -> 9.18s)
+           =================================================== -->
+      <div id="world-a" class="node-layer">
+        <!-- Text 1 Prompt + Generated Output Node -->
+        <div id="node-text1">
+          <div class="node-label" id="text1-label" style="opacity:0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="17" y2="12"/><line x1="3" y1="18" x2="13" y2="18"/>
+            </svg>
+            <span>Text 1</span>
+          </div>
+
+          <div id="text1-card" class="card-dark">
+            <!-- Prompt input phase (0.00 - 1.78s) -->
+            <div id="text1-prompt-view">
+              <div id="text1-prompt-typing"></div>
+              <div class="prompt-bottom-row">
+                <div class="prompt-plus">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                  </svg>
+                </div>
+                <div class="prompt-right-actions">
+                  <div class="prompt-enhance-ico">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                      <line x1="4" y1="7" x2="14" y2="7"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="17" x2="10" y2="17"/>
+                      <path d="M17 11l1.2 2.8L21 15l-2.8 1.2L17 19l-1.2-2.8L13 15l2.8-1.2L17 11z" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </div>
+                  <div class="submit-circle" id="btn-submit-1">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Generated Prompt Result phase (1.78 - 9.18s) -->
+            <div id="text1-result-view">
+              <div class="generated-prose">
+                <p>Full-bleed square landing<br/>page hero, 16:9.</p>
+                <p>Background: vintage 1970s<br/>film photograph of an<br/>outdoor track-and-field high<br/>jump moment—athlete mid-<br/>arch over a red curved bar/<br/>rail in the lower-left<br/>foreground; athlete wearing<br/>vintage white track shorts</p>
+              </div>
+              <div class="prose-bottom-fade"></div>
+            </div>
+          </div>
+
+          <div class="port-circle" id="port-text1-out" style="opacity:0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Athletic Hero Page Node (Act 3) -->
+        <div id="node-hero1" style="opacity:0">
+          <div class="node-label">Athletic Hero Page</div>
+
+          <!-- Top Floating Pill Toolbar -->
+          <div class="floating-toolbar" id="hero1-toolbar">
+            <div class="tb-btn">
+              <span>Auto</span>
+              <svg class="tb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="tb-sep"></div>
+            <div class="tb-btn"><span>16:9</span></div>
+            <div class="tb-sep"></div>
+            <div class="tb-btn active" id="hero1-tools-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18.5 3.5a2.12 2.12 0 0 1 3 3L11 17l-4 1 1-4L18.5 3.5z"/>
+                <path d="M5 4l.7 1.6L7.3 6.3 5.7 7 5 8.6 4.3 7 2.7 6.3 4.3 5.6 5 4z" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>Tools</span>
+              <svg class="tb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="tb-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="16" height="14" rx="2.5"/><circle cx="8.5" cy="9" r="1.4" fill="currentColor" stroke="none"/>
+                <path d="M3 15l4.5-4.5 3.5 3.5 2.5-2.5 5.5 5.5"/><path d="M19 15v5M16.5 17.5L19 15l2.5 2.5"/>
+              </svg>
+            </div>
+            <div class="tb-sep"></div>
+            <div class="tb-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+            </div>
+            <div class="tb-sep"></div>
+            <div class="tb-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"/>
+              </svg>
+            </div>
+            <div class="tb-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 19h16"/>
+              </svg>
+            </div>
+            <div class="tb-sep"></div>
+            <div class="tb-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 4 20 4 20 9"/><polyline points="9 20 4 20 4 15"/><line x1="20" y1="4" x2="14" y2="10"/><line x1="4" y1="20" x2="10" y2="14"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Tools Dropdown Menu #1 (Inpaint) -->
+          <div class="tools-dropdown" id="tools-menu-1" style="left: 550px; top: -32px;">
+            <div class="td-item">
+              <div class="td-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="7" x2="14" y2="7"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="17" x2="10" y2="17"/><path d="M17 11l1.2 2.8L21 15l-2.8 1.2L17 19l-1.2-2.8L13 15l2.8-1.2L17 11z" fill="currentColor" stroke="none"/></svg></div>
+              <span class="td-label">Enhance prompt</span>
+            </div>
+            <div class="td-item">
+              <div class="td-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/><polyline points="11 8 16 8 16 13"/><line x1="16" y1="8" x2="9" y2="15"/></svg></div>
+              <span class="td-label">Upscale</span>
+            </div>
+            <div class="td-item">
+              <div class="td-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></div>
+              <span class="td-label">Crop</span>
+            </div>
+            <div class="td-item" id="td1-inpaint">
+              <div class="td-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 3.5a2.12 2.12 0 0 1 3 3L11 17l-4 1 1-4L18.5 3.5z"/><path d="M6 5l.8 1.8L8.6 7.6 6.8 8.4 6 10.2 5.2 8.4 3.4 7.6 5.2 6.8 6 5z" fill="currentColor" stroke="none"/><path d="M18 15l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7.7-1.5z" fill="currentColor" stroke="none"/></svg></div>
+              <span class="td-label">Inpaint</span>
+              <svg class="td-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="td-item">
+              <div class="td-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 8l1 2.4 2.4 1-2.4 1L12 15l-1-2.6-2.4-1 2.4-1L12 8z" fill="currentColor" stroke="none"/></svg></div>
+              <span class="td-label">Outpaint</span>
+            </div>
+            <div class="td-item">
+              <div class="td-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2.5 2.5"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5 4 4" stroke-dasharray="none"/></svg></div>
+              <span class="td-label">Remove background</span>
+            </div>
+            <div class="td-item">
+              <div class="td-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h7l5-5M11 12l5 5"/><polyline points="14 7 19 7 19 12"/><polyline points="14 17 19 17 19 12"/></svg></div>
+              <span class="td-label">Split layers</span>
+              <div class="split-nums"><span>2</span><span>3</span><span>4</span><span>5</span></div>
+            </div>
+          </div>
+
+          <div class="port-circle" id="port-hero1-in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+
+          <div id="hero1-frame">
+            <img id="hero1-img-obj" src="./assets/hero-with-object.png" alt="High jump 1978 with object text" />
+            <img id="hero1-img-clean" src="./assets/hero-clean.png" alt="High jump 1978 clean" style="opacity:0" />
+            <canvas id="inpaint-canvas" width="1790" height="850"></canvas>
+            <div id="hero1-dim"></div>
+            <div id="hero1-shimmer"></div>
+
+            <!-- Bottom Inpaint Prompt Pill -->
+            <div id="hero1-inpaint-bar">
+              <div class="prompt-plus">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </div>
+              <div id="hero1-inpaint-text"></div>
+              <div class="prompt-enhance-ico">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                  <line x1="4" y1="7" x2="14" y2="7"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="17" x2="10" y2="17"/>
+                  <path d="M17 11l1.2 2.8L21 15l-2.8 1.2L17 19l-1.2-2.8L13 15l2.8-1.2L17 11z" fill="currentColor" stroke="none"/>
+                </svg>
+              </div>
+              <div class="submit-circle" id="btn-submit-inpaint" style="width:84px;height:84px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================
+           WORLD B (Acts 4–9: 9.18s -> 31.598s)
+           =================================================== -->
+      <div id="world-b" class="node-layer">
+        <!-- Text 2 Node (Luck Prompt) -->
+        <div id="node-text2">
+          <div class="node-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="17" y2="12"/><line x1="3" y1="18" x2="13" y2="18"/>
+            </svg>
+            <span>Text 1</span>
+          </div>
+
+          <div id="text2-card">
+            <div id="text2-prompt-view">
+              <div id="text2-typing"></div>
+              <div id="text2-submit-wrap">
+                <div class="submit-circle" id="btn-submit-2" style="width:74px;height:74px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:34px;height:34px;">
+                    <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div id="text2-skeleton-view">
+              <div class="skel-bar long" id="skel-1"></div>
+              <div class="skel-bar short" id="skel-2"></div>
+            </div>
+
+            <div id="text2-result-view">
+              <p>Pixel-art with flat pastel yellow typography on a sky-blue background: the word “Luck” written in flowing cursive script, rendered as chunky 8-bit square pixels (no strokes) in pastel yellow, slightly soft/low-resolution edges like an old video game or CRT screenshot, centered composition, minimal design, no shadows, no extra elements, playful retro vibe.</p>
+            </div>
+          </div>
+
+          <div class="port-circle" id="port-text2-out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Luck Image Card (becomes Type Background Split) -->
+        <div id="node-luck-bg" style="opacity:0">
+          <div class="node-label" id="luck-bg-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.5" fill="currentColor" stroke="none"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>
+            <span id="luck-bg-label-text">Pixelated Type Design</span>
+          </div>
+
+          <!-- Top Toolbar for Luck Card -->
+          <div class="floating-toolbar" id="luck-toolbar" style="height:68px;bottom:calc(100% + 44px);padding:0 16px;gap:8px;border-radius:22px;opacity:0">
+            <div class="tb-btn" style="height:48px;font-size:21px;padding:0 12px;"><span>Auto</span><svg class="tb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></div>
+            <div class="tb-sep" style="height:24px;"></div>
+            <div class="tb-btn" style="height:48px;font-size:21px;padding:0 12px;"><span>16:9</span></div>
+            <div class="tb-sep" style="height:24px;"></div>
+            <div class="tb-btn active" style="height:48px;font-size:21px;padding:0 14px;">
+              <svg style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18.5 3.5a2.12 2.12 0 0 1 3 3L11 17l-4 1 1-4L18.5 3.5z"/></svg>
+              <span>Tools</span>
+              <svg class="tb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="tb-btn" style="height:48px;padding:0 10px;"><svg style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="16" height="14" rx="2.5"/><path d="M3 15l5-5 4 4 3-3 4 4"/></svg></div>
+            <div class="tb-btn" style="height:48px;padding:0 10px;"><svg style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+            <div class="tb-btn" style="height:48px;padding:0 10px;"><svg style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg></div>
+            <div class="tb-btn" style="height:48px;padding:0 10px;"><svg style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 4v12M7 11l5 5 5-5M4 19h16"/></svg></div>
+            <div class="tb-btn" style="height:48px;padding:0 10px;"><svg style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 4 20 4 20 9"/><polyline points="9 20 4 20 4 15"/><line x1="20" y1="4" x2="14" y2="10"/><line x1="4" y1="20" x2="10" y2="14"/></svg></div>
+          </div>
+
+          <!-- Tools Dropdown Menu #2 (Split layers -> 2) -->
+          <div class="tools-dropdown" id="tools-menu-2" style="left: 560px; top: -18px; width: 470px; padding: 14px; border-radius: 26px;">
+            <div class="td-item" style="height:70px;font-size:25px;">
+              <div class="td-icon-box" style="width:46px;height:46px;"><svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="7" x2="14" y2="7"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="17" x2="10" y2="17"/><path d="M17 11l1.2 2.8L21 15l-2.8 1.2L17 19l-1.2-2.8L13 15l2.8-1.2L17 11z" fill="currentColor" stroke="none"/></svg></div>
+              <span class="td-label">Enhance prompt</span>
+            </div>
+            <div class="td-item" style="height:70px;font-size:25px;">
+              <div class="td-icon-box" style="width:46px;height:46px;"><svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="2.5"/><polyline points="11 8 16 8 16 13"/><line x1="16" y1="8" x2="9" y2="15"/></svg></div>
+              <span class="td-label">Upscale</span>
+            </div>
+            <div class="td-item" style="height:70px;font-size:25px;">
+              <div class="td-icon-box" style="width:46px;height:46px;"><svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></div>
+              <span class="td-label">Crop</span>
+            </div>
+            <div class="td-item" style="height:70px;font-size:25px;">
+              <div class="td-icon-box" style="width:46px;height:46px;"><svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18.5 3.5a2.12 2.12 0 0 1 3 3L11 17l-4 1 1-4L18.5 3.5z"/></svg></div>
+              <span class="td-label">Inpaint</span>
+            </div>
+            <div class="td-item" style="height:70px;font-size:25px;">
+              <div class="td-icon-box" style="width:46px;height:46px;"><svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg></div>
+              <span class="td-label">Outpaint</span>
+            </div>
+            <div class="td-item" style="height:70px;font-size:25px;">
+              <div class="td-icon-box" style="width:46px;height:46px;"><svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.5 2.5"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5 4 4" stroke-dasharray="none"/></svg></div>
+              <span class="td-label">Remove background</span>
+            </div>
+            <div class="td-item" id="td2-split" style="height:70px;font-size:25px;">
+              <div class="td-icon-box" style="width:46px;height:46px;"><svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12h7l5-5M11 12l5 5"/><polyline points="14 7 19 7 19 12"/><polyline points="14 17 19 17 19 12"/></svg></div>
+              <span class="td-label">Split layers</span>
+              <div class="split-nums" style="font-size:25px;gap:20px;"><span id="split-num-2">2</span><span>3</span><span>4</span><span>5</span></div>
+            </div>
+          </div>
+
+          <div class="port-circle" id="port-luck-in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+
+          <div id="luck-bg-frame">
+            <div id="luck-sky-fill"></div>
+            <div id="luck-bg-art"></div>
+          </div>
+        </div>
+
+        <!-- Split Transparent Luck Foreground Card -->
+        <div id="node-luck-fg">
+          <div class="node-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.5" fill="currentColor" stroke="none"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>
+            <span>Pixelated Type Design</span>
+          </div>
+          <div class="checker-card">
+            <div id="luck-fg-art"></div>
+          </div>
+          <div class="port-circle" id="port-luck-out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Add Block Context Menu (Act 6, Dhairya) -->
+        <div id="add-block-menu">
+          <div class="ab-header">Add Block</div>
+          <div class="ab-list">
+            <div class="ab-item">
+              <div class="ab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="17" x2="12" y2="17"/></svg></div>
+              <span class="ab-name">Text</span>
+              <span class="ab-key">T</span>
+            </div>
+            <div class="ab-item">
+              <div class="ab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.5" fill="currentColor" stroke="none"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></div>
+              <span class="ab-name">Image</span>
+              <span class="ab-key">I</span>
+            </div>
+            <div class="ab-item">
+              <div class="ab-icon"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"/></svg></div>
+              <span class="ab-name">Video</span>
+              <span class="ab-key">V</span>
+            </div>
+            <div class="ab-item highlighted" id="ab-layer-editor">
+              <div class="ab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><polygon points="12 3 21 8 12 13 3 8 12 3"/><polyline points="3 12.5 12 17.5 21 12.5"/><polyline points="3 17 12 22 21 17"/></svg></div>
+              <span class="ab-name">Layer Editor</span>
+              <span class="ab-key">L</span>
+            </div>
+          </div>
+          <div class="ab-footer">
+            <span>↓↑ &nbsp;Navigate</span>
+            <span>↵ &nbsp;Select</span>
+          </div>
+          <div class="ab-help">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.1-2.3 3.7"/><circle cx="12" cy="17.2" r="0.8" fill="currentColor"/></svg>
+            <span>Learn about Blocks</span>
+          </div>
+        </div>
+
+        <!-- Clean Athletic Hero Ref Node (Act 7: above-left of Layer Editor) -->
+        <div id="node-hero2">
+          <div id="hero2-frame">
+            <img src="./assets/hero-clean.png" alt="Clean Athletic Hero Page" />
+          </div>
+          <div class="port-circle" id="port-hero2-out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Layer Editor Compositing Node (Acts 6–9) -->
+        <div id="node-le">
+          <div id="le-toolbar">
+            <div class="tb-btn" id="le-tb-mode">
+              <!-- Layers icon (default) / Close X icon (edit mode) -->
+              <svg id="le-ico-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+                <polygon points="12 3 21 8 12 13 3 8 12 3"/><polyline points="3 12.5 12 17.5 21 12.5"/><polyline points="3 17 12 22 21 17"/>
+              </svg>
+              <svg id="le-ico-close" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/>
+              </svg>
+            </div>
+            <div class="tb-sep" style="height:28px;"></div>
+            <div class="tb-btn"><span>16:9</span></div>
+            <div class="tb-sep" style="height:28px;"></div>
+            <div class="tb-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 19h16"/></svg>
+            </div>
+            <div class="tb-sep" style="height:28px;"></div>
+            <div class="tb-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 4 20 4 20 9"/><polyline points="9 20 4 20 4 15"/><line x1="20" y1="4" x2="14" y2="10"/><line x1="4" y1="20" x2="10" y2="14"/></svg>
+            </div>
+          </div>
+
+          <div id="le-card">
+            <div id="le-checker"></div>
+            <img id="le-hero-img" src="./assets/hero-clean.png" alt="Composited background" />
+            <div id="le-dim-overlay"></div>
+
+            <div id="le-luck-layer">
+              <div id="le-luck-art"></div>
+              <div id="le-select-box">
+                <div class="sel-handle tl"></div>
+                <div class="sel-handle tr"></div>
+                <div class="sel-handle bl"></div>
+                <div class="sel-handle br"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Screen-Space Right Inspector Panel (Act 8) -->
+    <div id="inspector-wrap">
+      <div id="inspector-scroll">
+        <!-- Card 1: Title -->
+        <div class="insp-card">
+          <div class="insp-title-bar">
+            <span>Landing Page Compositing</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.9" fill="currentColor" stroke="none"/></svg>
+          </div>
+        </div>
+
+        <!-- Card 2: Pixelated Type Transform -->
+        <div class="insp-card">
+          <div class="insp-sec-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="5" width="14" height="14" rx="1.5"/><rect x="3" y="3" width="3" height="3" fill="currentColor"/><rect x="18" y="3" width="3" height="3" fill="currentColor"/><rect x="3" y="18" width="3" height="3" fill="currentColor"/><rect x="18" y="18" width="3" height="3" fill="currentColor"/></svg>
+            <span>Pixelated Type</span>
+          </div>
+          <div class="insp-row">
+            <div class="insp-kv"><span class="insp-k">W</span><span class="insp-v" id="insp-w">1920</span></div>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-linecap="round"><path d="M10 13a4 4 0 0 1 0-6l1.5-1.5a4 4 0 0 1 5.6 5.6L16 12"/><path d="M14 11a4 4 0 0 1 0 6l-1.5 1.5a4 4 0 0 1-5.6-5.6L8 12"/></svg>
+            <div class="insp-kv"><span class="insp-k">H</span><span class="insp-v" id="insp-h">1080</span></div>
+          </div>
+          <div class="insp-row">
+            <div class="insp-kv"><span class="insp-k">X</span><span class="insp-v" id="insp-x">909</span></div>
+            <div style="width:28px;"></div>
+            <div class="insp-kv"><span class="insp-k">Y</span><span class="insp-v" id="insp-y">507</span></div>
+          </div>
+          <div class="insp-icon-row">
+            <!-- Flip H / Flip V -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="3" x2="12" y2="21"/><polygon points="8 7 4 12 8 17"/><polygon points="16 7 20 12 16 17"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12"/><polygon points="7 8 12 4 17 8"/><polygon points="7 16 12 20 17 16"/></svg>
+            <div class="insp-mini-sep"></div>
+            <!-- Rotate CCW / CW -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+            <span style="font-size:28px;color:#8e8e8e;">°</span>
+            <span style="font-family:var(--font-mono);font-size:28px;color:#ececec;">0</span>
+            <span style="font-size:26px;color:#8e8e8e;">dg</span>
+          </div>
+          <div class="insp-icon-row">
+            <!-- 6 Alignment icons + frame -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="4" x2="4" y2="20"/><rect x="8" y="6" width="11" height="4" rx="1"/><rect x="8" y="13" width="7" height="4" rx="1"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="4" x2="12" y2="20"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="7" y="13" width="10" height="4" rx="1"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="20" y1="4" x2="20" y2="20"/><rect x="5" y="6" width="11" height="4" rx="1"/><rect x="9" y="13" width="7" height="4" rx="1"/></svg>
+            <div class="insp-mini-sep"></div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 3"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+            <div class="insp-mini-sep"></div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="4" x2="20" y2="4"/><rect x="6" y="8" width="4" height="11" rx="1"/><rect x="13" y="8" width="4" height="7" rx="1"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="12" x2="20" y2="12"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="5" width="4" height="11" rx="1"/><rect x="13" y="9" width="4" height="7" rx="1"/></svg>
+          </div>
+        </div>
+
+        <!-- Card 3: Appearance -->
+        <div class="insp-card">
+          <div class="insp-sec-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 3h10v6a5 5 0 0 1-5 5v7h-1v-7a5 5 0 0 1-4-5V3z"/></svg>
+            <span>Appearance</span>
+          </div>
+          <div class="insp-opacity-body">
+            <div class="insp-op-top">
+              <span>Opacity</span>
+              <span style="font-family:var(--font-mono);color:#ececec;">100 &nbsp;<span style="color:#888">%</span></span>
+            </div>
+            <div class="insp-slider-track">
+              <div class="insp-slider-thumb"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Layers -->
+        <div class="insp-card">
+          <div class="insp-sec-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><polygon points="12 3 21 8 12 13 3 8 12 3"/><polyline points="3 12.5 12 17.5 21 12.5"/><polyline points="3 17 12 22 21 17"/></svg>
+            <span>Layers</span>
+          </div>
+          <div class="insp-layers-body">
+            <div class="layer-row">
+              <div class="layer-thumb">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#c8c8c8" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="17" y2="12"/><line x1="4" y1="17" x2="13" y2="17"/></svg>
+              </div>
+              <span class="layer-name">Generated copy</span>
+            </div>
+            <div class="layer-row selected" id="insp-layer-luck">
+              <div class="layer-thumb luck-th" id="insp-luck-thumb"></div>
+              <span class="layer-name">Pixelated Type</span>
+              <span class="layer-dots">•••</span>
+            </div>
+            <div class="layer-row">
+              <div class="layer-thumb">
+                <img src="./assets/hero-clean.png" alt="Landing Page Visualization" />
+              </div>
+              <span class="layer-name">Landing Page Visualization</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Multiplayer Cursors Layer (Cursor-Motion-Library SVG + Collaborator Name Pills) -->
+    <div id="cursors-layer">
+      <div class="collab-pill-wrap" id="pill-megha"><div class="cursor-pill">Megha</div></div>
+      <div class="collab-pill-wrap" id="pill-orpheas"><div class="cursor-pill">Orpheas</div></div>
+      <div class="collab-pill-wrap" id="pill-dhairya"><div class="cursor-pill">Dhairya</div></div>
+      <div class="collab-pill-wrap" id="pill-maxim"><div class="cursor-pill">Maxim</div></div>
+      <svg id="cursors-svg" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <!-- 5. Act 10: Minimalist Serif End Cards -->
+    <div id="end-screen">
+      <div class="end-card-text" id="end-card-1">See your idea take shape without ever leaving the canvas.</div>
+      <div class="end-card-text" id="end-card-2"><em>Image Editor</em> is now live in FLORA</div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Preview Player HUD (automatically hidden in ?capture=1) -->
+<div id="preview-hud">
+  <button class="hud-btn primary" id="hud-play">▶ Play</button>
+  <button class="hud-btn" id="hud-prev" title="Previous frame (←)">‹</button>
+  <button class="hud-btn" id="hud-next" title="Next frame (→)">›</button>
+  <input id="hud-scrub" type="range" min="0" max="37.371" step="any" value="0" />
+  <span id="hud-time">00.00 / 37.37s</span>
+  <span id="hud-act">Act 1</span>
+  <button class="hud-btn" id="flora-edit" type="button" aria-expanded="false">调动画</button>
+  <button class="hud-btn" id="hud-mute" title="Toggle original audio">🔊</button>
+</div>
+<audio id="bg-audio" src="../audio/soundtrack.m4a" preload="auto"></audio>
+
+<script src="../../../../motion-libs/Cursor-Motion-Library/lib/apple-theme.js"></script>
+<script src="../../../../motion-libs/Cursor-Motion-Library/lib/shapes.js"></script>
+<script src="../../../../motion-libs/Cursor-Motion-Library/lib/motion.js"></script>
+<script src="../../../../motion-libs/Cursor-Motion-Library/lib/sway.js"></script>
+<script src="./luck-data.js"></script>
+<script src="./camera-model.js"></script>
+<script src="./adjustment-model.js"></script>
+<script src="./adjustments.js"></script>
+<script src="./motion.js"></script>
+<script src="./camera-curve.js"></script>
+<script src="./camera-workbench.js"></script>
+<script src="./wire-workbench.js"></script>
+<script src="./workbench.js"></script>
+</body>
+</html>

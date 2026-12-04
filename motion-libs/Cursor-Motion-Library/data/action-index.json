@@ -1,0 +1,319 @@
+{
+  "format": "cursor-motion-index/v1",
+  "clips": [
+    {
+      "id": "desktop-nudge",
+      "group": "分身乏术",
+      "title": "按住标题栏，两段挪动",
+      "duration": 2.2,
+      "markers": [
+        {
+          "at": 0.277,
+          "label": "按住标题栏挪动窗口 · s3",
+          "sourceId": "nudge",
+          "end": 1.927
+        }
+      ],
+      "reference": "01-split-desktop/script.js · motion.js",
+      "fps": 60,
+      "sourceStart": 37.8
+    },
+    {
+      "id": "desktop-marquee",
+      "group": "分身乏术",
+      "title": "拖动框选",
+      "duration": 1.6,
+      "markers": [
+        {
+          "at": 0.135,
+          "label": "拖动框选",
+          "sourceId": "marquee",
+          "end": 1.235
+        }
+      ],
+      "reference": "01-split-desktop/script.js · motion.js",
+      "fps": 60,
+      "sourceStart": 84.5
+    },
+    {
+      "id": "recreation-handoff",
+      "group": "复刻",
+      "title": "双光标交接，抓取后甩入",
+      "duration": 7.1,
+      "markers": [
+        {
+          "at": 0.7,
+          "label": "抓取卡片",
+          "sourceId": "grab"
+        },
+        {
+          "at": 0.733,
+          "label": "提起卡片",
+          "sourceId": "lift",
+          "end": 1.867
+        },
+        {
+          "at": 0.967,
+          "label": "第二指针入场",
+          "sourceId": "h2in",
+          "end": 2.1
+        },
+        {
+          "at": 1.367,
+          "label": "标签出现",
+          "sourceId": "tab"
+        },
+        {
+          "at": 2.033,
+          "label": "抓住窗口标签",
+          "sourceId": "grip"
+        },
+        {
+          "at": 2.133,
+          "label": "下拉窗口",
+          "sourceId": "drag",
+          "end": 2.8
+        },
+        {
+          "at": 3.367,
+          "label": "箭头重新入场",
+          "sourceId": "arrowIn",
+          "end": 4.567
+        },
+        {
+          "at": 4.5,
+          "label": "点击输入区",
+          "sourceId": "click2"
+        },
+        {
+          "at": 4.6,
+          "label": "滑向停驻点",
+          "sourceId": "drift",
+          "end": 5.867
+        },
+        {
+          "at": 4.7,
+          "label": "协作输入",
+          "sourceId": "type",
+          "end": 6
+        },
+        {
+          "at": 5.333,
+          "label": "抓取手跟随卡片砸入",
+          "sourceId": "slam",
+          "end": 6.133
+        },
+        {
+          "at": 5.867,
+          "label": "滑向发送键",
+          "sourceId": "send",
+          "end": 7.1
+        },
+        {
+          "at": 6.233,
+          "label": "抓取手退场",
+          "sourceId": "out",
+          "end": 7.1
+        },
+        {
+          "at": 7.033,
+          "label": "发送键刹停",
+          "sourceId": "sendIn",
+          "end": 7.1
+        }
+      ],
+      "reference": "02-recreation-film/tune.js · story.js · rig.js",
+      "fps": 60,
+      "sourceStart": 14.8
+    },
+    {
+      "id": "recreation-collaboration",
+      "group": "复刻",
+      "title": "彩色协作光标陆续入场",
+      "duration": 5.05,
+      "markers": [
+        {
+          "at": 0.033,
+          "label": "协作光标入场",
+          "sourceId": "c1",
+          "end": 1.367
+        },
+        {
+          "at": 0.067,
+          "label": "发送后离开",
+          "sourceId": "rest",
+          "end": 1.533
+        },
+        {
+          "at": 0.3,
+          "label": "协作光标入场",
+          "sourceId": "c2",
+          "end": 1.7
+        },
+        {
+          "at": 1.3,
+          "label": "协作光标入场",
+          "sourceId": "c3",
+          "end": 2.767
+        },
+        {
+          "at": 1.567,
+          "label": "协作光标入场",
+          "sourceId": "c4",
+          "end": 3.033
+        },
+        {
+          "at": 1.767,
+          "label": "协作光标入场",
+          "sourceId": "c5",
+          "end": 3.3
+        },
+        {
+          "at": 2.033,
+          "label": "协作光标入场",
+          "sourceId": "c6",
+          "end": 3.5
+        },
+        {
+          "at": 2.567,
+          "label": "协作光标入场",
+          "sourceId": "c7",
+          "end": 4.1
+        },
+        {
+          "at": 2.767,
+          "label": "接近窗口",
+          "sourceId": "grabIn",
+          "end": 4.1
+        },
+        {
+          "at": 3.167,
+          "label": "协作光标入场",
+          "sourceId": "c8",
+          "end": 4.7
+        },
+        {
+          "at": 3.767,
+          "label": "协作光标入场",
+          "sourceId": "c9",
+          "end": 5.05
+        },
+        {
+          "at": 3.967,
+          "label": "抓住窗口",
+          "sourceId": "grabWin"
+        },
+        {
+          "at": 4.167,
+          "label": "拖走窗口",
+          "sourceId": "winOut",
+          "end": 5.033
+        },
+        {
+          "at": 5.033,
+          "label": "特写一 / 协作指针",
+          "sourceId": "m1",
+          "end": 5.05
+        }
+      ],
+      "reference": "02-recreation-film/tune.js · story.js · rig.js",
+      "fps": 60,
+      "sourceStart": 23
+    },
+    {
+      "id": "world-draw",
+      "group": "没有 AI 的世界线",
+      "title": "S01 · 钢笔落点与拖出手柄",
+      "duration": 6.15,
+      "markers": [
+        {
+          "at": 0,
+          "label": "钢笔落点与拖出手柄",
+          "sourceId": "draw"
+        },
+        {
+          "at": 0.15,
+          "label": "按压 / 点击",
+          "sourceId": "click"
+        },
+        {
+          "at": 1.65,
+          "label": "按压 / 点击",
+          "sourceId": "click"
+        },
+        {
+          "at": 3.9,
+          "label": "按压 / 点击",
+          "sourceId": "click"
+        },
+        {
+          "at": 3.98,
+          "end": 5.8,
+          "label": "拖出贝塞尔控制柄",
+          "sourceId": "pen-handle"
+        }
+      ],
+      "sourceStart": 0,
+      "reference": "03-world-without-ai/screens/pen.js · shots.js",
+      "fps": 60,
+      "bounds": [
+        408,
+        264,
+        648,
+        602
+      ]
+    },
+    {
+      "id": "world-graph",
+      "group": "没有 AI 的世界线",
+      "title": "S11 · 抓取并拖动图表",
+      "duration": 4,
+      "markers": [
+        {
+          "at": 0,
+          "label": "抓取并拖动图表",
+          "sourceId": "graph"
+        },
+        {
+          "at": 1.043,
+          "label": "按住 / 切换抓手",
+          "sourceId": "grab"
+        },
+        {
+          "at": 2,
+          "label": "切回工具指针",
+          "sourceId": "cursor"
+        },
+        {
+          "at": 3,
+          "label": "松手 / 切回箭头",
+          "sourceId": "arrow"
+        }
+      ],
+      "sourceStart": 40.827822,
+      "reference": "03-world-without-ai/screens/curve.js · shots.js",
+      "fps": 60
+    },
+    {
+      "id": "world-num",
+      "group": "没有 AI 的世界线",
+      "title": "S06 · 横向拖动数值",
+      "duration": 2.7272730000000003,
+      "markers": [
+        {
+          "at": 0,
+          "label": "横向拖动数值",
+          "sourceId": "num"
+        },
+        {
+          "at": 0.602,
+          "label": "切换横向调整指针",
+          "sourceId": "resize"
+        }
+      ],
+      "sourceStart": 27.15,
+      "reference": "03-world-without-ai/screens/grade.js · shots.js",
+      "fps": 60
+    }
+  ]
+}

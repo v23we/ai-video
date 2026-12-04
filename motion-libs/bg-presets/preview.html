@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Motion Libs · 背景预设预览器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #141518;
+    font-family: "PingFang SC", -apple-system, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #wrap { width: 1080px; height: 1920px; transform-origin: center center; position: relative; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; border-radius: 28px; box-shadow: 0 40px 100px rgba(0,0,0,0.55); }
+  #camera { position: absolute; inset: 0; transform-origin: 0 0; }
+  #demo-card {
+    position: absolute; left: 190px; top: 680px; width: 700px; height: 420px;
+    border-radius: 28px; background: #1A1B1E;
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 36px 76px -14px rgba(0,0,0,0.34), 0 12px 24px -6px rgba(0,0,0,0.18);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    color: #FFF4DC; z-index: 20;
+  }
+  #demo-title { font-size: 46px; font-weight: 800; letter-spacing: -0.02em; }
+  #demo-sub { font-size: 20px; color: rgba(255,220,180,0.75); font-family: ui-monospace, monospace; }
+  #toolbar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,21,24,0.88); backdrop-filter: blur(12px);
+    padding: 8px 12px; border-radius: 999px; display: flex; gap: 8px; z-index: 99;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  #toolbar button {
+    border: none; border-radius: 999px; padding: 8px 16px; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: #D8DCE6; background: transparent;
+  }
+  #toolbar button.active { background: #FF5A36; color: #fff; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div id="camera">
+      <div id="demo-card">
+        <div id="demo-title">材质预览</div>
+        <div id="demo-sub">motion-libs · bg-presets</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toolbar"></div>
+
+<script src="../studio-grid-bg/studio-grid-bg.js"></script>
+<script src="../tree-shadow/tree-shadow.js"></script>
+<script src="./bg-presets.js"></script>
+<script>
+  function fit() {
+    const s = Math.min((window.innerWidth - 36) / 1080, (window.innerHeight - 96) / 1920);
+    document.getElementById('wrap').style.transform = `scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  let current = null;
+  const bar = document.getElementById('toolbar');
+  const subEl = document.getElementById('demo-sub');
+
+  function loadPreset(id) {
+    if (current) current.destroy();
+    current = BgPresets.mount(id, { camera: '#camera', stage: '#stage' });
+    subEl.textContent = `BgPresets.mount('${id}')`;
+    [...bar.children].forEach((button) => {
+      const active = button.dataset.id === id;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  for (const item of BgPresets.list()) {
+    const btn = document.createElement('button');
+    btn.dataset.id = item.id;
+    btn.textContent = item.label;
+    btn.onclick = () => loadPreset(item.id);
+    bar.appendChild(btn);
+  }
+  loadPreset('SUNLIT_GRID_DESK');
+
+  const t0 = performance.now();
+  function loop(now) {
+    if (current) current.renderAt((now - t0) / 1000);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

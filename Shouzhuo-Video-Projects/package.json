@@ -1,0 +1,11 @@
+{
+  "name": "shouzhuo-video-projects",
+  "version": "1.0.0",
+  "description": "守拙往期动画视频工程与交互式动画工作台",
+  "scripts": {
+    "start": "node workbench/server.mjs",
+    "workbench": "node workbench/server.mjs",
+    "studio": "node workbench/server.mjs"
+  },
+  "private": true
+}

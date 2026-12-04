@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Motion Libs · 播放器预设预览器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #141518;
+    font-family: "PingFang SC", -apple-system, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #wrap { width: 1080px; height: 1920px; transform-origin: center center; position: relative; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; border-radius: 28px; box-shadow: 0 40px 100px rgba(0,0,0,0.55); }
+  #camera { position: absolute; inset: 0; transform-origin: 0 0; }
+  #player-slot { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; }
+  #player-slot .ml-player { position: relative; }
+  #toolbar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,21,24,0.88); backdrop-filter: blur(12px);
+    padding: 8px 12px; border-radius: 999px; display: flex; gap: 8px; z-index: 99;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  #toolbar button {
+    border: none; border-radius: 999px; padding: 8px 16px; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: #D8DCE6; background: transparent;
+  }
+  #toolbar button.active { background: #FF5A36; color: #fff; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div id="camera">
+      <div id="player-slot"></div>
+    </div>
+  </div>
+</div>
+<div id="toolbar"></div>
+
+<script src="../motion-core/motion-core.js"></script>
+<script src="../studio-grid-bg/studio-grid-bg.js"></script>
+<script src="../tree-shadow/tree-shadow.js"></script>
+<script src="../bg-presets/bg-presets.js"></script>
+<script src="./player-presets.js"></script>
+<script>
+  function fit() {
+    const s = Math.min((window.innerWidth - 36) / 1080, (window.innerHeight - 96) / 1920);
+    document.getElementById('wrap').style.transform = `scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  const bg = BgPresets.mount('SUNLIT_GRID_DESK', { camera: '#camera', stage: '#stage' });
+  const bar = document.getElementById('toolbar');
+  let curPlayer = null;
+  let tStart = performance.now();
+
+  function loadPreset(id) {
+    if (curPlayer) curPlayer.destroy();
+    curPlayer = PlayerPresets.mount(id, '#player-slot');
+    tStart = performance.now();
+    [...bar.children].forEach((button) => {
+      const active = button.dataset.id === id;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  for (const item of PlayerPresets.list()) {
+    const btn = document.createElement('button');
+    btn.dataset.id = item.id;
+    btn.textContent = item.label;
+    btn.onclick = () => loadPreset(item.id);
+    bar.appendChild(btn);
+  }
+  loadPreset('MAC_NEON_CINEMA');
+
+  function loop(now) {
+    const t = (now - tStart) / 1000;
+    bg.renderAt(t);
+    if (curPlayer) {
+      const cyc = t % 4.0;
+      curPlayer.renderAt(t, {
+        flicker: MotionCore.neonFlicker(cyc, 0.25),
+        progress: MotionCore.lerp(0.08, 0.86, MotionCore.easeOutCubic(MotionCore.remap(cyc, 0.25, 3.6))),
+        timeText: `0:0${Math.min(3, Math.floor(cyc))}`,
+      });
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

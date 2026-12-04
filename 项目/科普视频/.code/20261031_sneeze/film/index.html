@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>一声喷嚏的诞生</title>
+<style>@font-face{font-family:Plex;src:url('fonts/NotoSansSC.ttf');font-weight:100 900}html,body{margin:0;background:#050b11;overflow:hidden}#stage{position:relative;overflow:hidden}</style>
+<div id="stage"></div><script src="motion.js"></script><script src="kit.js"></script><script src="timing.js"></script><script src="core.js"></script><script src="scenes.js"></script>
+<script>
+const stage=document.getElementById('stage'),W=1920,H=1080;
+const K=Kit({W,H,stage,duration:15,seed:91,font:'Plex',bloom:.65,vignette:.3,grain:.08,palette:{bg:'#060e17',ink:'#eefbfc',accent:'#71f4d3',accent2:'#ffc276',sub:'#7eabae'}});
+K.hud.show=false;K.amb.keys([[0,{haze:.13,dust:.18,stars:.12,grid:.06,bokeh:.08}],[15,{haze:.13,dust:.18,stars:.12,grid:.06,bokeh:.08}]]);
+K.caption.set(LINES,{font:'sans',size:52,hookSize:104,hookY:750,y:960,shade:.25,colors:{清除反射:'#71f4d3',黏膜:'#71f4d3',神经:'#71f4d3',气流:'#71f4d3'}});
+K.warm(['#71f4d3','#ffc276','#efffff']);
+installScenes(K);
+function render(t){K.begin(t);K.drawScenes(t);K.end(t)}
+M.wait(document.fonts.load('500 52px Plex'));M.wait(document.fonts.load('700 104px Plex'));
+M.film({width:W,height:H,fps:60,duration:15,stage,render,scenes:LINES.map(l=>({id:l.id,start:l.start,end:l.end,label:l.text})),cues:[]});
+</script></html>

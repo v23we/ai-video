@@ -1,0 +1,42 @@
+{
+  "format": "motion-workbench/v1",
+  "id": "card-study",
+  "title": "卡片动效",
+  "entry": "index.html",
+  "width": 960,
+  "height": 540,
+  "fps": 30,
+  "durationFrames": 150,
+  "shots": [
+    { "id": "shot-01", "label": "卡片", "startFrame": 0, "durationFrames": 150 }
+  ],
+  "markers": [
+    { "id": "cue-pause", "label": "停留", "startFrame": 105 }
+  ],
+  "clips": [
+    {
+      "id": "card-in", "label": "卡片入场", "track": "变换", "kind": "enter",
+      "startFrame": 5, "durationFrames": 25, "bezier": [0.2, 0.88, 0.3, 1],
+      "properties": [
+        { "id": "startScale", "label": "起始缩放", "default": 0.72, "min": 0.15, "max": 1.5, "step": 0.01 },
+        { "id": "offsetY", "label": "垂直位移（px）", "default": 110, "min": -400, "max": 400, "step": 1 }
+      ]
+    },
+    {
+      "id": "card-slide", "label": "向右滑动", "track": "变换", "kind": "move",
+      "startFrame": 52, "durationFrames": 34, "bezier": [0.65, 0, 0.29, 1],
+      "properties": [
+        { "id": "distance", "label": "横移距离（px）", "default": 156, "min": -320, "max": 320, "step": 1 },
+        { "id": "tilt", "label": "旋转角度（°）", "default": 8, "min": -35, "max": 35, "step": 1 }
+      ]
+    },
+    {
+      "id": "card-out", "label": "卡片出场", "track": "变换", "kind": "exit",
+      "startFrame": 113, "durationFrames": 29, "bezier": [0.72, 0, 0.96, 0.46],
+      "properties": [
+        { "id": "endScale", "label": "结束缩放", "default": 0.72, "min": 0.15, "max": 1.5, "step": 0.01 },
+        { "id": "offsetY", "label": "垂直位移（px）", "default": -100, "min": -400, "max": 400, "step": 1 }
+      ]
+    }
+  ]
+}

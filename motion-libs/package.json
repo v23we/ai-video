@@ -1,0 +1,27 @@
+{
+  "name": "ai-video-motion-libs",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Plug-and-play frontend-style motion, camera, background & player preset libraries for AI video projects.",
+  "exports": {
+    "./motion-curve-editor": "./motion-curve-editor/motion-curve-editor.js",
+    "./motion-curve-editor/style.css": "./motion-curve-editor/motion-curve-editor.css",
+    "./motion-core": "./motion-core/motion-core.js",
+    "./fast-push-blur": {
+      "import": "./fast-push-blur/fast-push-blur.mjs",
+      "require": "./fast-push-blur/fast-push-blur.js",
+      "default": "./fast-push-blur/fast-push-blur.js"
+    },
+    "./directional-slide": {
+      "import": "./directional-slide/directional-slide.mjs",
+      "require": "./directional-slide/directional-slide.js",
+      "default": "./directional-slide/directional-slide.js"
+    },
+    "./studio-grid-bg": "./studio-grid-bg/studio-grid-bg.js",
+    "./tree-shadow": "./tree-shadow/tree-shadow.js",
+    "./bg-presets": "./bg-presets/bg-presets.js",
+    "./player-presets": "./player-presets/player-presets.js",
+    "./preview-player": "./preview-player/preview-player.js",
+    "./screen-moire": "./screen-moire/screen-moire.js"
+  }
+}

@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DirectionalSlide · 动势转场工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0d0d'/%3E%3Cpath d='M16 23V9M11 14l5-5 5 5' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+<style>
+  /* =========================================================
+     ChatGPT / OpenAI Minimalist Design System
+     Radical subtraction · Monochrome surfaces · Crisp ink
+     ========================================================= */
+  :root {
+    --bg-canvas: #ffffff;
+    --bg-sidebar: #f9f9f9;
+    --bg-surface: #f4f4f4;
+    --bg-hover: #ececec;
+    --bg-stage-gray: #efefef;
+
+    --ink-1: #0d0d0d;
+    --ink-2: #5d5d5d;
+    --ink-3: #8f8f8f;
+
+    --border: rgba(13, 13, 13, 0.08);
+    --border-strong: rgba(13, 13, 13, 0.16);
+
+    /* Lone controlled OpenAI Teal semantic accent */
+    --teal: #10a37f;
+    --teal-soft: rgba(16, 163, 127, 0.11);
+
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-canvas);
+    color: var(--ink-1);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input { font-family: inherit; font-size: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ink-1); outline-offset: 2px; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* =========================================================
+     SHELL: CLEAN TOPBAR + MAIN CANVAS + RIGHT SIDEBAR
+     ========================================================= */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .topbar {
+    height: 46px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: var(--bg-canvas);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    user-select: none;
+  }
+
+  .top-left, .top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .top-right { flex-shrink: 0; }
+
+  /* ChatGPT-style soft monochrome segmented pills */
+  .seg {
+    display: inline-flex;
+    background: var(--bg-surface);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+    transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+  }
+  .seg-btn:hover { color: var(--ink-1); }
+  .seg-btn.active {
+    background: #ffffff;
+    color: var(--ink-1);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .ghost-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    color: var(--ink-2);
+    border: 1px solid var(--border);
+    background: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .ghost-btn:hover { background: var(--bg-surface); color: var(--ink-1); }
+  .ghost-btn.active { background: var(--ink-1); border-color: var(--ink-1); color: #fff; }
+
+  /* =========================================================
+     BODY GRID: PURE WHITE MAIN CANVAS + #F9F9F9 SIDEBAR
+     ========================================================= */
+  .body-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 328px;
+  }
+
+  .main-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg-canvas);
+  }
+
+  /* STAGE AREA */
+  .stage-area {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    background: var(--bg-canvas);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 20px 24px 72px;
+    overflow: hidden;
+  }
+  .stage-area.is-compare { padding-top: 44px; }
+
+  /* Subtle top-right quick direction arrows */
+  .dir-float {
+    position: absolute; top: 14px; right: 16px;
+    display: inline-flex; gap: 2px;
+    background: var(--bg-surface); border-radius: 999px; padding: 2px;
+    z-index: 25;
+  }
+  .dir-btn {
+    width: 26px; height: 24px; border-radius: 999px;
+    display: grid; place-items: center;
+    font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+    transition: all 0.12s;
+  }
+  .dir-btn:hover { color: var(--ink-1); background: var(--bg-hover); }
+  .dir-btn.active { background: var(--ink-1); color: #fff; }
+
+  .phone-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+  .phone-label { font-size: 11px; font-weight: 500; color: var(--ink-3); display: inline-flex; align-items: center; gap: 6px; }
+  .phone-label strong { color: var(--ink-1); font-weight: 600; }
+
+  .phone-shell {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: var(--bg-stage-gray);
+    border: 1px solid rgba(0, 0, 0, 0.07);
+    box-shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
+  }
+  .phone-shell.can-pan { cursor: grab; }
+  .phone-shell.is-panning { cursor: grabbing; user-select: none; }
+  .phone-shell.loupe-active { cursor: crosshair; }
+
+  .stage-logical {
+    position: absolute; left: 0; top: 0;
+    width: 1080px; height: 1920px;
+    transform-origin: 0 0;
+    overflow: hidden;
+    background: var(--bg-stage-gray);
+  }
+  .stage-bg-layer { position: absolute; inset: 0; }
+
+  .stage-guide {
+    position: absolute;
+    z-index: 42; pointer-events: none;
+  }
+  .stage-guide.is-y {
+    left: 0; right: 0; height: 0;
+    border-top: 2px dashed rgba(16, 163, 127, 0.55);
+  }
+  .stage-guide.is-x {
+    top: 0; bottom: 0; width: 0;
+    border-left: 2px dashed rgba(16, 163, 127, 0.55);
+  }
+  .stage-guide span {
+    position: absolute;
+    font-family: var(--font-mono); font-size: 18px; font-weight: 600;
+    color: var(--teal); background: rgba(255, 255, 255, 0.92);
+    padding: 2px 10px; border-radius: 99px;
+    border: 1px solid rgba(16, 163, 127, 0.28);
+    white-space: nowrap;
+  }
+  .stage-guide.is-y span { left: 28px; top: -32px; }
+  .stage-guide.is-x span { top: 44px; left: 10px; }
+
+  .subject-layer {
+    position: absolute; inset: 0; z-index: 25;
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+
+  /* ---- PURE WHITE GEOMETRIC BLOCKS ON LIGHT GRAY ---- */
+  .white-block {
+    position: absolute;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.045);
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.028),
+      0 22px 54px -16px rgba(0, 0, 0, 0.075);
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 26px 30px;
+  }
+  .white-block-meta {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 500;
+    color: #b4b4b4;
+    letter-spacing: 0.01em;
+    user-select: none;
+  }
+
+  /* ---- PROJECT 2S MODE SUBJECTS (optional toggle) ---- */
+  .act1-title-block { position: absolute; top: 1126px; left: 0; right: 0; text-align: center; }
+  .act1-h1 { font-size: 74px; font-weight: 800; color: #1a1b1f; letter-spacing: -0.028em; line-height: 1.08; }
+  .act1-sub { margin-top: 18px; font-size: 32px; font-weight: 500; color: #5b5d64; }
+  .act1-chips { margin-top: 34px; display: inline-flex; gap: 18px; }
+  .act1-chip {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.92); padding: 13px 26px; border-radius: 999px;
+    font-size: 24px; font-weight: 600; color: #202226;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.065);
+  }
+  .act1-chip i { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
+
+  .ide-window {
+    position: absolute; left: 78px; top: 416px; width: 924px; height: 868px;
+    border-radius: 26px; overflow: hidden; background: #17181d;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 42px 86px -18px rgba(0,0,0,0.34);
+    display: flex; flex-direction: column; color: #dfe2ea; font-family: var(--font-mono);
+  }
+  .ide-titlebar { height: 54px; background: #1d1f25; border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; position: relative; }
+  .ide-dots { position: absolute; left: 22px; display: flex; gap: 10px; }
+  .ide-dots i { width: 15px; height: 15px; border-radius: 99px; display: block; }
+  .ide-search { background: rgba(255,255,255,0.06); padding: 7px 34px; border-radius: 10px; font-size: 16px; color: #9ea3b0; }
+  .ide-body { flex: 1; display: flex; min-height: 0; }
+  .ide-tree { width: 310px; background: #17181d; border-right: 1px solid rgba(255,255,255,0.06); padding: 20px; font-size: 18px; line-height: 2.1; color: #b5bac7; }
+  .ide-editor { flex: 1; padding: 28px; background: #14151a; font-size: 20px; line-height: 1.9; color: #cfd4df; display: flex; flex-direction: column; justify-content: space-between; }
+  .ide-mini-preview { height: 240px; border-radius: 18px; background: radial-gradient(ellipse 80% 70% at 50% 42%, rgba(255,112,56,0.28), #0d0e13 72%); display: grid; place-items: center; font-family: var(--font-ui); font-size: 38px; font-weight: 800; color: #fff1dc; }
+
+  /* =========================================================
+     FLOATING CHATGPT-STYLE COMPOSER TRANSPORT BAR
+     ========================================================= */
+  .floating-bar {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(760px, calc(100% - 32px));
+    height: 46px;
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.065), 0 1px 2px rgba(0, 0, 0, 0.04);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 35;
+    user-select: none;
+  }
+
+  .fbtn {
+    width: 28px; height: 28px; border-radius: 999px;
+    display: grid; place-items: center; flex-shrink: 0;
+    font-size: 12px; color: var(--ink-2);
+    transition: background 0.12s, color 0.12s;
+  }
+  .fbtn:hover { background: var(--bg-surface); color: var(--ink-1); }
+  .fbtn.play { background: var(--ink-1); color: #fff; font-size: 11px; }
+  .fbtn.play:hover { background: #2b2b2b; }
+
+  .fchip {
+    height: 26px; padding: 0 9px; border-radius: 999px; flex-shrink: 0;
+    font-size: 11.5px; font-weight: 500; color: var(--ink-2);
+    display: inline-flex; align-items: center; gap: 4px;
+    transition: background 0.12s, color 0.12s;
+  }
+  .fchip:hover { background: var(--bg-surface); color: var(--ink-1); }
+  .fchip.active { background: var(--teal-soft); color: var(--teal); font-weight: 600; }
+  .fchip.active-dark { background: var(--ink-1); color: #fff; font-weight: 600; }
+
+  .fdiv { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; }
+
+  .scrubber-wrap { flex: 1; min-width: 80px; position: relative; height: 24px; display: flex; align-items: center; }
+  .scrub-track {
+    position: absolute; left: 0; right: 0; height: 4px;
+    background: var(--bg-hover); border-radius: 99px; overflow: hidden; pointer-events: none;
+  }
+  .scrub-span { position: absolute; top: 0; bottom: 0; }
+  .scrub-span.out-ant { background: rgba(13, 13, 13, 0.28); }
+  .scrub-span.out-move { background: rgba(13, 13, 13, 0.65); }
+  .scrub-span.in-move { background: rgba(16, 163, 127, 0.58); }
+  .scrub-span.in-reb { background: rgba(16, 163, 127, 0.92); }
+  .cut-tick {
+    position: absolute; top: 4px; bottom: 4px; width: 2px;
+    background: var(--ink-1); border-radius: 2px; transform: translateX(-50%); pointer-events: none;
+  }
+  .scrubber-wrap input[type="range"] {
+    position: relative; z-index: 2; width: 100%; height: 24px;
+    appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer;
+  }
+  .scrubber-wrap input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 99px;
+    background: var(--ink-1); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.28);
+  }
+
+  .timecode {
+    font-family: var(--font-mono); font-size: 11px; color: var(--ink-3);
+    white-space: nowrap; flex-shrink: 0;
+  }
+
+  /* AE-STYLE MOTION CURVE EDITOR (VALUE / SPEED) */
+  .graph-strip {
+    height: 164px;
+    flex-shrink: 0;
+    background: var(--bg-canvas);
+    border-top: 1px solid var(--border);
+    padding: 8px 18px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    user-select: none;
+  }
+  .graph-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    font-size: 11px; color: var(--ink-3);
+    min-height: 24px;
+  }
+  #back-to-studio[hidden] { display: none; }
+  .graph-head-left, .graph-head-right {
+    display: inline-flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  .seg.seg-sm .seg-btn { padding: 2px 9px; font-size: 11px; }
+  .split-btn {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-2);
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .split-btn:hover { background: var(--bg-surface); color: var(--ink-1); }
+  .split-btn.active { background: var(--ink-1); border-color: var(--ink-1); color: #ffffff; }
+  .axis-seg .seg-btn { display: inline-flex; align-items: center; gap: 5px; }
+  .axis-seg .seg-btn i { width: 6px; height: 6px; border-radius: 99px; display: inline-block; }
+  .axis-seg .axis-x i { background: #e5484d; }
+  .axis-seg .axis-y i { background: #10a37f; }
+  .axis-seg .axis-x.active { color: #c7343a; }
+  .axis-seg .axis-y.active { color: #0c8a6a; }
+
+
+
+  /* =========================================================
+     RIGHT SIDEBAR (#F9F9F9 CHATGPT RAIL, FLAT & AIRY)
+     ========================================================= */
+  .sidebar {
+    background: var(--bg-sidebar);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .side-scroll {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .sec { display: flex; flex-direction: column; gap: 8px; }
+  .sec + .sec { padding-top: 14px; border-top: 1px solid var(--border); }
+
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 600; color: var(--ink-1);
+  }
+  .sec-meta { font-size: 11px; font-weight: 500; color: var(--ink-3); }
+
+  /* Pure White Block Mix-and-Match Picker */
+  .shape-group { display: flex; flex-direction: column; gap: 5px; }
+  .shape-row-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--ink-2); font-weight: 500;
+  }
+  .shape-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+  .shape-tile {
+    height: 44px;
+    border-radius: 9px;
+    background: var(--bg-surface);
+    border: 1px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 4px 2px;
+    transition: all 0.12s;
+  }
+  .shape-tile:hover { background: var(--bg-hover); }
+  .shape-tile.active {
+    background: #ffffff;
+    border-color: var(--ink-1);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .shape-tile.active-b {
+    background: #ffffff;
+    border-color: var(--teal);
+    box-shadow: 0 1px 4px rgba(16, 163, 127, 0.14);
+  }
+  .shape-sil {
+    background: #ffffff;
+    border: 1px solid rgba(13, 13, 13, 0.24);
+    border-radius: 2px;
+  }
+  .shape-tile.active .shape-sil { background: var(--ink-1); border-color: var(--ink-1); }
+  .shape-tile.active-b .shape-sil { background: var(--teal); border-color: var(--teal); }
+  .shape-name { font-size: 9.5px; color: var(--ink-2); line-height: 1; }
+
+  .compat-line {
+    font-size: 11px; color: var(--ink-2);
+    background: #ffffff; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .compat-badge {
+    font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 99px; white-space: nowrap;
+  }
+  .compat-badge.slide { background: var(--ink-1); color: #fff; }
+  .compat-badge.push { background: var(--teal-soft); color: var(--teal); }
+
+  /* Saved Direction-Agnostic Motion Presets */
+  .saved-form {
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 9px;
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .saved-form.open { display: flex; }
+  .saved-input {
+    width: 100%;
+    height: 29px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-sidebar);
+    font-size: 12px;
+    color: var(--ink-1);
+  }
+  .saved-input:focus { background: #ffffff; border-color: var(--ink-1); outline: none; }
+  .saved-form-actions { display: flex; justify-content: flex-end; gap: 6px; }
+  .saved-btn-sm {
+    height: 25px; padding: 0 11px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  }
+  .saved-btn-sm.cancel { background: var(--bg-surface); color: var(--ink-2); }
+  .saved-btn-sm.cancel:hover { background: var(--bg-hover); color: var(--ink-1); }
+  .saved-btn-sm.save { background: var(--ink-1); color: #ffffff; }
+  .saved-btn-sm.save:hover { background: #2b2b2b; }
+
+  .saved-list { display: flex; flex-direction: column; gap: 5px; }
+  .saved-empty {
+    font-size: 11px; color: var(--ink-3);
+    padding: 4px 2px;
+  }
+  .saved-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 9px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .saved-item:hover { border-color: var(--border-strong); background: #fcfcfc; }
+  .saved-item.active { border-color: var(--ink-1); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05); }
+  .saved-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .saved-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .saved-name {
+    font-size: 12px; font-weight: 600; color: var(--ink-1);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .saved-badge {
+    font-family: var(--font-mono); font-size: 10px; color: var(--ink-2);
+    background: var(--bg-surface); padding: 1px 6px; border-radius: 99px; flex-shrink: 0;
+  }
+  .saved-badge.is-default { background: var(--ink-1); color: #ffffff; font-weight: 600; }
+  .saved-item.active .saved-badge:not(.is-default) { background: var(--teal-soft); color: var(--teal); font-weight: 600; }
+  .saved-note {
+    font-size: 11px; color: var(--ink-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .saved-actions { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .saved-default, .saved-del {
+    width: 22px; height: 22px; border-radius: 99px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 12px; color: var(--ink-3);
+    transition: background 0.12s, color 0.12s;
+  }
+  .saved-default:hover, .saved-del:hover { background: var(--bg-surface); color: var(--ink-1); }
+  .saved-default.on { color: var(--teal); }
+
+  .mini-link {
+    font-size: 11px; font-weight: 500; color: var(--ink-2);
+    padding: 2px 7px; border-radius: 6px;
+    transition: background 0.12s, color 0.12s;
+  }
+  .mini-link:hover { background: var(--bg-hover); color: var(--ink-1); }
+
+  /* Controls & Sliders (Monochrome ChatGPT style) */
+  .ctrl { display: flex; flex-direction: column; gap: 3px; }
+  .ctrl-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .ctrl-head label { color: var(--ink-2); }
+  .ctrl-head output { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--ink-1); }
+  .ctrl input[type="range"] {
+    width: 100%; height: 18px;
+    accent-color: var(--ink-1);
+    cursor: pointer;
+  }
+  .sec-b .ctrl input[type="range"] { accent-color: var(--teal); }
+  .ctrl-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Subtle toggle switch (ChatGPT iOS-like pill switch) */
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--ink-1); font-weight: 500;
+    cursor: pointer;
+  }
+  .switch-sub { font-size: 11px; color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+  .toggle-pill {
+    position: relative; width: 32px; height: 18px; flex-shrink: 0;
+  }
+  .toggle-pill input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-track {
+    position: absolute; inset: 0; border-radius: 99px;
+    background: #d9d9d9; transition: background 0.16s;
+  }
+  .toggle-track::after {
+    content: ""; position: absolute; left: 2px; top: 2px;
+    width: 14px; height: 14px; border-radius: 99px; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.16s;
+  }
+  .toggle-pill input:checked + .toggle-track { background: var(--ink-1); }
+  .sec-b .toggle-pill input:checked + .toggle-track { background: var(--teal); }
+  .toggle-pill input:checked + .toggle-track::after { transform: translateX(14px); }
+
+  .sub-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .sub-fields.is-off { opacity: 0.38; pointer-events: none; }
+
+  .path-note {
+    font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3);
+    display: flex; justify-content: space-between;
+  }
+
+  .side-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-sidebar);
+    display: flex; gap: 8px;
+  }
+  .btn-sec, .btn-pri {
+    flex: 1; height: 34px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 500;
+    transition: background 0.12s, opacity 0.12s;
+  }
+  .btn-sec { background: #fff; border: 1px solid var(--border-strong); color: var(--ink-1); }
+  .btn-sec:hover { background: var(--bg-surface); }
+  .btn-pri { background: var(--ink-1); color: #ffffff; }
+  .btn-pri:hover { background: #2b2b2b; }
+
+  /* Optical Magnifier Loupe */
+  .loupe-lens {
+    position: fixed; left: 0; top: 0;
+    width: 212px; height: 212px; border-radius: 50%; overflow: hidden;
+    background: var(--bg-stage-gray);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.14);
+    pointer-events: none; z-index: 950; display: none;
+    transform: translate(-50%, -50%);
+  }
+  .loupe-lens.visible { display: block; }
+  .loupe-inner {
+    position: absolute; left: 0; top: 0;
+    width: 1080px; height: 1920px; transform-origin: 0 0;
+    background: var(--bg-stage-gray);
+  }
+  .loupe-crosshair { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+  .loupe-crosshair::before, .loupe-crosshair::after { content: ""; position: absolute; background: rgba(16, 163, 127, 0.65); }
+  .loupe-crosshair::before { left: 50%; top: 50%; width: 24px; height: 1px; transform: translate(-50%, -50%); }
+  .loupe-crosshair::after { left: 50%; top: 50%; width: 1px; height: 24px; transform: translate(-50%, -50%); }
+  .loupe-badge {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 45; padding: 2px 8px; border-radius: 999px;
+    background: rgba(13, 13, 13, 0.82); color: #fff;
+    font-family: var(--font-mono); font-size: 10px; white-space: nowrap;
+  }
+
+  .toast {
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    background: var(--ink-1); color: #fff; padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; opacity: 0; pointer-events: none;
+    transition: opacity 0.16s, transform 0.16s; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #step-fps {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink-1);
+    font: inherit;
+  }
+
+  @media (max-width: 1040px) {
+    .body-grid { grid-template-columns: minmax(0, 1fr) 292px; }
+  }
+  @media (max-width: 690px) {
+    .body-grid { display: block; overflow: auto; }
+    .main-pane { min-height: 540px; }
+    .stage-area { min-height: 355px; }
+    .graph-strip { min-height: 170px; padding-inline: 8px; }
+    .graph-head { flex-wrap: wrap; }
+  }
+  @media (max-height: 800px) {
+    .graph-strip { height: 148px; }
+  }
+</style>
+  <link rel="stylesheet" href="../motion-curve-editor/motion-curve-editor.css">
+</head>
+<body>
+<div class="app">
+  <!-- ULTRA-MINIMAL TOPBAR (zero redundant presets or brand clutter) -->
+  <header class="topbar">
+    <div class="top-left">
+      <div class="seg" id="mode-seg" role="group" aria-label="画布模式">
+        <button class="seg-btn active" data-mode="blocks">白块混搭</button>
+        <button class="seg-btn" data-mode="promo">项目 2s</button>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <button class="ghost-btn" id="btn-compare" aria-pressed="false" title="左右对比原版推镜 (C)">对比</button>
+      <a class="ghost-btn" id="back-to-studio" href="../studio/index.html">Studio ↗</a>
+    </div>
+  </header>
+
+  <main class="body-grid">
+    <!-- LEFT MAIN STAGE -->
+    <section class="main-pane">
+      <div class="stage-area" id="stage-area">
+        <div class="dir-float" aria-label="切换方向">
+          <button class="dir-btn" data-dir="left" title="向左 (←)">←</button>
+          <button class="dir-btn" data-dir="right" title="向右 (→)">→</button>
+          <button class="dir-btn active" data-dir="up" title="向上 (↑)">↑</button>
+          <button class="dir-btn" data-dir="down" title="向下 (↓)">↓</button>
+        </div>
+
+        <!-- PRIMARY STAGE -->
+        <div class="phone-col" id="col-new">
+          <div class="phone-label" id="label-new" style="display:none;">
+            <strong>同向动势</strong> <span id="label-new-dir">↑</span>
+          </div>
+          <div class="phone-shell" id="shell-new">
+            <div class="stage-logical" id="stage-new">
+              <div class="stage-bg-layer" id="bg-new"></div>
+              <div class="stage-guide is-y" id="guide-new"><span>A 切点顶边</span></div>
+              <div class="subject-layer" id="new-a"></div>
+              <div class="subject-layer" id="new-b"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMPARE STAGE -->
+        <div class="phone-col" id="col-old" style="display:none;">
+          <div class="phone-label"><strong>对比</strong> 原版推镜淡入</div>
+          <div class="phone-shell" id="shell-old">
+            <div class="stage-logical" id="stage-old">
+              <div class="stage-bg-layer" id="bg-old"></div>
+              <div class="subject-layer" id="old-a"></div>
+              <div class="subject-layer" id="old-b"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHATGPT FLOATING CAPSULE CONTROL BAR -->
+        <div class="floating-bar">
+          <button class="fbtn play" id="btn-play" title="播放/暂停 (Space)">⏸</button>
+          <button class="fbtn" id="btn-restart" title="重播 (R)">↺</button>
+          <button class="fbtn" id="btn-prev" title="上一帧 (,)">◀</button>
+          <button class="fbtn" id="btn-next" title="下一帧 (.)">▶</button>
+          <button class="fchip active" id="btn-loop" aria-pressed="true" title="循环播放 (L)">↻ 循环</button>
+
+          <div class="scrubber-wrap">
+            <div class="scrub-track">
+              <div class="scrub-span out-ant" id="scrub-out-ant"></div>
+              <div class="scrub-span out-move" id="scrub-out-move"></div>
+              <div class="scrub-span in-move" id="scrub-in-move"></div>
+              <div class="scrub-span in-reb" id="scrub-in-reb"></div>
+            </div>
+            <div class="cut-tick" id="cut-tick"></div>
+            <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="时间轴" />
+          </div>
+          <span class="timecode" id="timecode">0.00 / 1.18s</span>
+
+          <span class="fdiv"></span>
+          <button class="fchip mono" id="btn-rate" title="切换播放速度 (1× / 0.5× / 0.25×)">1× 速</button>
+          <button class="fchip mono" id="btn-zoom" title="切换画布缩放 (1× / 1.5× / 2× / 3×)">⊕ 1×</button>
+          <button class="fchip" id="btn-loupe" aria-pressed="false" title="局部放大镜 (Z)">🔍</button>
+        </div>
+      </div>
+
+      <!-- AE-STYLE MOTION CURVE EDITOR (VALUE / SPEED + SEPARATE X/Y + CLICK-TO-PLAY) -->
+      <div class="graph-strip motion-curve-panel">
+        <div class="graph-head">
+          <div class="graph-head-left">
+            <div class="motion-curve-modes" id="graph-mode-seg" role="group" aria-label="曲线视图">
+              <button class="seg-btn active" data-gmode="value">位置曲线</button>
+              <button class="seg-btn" data-gmode="speed">速度曲线</button>
+            </div>
+            <button class="split-btn" id="btn-split-xy" aria-pressed="false" title="像 AE 单独尺寸一样拆分 X / Y 轴曲线">拆分 X/Y</button>
+            <div class="seg seg-sm axis-seg" id="axis-seg" style="display:none;" role="group" aria-label="编辑轴">
+              <button class="seg-btn axis-x" data-axis="x"><i></i>X 轴</button>
+              <button class="seg-btn axis-y active" data-axis="y"><i></i>Y 轴</button>
+            </div>
+          </div>
+          <div class="graph-head-right">
+            <button class="mini-link" id="btn-curve-reset" title="恢复默认贝塞尔曲线">恢复曲线</button>
+          </div>
+        </div>
+        <div class="graph-wrap motion-curve-plot">
+          <canvas id="graph-canvas" tabindex="0" aria-label="位置与速度曲线" title="按 [ 或 ] 选择手柄，方向键微调"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR (#F9F9F9 CHATGPT RAIL) -->
+    <aside class="sidebar">
+      <div class="side-scroll">
+        <!-- 1. WHITE BLOCK MIX-AND-MATCH -->
+        <div class="sec" id="sec-blocks">
+          <div class="sec-head">
+            <span>主体混搭（纯白方块）</span>
+            <div>
+              <button class="mini-link" id="btn-swap">对调</button>
+              <button class="mini-link" id="btn-random">随机</button>
+            </div>
+          </div>
+
+          <div class="shape-group">
+            <div class="shape-row-head">
+              <span>主体 A</span>
+              <span class="mono" id="shape-a-dim">860 × 520</span>
+            </div>
+            <div class="shape-grid" id="grid-a"></div>
+          </div>
+
+          <div class="shape-group">
+            <div class="shape-row-head">
+              <span>主体 B</span>
+              <span class="mono" id="shape-b-dim">600 × 940</span>
+            </div>
+            <div class="shape-grid" id="grid-b"></div>
+          </div>
+
+          <div class="compat-line">
+            <span id="compat-reason">高差 +81% · 比例差 +159%</span>
+            <span class="compat-badge slide" id="compat-badge">同向位移</span>
+          </div>
+        </div>
+
+        <!-- 1.5 SAVED DIRECTION-AGNOSTIC PRESETS -->
+        <div class="sec" id="sec-saved">
+          <div class="sec-head">
+            <span>参数方案 <span class="sec-meta" style="font-weight:400;">· 通用任何方向</span></span>
+            <button class="mini-link" id="btn-open-save">+ 保存当前</button>
+          </div>
+          <div class="saved-form" id="saved-form">
+            <input class="saved-input" id="save-name" type="text" maxlength="40" placeholder="方案名称（例如：12f 清脆上滑）" />
+            <input class="saved-input" id="save-note" type="text" maxlength="100" placeholder="备注（可选，例如：仅保存抽帧与 A/B 参数）" />
+            <div class="saved-form-actions">
+              <button class="saved-btn-sm cancel" id="btn-save-cancel" type="button">取消</button>
+              <button class="saved-btn-sm save" id="btn-save-confirm" type="button">保存</button>
+            </div>
+          </div>
+          <div class="saved-list" id="saved-list"></div>
+        </div>
+
+        <!-- 2. POSTERIZE -->
+        <div class="sec">
+          <div class="sec-head">
+            <label for="step-fps">抽帧</label>
+            <span class="sec-meta mono" id="step-summary"></span>
+          </div>
+          <select id="step-fps">
+            <option value="">关闭</option>
+          </select>
+        </div>
+
+        <!-- 3. SUBJECT A -->
+        <div class="sec">
+          <div class="sec-head">
+            <span>主体 A · 离场</span>
+            <button class="mini-link" id="btn-a-zero">起点归零</button>
+          </div>
+
+          <div class="ctrl">
+            <div class="ctrl-head"><label for="a-start">A 启动位置（即时生效）</label><output id="a-start-v">0px</output></div>
+            <input id="a-start" type="range" min="-300" max="300" step="2" value="0" />
+          </div>
+
+          <div class="sub-panel">
+            <label class="switch-row">
+              <span>A 前摇<span class="switch-sub" id="a-ant-hint">反方向 ↓</span></span>
+              <span class="toggle-pill"><input type="checkbox" id="a-ant-on" checked /><span class="toggle-track"></span></span>
+            </label>
+            <div class="ctrl-2 sub-fields" id="a-ant-fields">
+              <div class="ctrl">
+                <div class="ctrl-head"><label for="a-ant-dur">时间</label><output id="a-ant-dur-v">0.12s</output></div>
+                <input id="a-ant-dur" type="range" min="0.03" max="0.30" step="0.01" value="0.12" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label for="a-ant-dist">距离</label><output id="a-ant-dist-v">14px</output></div>
+                <input id="a-ant-dist" type="range" min="2" max="60" step="1" value="14" />
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-2">
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="a-dur">主位移时间</label><output id="a-dur-v">0.20s</output></div>
+              <input id="a-dur" type="range" min="0.06" max="0.50" step="0.01" value="0.20" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="a-dist">主位移距离</label><output id="a-dist-v">64px</output></div>
+              <input id="a-dist" type="range" min="10" max="320" step="2" value="64" />
+            </div>
+          </div>
+
+          <div class="ctrl" id="a-cross-wrap" style="display:none;">
+            <div class="ctrl-head"><label for="a-cross" id="a-cross-label">A 副轴偏移 (X)</label><output id="a-cross-v">0px</output></div>
+            <input id="a-cross" type="range" min="-240" max="240" step="2" value="0" />
+          </div>
+
+          <div class="path-note" id="a-path">
+            <span>0 → -14 → +64px</span><span>切顶 416</span>
+          </div>
+        </div>
+
+        <!-- 4. SUBJECT B -->
+        <div class="sec sec-b">
+          <div class="sec-head">
+            <span>主体 B · 入场</span>
+            <span class="sec-meta" id="b-align-meta">顶边对齐 A 切点</span>
+          </div>
+
+          <div class="seg" id="b-align-seg" style="width:100%;display:grid;grid-template-columns:repeat(4,1fr);" role="group" aria-label="B 对齐方式">
+            <button class="seg-btn active" data-balign="auto" title="自动：竖向接近对齐 A，大体型差或横向居中">自动</button>
+            <button class="seg-btn" data-balign="edge" title="按动势 A 的切点前沿对齐 B">按 A 对齐</button>
+            <button class="seg-btn" data-balign="none" title="B 不对齐 A 边缘，按自身位置接力顺滑切入">不对齐</button>
+            <button class="seg-btn" data-balign="center" title="只让 B 的中心点对齐屏幕正中">中心居中</button>
+          </div>
+
+          <div class="ctrl-2">
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="b-dur">主位移时间</label><output id="b-dur-v">0.30s</output></div>
+              <input id="b-dur" type="range" min="0.08" max="0.70" step="0.01" value="0.30" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="b-dist">主位移距离</label><output id="b-dist-v">64px</output></div>
+              <input id="b-dist" type="range" min="10" max="320" step="2" value="64" />
+            </div>
+          </div>
+
+          <div class="ctrl" id="b-cross-wrap" style="display:none;">
+            <div class="ctrl-head"><label for="b-cross" id="b-cross-label">B 副轴偏移 (X)</label><output id="b-cross-v">0px</output></div>
+            <input id="b-cross" type="range" min="-240" max="240" step="2" value="0" />
+          </div>
+
+          <div class="sub-panel">
+            <label class="switch-row">
+              <span>B 后摇<span class="switch-sub" id="b-reb-hint">反动势回弹 ↓</span></span>
+              <span class="toggle-pill"><input type="checkbox" id="b-reb-on" checked /><span class="toggle-track"></span></span>
+            </label>
+            <div class="ctrl-2 sub-fields" id="b-reb-fields">
+              <div class="ctrl">
+                <div class="ctrl-head"><label for="b-reb-dur">回弹时间</label><output id="b-reb-dur-v">0.12s</output></div>
+                <input id="b-reb-dur" type="range" min="0.03" max="0.30" step="0.01" value="0.12" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label for="b-reb-dist">回弹距离</label><output id="b-reb-dist-v">14px</output></div>
+                <input id="b-reb-dist" type="range" min="2" max="60" step="1" value="14" />
+              </div>
+            </div>
+          </div>
+
+          <div class="path-note" id="b-path">
+            <span>+64 → +142 → 落位 +128px</span><span>入顶 416</span>
+          </div>
+        </div>
+
+        <!-- 5. QUIET OPTIONS -->
+        <div class="sec">
+          <label class="switch-row" style="font-weight:400;color:var(--ink-2);">
+            <span>显示切点参考线与尺寸</span>
+            <span class="toggle-pill"><input type="checkbox" id="p-show-hud" checked /><span class="toggle-track"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="side-footer">
+        <button class="btn-sec" id="btn-reset">重置</button>
+        <button class="btn-pri" id="btn-copy">复制代码</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="loupe-lens" id="loupe-lens" aria-hidden="true">
+  <div class="loupe-inner" id="loupe-inner">
+    <div class="stage-guide is-y" id="guide-loupe"></div>
+    <div class="subject-layer" id="loupe-a"></div>
+    <div class="subject-layer" id="loupe-b"></div>
+  </div>
+  <div class="loupe-crosshair"></div>
+  <div class="loupe-badge" id="loupe-badge">2.8×</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../motion-core/motion-core.js"></script>
+<script src="../studio-grid-bg/studio-grid-bg.js"></script>
+<script src="../tree-shadow/tree-shadow.js"></script>
+<script src="../bg-presets/bg-presets.js"></script>
+<script src="../player-presets/player-presets.js"></script>
+<script src="./directional-slide.js"></script>
+<script src="../motion-curve-editor/motion-curve-editor.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  const DS = window.DirectionalSlide;
+  const embedded = window.parent !== window && new URLSearchParams(location.search).get('studio') === '1';
+  if (embedded) document.getElementById('back-to-studio').hidden = true;
+  let embeddedActive = true;
+  if (embedded) {
+    window.addEventListener('message', (event) => {
+      if (event.source !== window.parent || event.data?.type !== 'motion-studio:directional-active') return;
+      embeddedActive = event.data.active === true;
+      if (embeddedActive) {
+        layoutPhones();
+        renderFrame(state.t);
+      }
+    });
+  }
+  const { clamp, lerp, remap, easeInCubic, easeInOutCubic, spring } = window.MotionCore;
+
+  const T_CUT = 2.75;
+  const LEAD_HOLD = 0.20;
+  const TAIL_HOLD = 0.24;
+  const FPS = 60;
+
+  const deepClone = (o) => JSON.parse(JSON.stringify(o));
+
+  // 7 distinct pure-white geometric block subjects for free mix-and-match testing
+  const WHITE_BLOCKS = [
+    { id: 'pill',   name: '横条', width: 860, height: 210, radius: 44, sw: 24, sh: 8  },
+    { id: 'wide',   name: '宽卡', width: 860, height: 520, radius: 32, sw: 22, sh: 14 },
+    { id: 'square', name: '正方', width: 680, height: 680, radius: 32, sw: 16, sh: 16 },
+    { id: 'tall',   name: '大竖', width: 600, height: 940, radius: 36, sw: 13, sh: 20 },
+    { id: 'slim',   name: '细竖', width: 360, height: 960, radius: 30, sw: 8,  sh: 20 },
+    { id: 'small',  name: '小方', width: 420, height: 420, radius: 28, sw: 11, sh: 11 },
+    { id: 'cinema', name: '宽扁', width: 900, height: 360, radius: 30, sw: 24, sh: 10 },
+  ];
+
+  const RATES = [1, 0.5, 0.25];
+  const ZOOMS = [1, 1.5, 2, 3];
+
+  const state = {
+    mode: 'blocks', // 'blocks' | 'promo'
+    shapeA: 'wide',
+    shapeB: 'tall',
+    compare: false,
+    presetKey: 'DISNEY_PREP_REBOUND',
+    cfg: deepClone(DS.PRESETS.DISNEY_PREP_REBOUND),
+    showHud: true,
+    playing: true,
+    loop: true,
+    rate: 1,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    loupeEnabled: false,
+    loupeVisible: false,
+    loupeX: 540,
+    loupeY: 480,
+    loupeClientX: 0,
+    loupeClientY: 0,
+    viewMetrics: { baseScale: 0.3, actualScale: 0.3, leftLog: 0, topLog: 0, pw: 320, ph: 580 },
+    graphMode: 'value', // 'value' (位置曲线) | 'speed' (速度曲线)
+    graphAxis: 'y', // 'x' | 'y' when separateAxes is enabled
+    activeSavedId: null,
+    defaultSavedId: null,
+    savedPresets: [],
+    t: T_CUT - 0.52,
+  };
+
+  function ensureSplitCurves(cfg) {
+    cfg.separateAxes = Boolean(cfg.separateAxes);
+    if (!Array.isArray(cfg.outBezierX) || cfg.outBezierX.length !== 4) cfg.outBezierX = cfg.outBezier.slice();
+    if (!Array.isArray(cfg.inBezierX) || cfg.inBezierX.length !== 4) cfg.inBezierX = cfg.inBezier.slice();
+    if (!Array.isArray(cfg.outBezierY) || cfg.outBezierY.length !== 4) cfg.outBezierY = cfg.outBezier.slice();
+    if (!Array.isArray(cfg.inBezierY) || cfg.inBezierY.length !== 4) cfg.inBezierY = cfg.inBezier.slice();
+    cfg.outCrossDistance = Number(cfg.outCrossDistance ?? 0);
+    cfg.inCrossDistance = Number(cfg.inCrossDistance ?? 0);
+    return cfg;
+  }
+  ensureSplitCurves(state.cfg);
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    stageArea: $('stage-area'),
+    colNew: $('col-new'),
+    colOld: $('col-old'),
+    labelNew: $('label-new'),
+    labelNewDir: $('label-new-dir'),
+    shellNew: $('shell-new'),
+    shellOld: $('shell-old'),
+    stageNew: $('stage-new'),
+    stageOld: $('stage-old'),
+    bgNew: $('bg-new'),
+    bgOld: $('bg-old'),
+    newA: $('new-a'),
+    newB: $('new-b'),
+    oldA: $('old-a'),
+    oldB: $('old-b'),
+    btnPlay: $('btn-play'),
+    btnRestart: $('btn-restart'),
+    btnPrev: $('btn-prev'),
+    btnNext: $('btn-next'),
+    btnLoop: $('btn-loop'),
+    btnRate: $('btn-rate'),
+    btnZoom: $('btn-zoom'),
+    btnLoupe: $('btn-loupe'),
+    btnCompare: $('btn-compare'),
+    scrub: $('scrub'),
+    scrubOutAnt: $('scrub-out-ant'),
+    scrubOutMove: $('scrub-out-move'),
+    scrubInMove: $('scrub-in-move'),
+    scrubInReb: $('scrub-in-reb'),
+    cutTick: $('cut-tick'),
+    timecode: $('timecode'),
+    graphCanvas: $('graph-canvas'),
+    btnSplitXY: $('btn-split-xy'),
+    axisSeg: $('axis-seg'),
+    guideNew: $('guide-new'),
+    guideLoupe: $('guide-loupe'),
+    loupeLens: $('loupe-lens'),
+    loupeInner: $('loupe-inner'),
+    loupeA: $('loupe-a'),
+    loupeB: $('loupe-b'),
+    loupeBadge: $('loupe-badge'),
+    toast: $('toast'),
+  };
+
+  let bgInstNew = null;
+  let bgInstOld = null;
+  let playersA = [];
+
+  function fmtSigned(n) {
+    const v = Math.round(n);
+    return v > 0 ? `+${v}px` : `${v}px`;
+  }
+
+  function getBlock(id) {
+    return WHITE_BLOCKS.find((b) => b.id === id) || WHITE_BLOCKS[0];
+  }
+
+  function getActiveRects() {
+    if (state.mode === 'promo') {
+      return {
+        rectA: { left: 110, top: 420, width: 860, height: 650 },
+        rectB: { left: 78,  top: 416, width: 924, height: 868 },
+      };
+    }
+    const a = getBlock(state.shapeA);
+    const b = getBlock(state.shapeB);
+    // Every white block rests dead-center at screen center (540, 960)
+    return {
+      rectA: { left: Math.round((1080 - a.width) / 2), top: Math.round((1920 - a.height) / 2), width: a.width, height: a.height },
+      rectB: { left: Math.round((1080 - b.width) / 2), top: Math.round((1920 - b.height) / 2), width: b.width, height: b.height },
+    };
+  }
+
+  function getEvalCfg() {
+    const { rectA, rectB } = getActiveRects();
+    return Object.assign({}, state.cfg, { rectA, rectB, alignTop: true, alignCrossCenter: true });
+  }
+
+  function getPlaybackBounds(win = DS.evaluateTransition(T_CUT, T_CUT, getEvalCfg()).window) {
+    const start = win.start - LEAD_HOLD;
+    const end = win.end + TAIL_HOLD;
+    return { start, end, span: Math.max(0.2, end - start), win };
+  }
+
+  function buildWhiteBlockHtml(block, tag) {
+    const left = Math.round((1080 - block.width) / 2);
+    const top = Math.round((1920 - block.height) / 2);
+    return `
+      <div class="white-block" style="left:${left}px;top:${top}px;width:${block.width}px;height:${block.height}px;border-radius:${block.radius}px;">
+        ${state.showHud ? `<span class="white-block-meta">${tag} · ${block.width}×${block.height}</span>` : ''}
+      </div>
+    `;
+  }
+
+  function buildPromoIdeHtml() {
+    return `
+      <div class="ide-window">
+        <div class="ide-titlebar">
+          <div class="ide-dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+          <div class="ide-search">neon-studio · workspace</div>
+        </div>
+        <div class="ide-body">
+          <div class="ide-tree">
+            <div style="color:#fff;font-weight:700;">⌄ NEON-STUDIO</div>
+            <div style="color:#7be08d;padding-left:16px;">⌄ .agents / skills</div>
+            <div style="padding-left:32px;">› video · app-ui</div>
+            <div style="padding-left:16px;margin-top:8px;color:#fff;background:#26436a;border-radius:6px;padding:2px 10px;">✦ agent.ts</div>
+          </div>
+          <div class="ide-editor">
+            <div>
+              <div><span style="color:#c678dd">import</span> { <span style="color:#e5c07b">GeminiNeon</span> } <span style="color:#c678dd">from</span> <span style="color:#98c379">'@neon'</span></div>
+              <div style="color:#6b7280">// A 前摇 + B 反动势后摇回弹</div>
+              <div><span style="color:#c678dd">const</span> agent = <span style="color:#61afef">createAgent</span>({ context: <span style="color:#d19a66">'1M'</span> });</div>
+            </div>
+            <div class="ide-mini-preview">✦ Gemini 4 Neon</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function mountStageSubjects() {
+    playersA.forEach((p) => p.inst && p.inst.destroy && p.inst.destroy());
+    playersA = [];
+    if (bgInstNew) { bgInstNew.destroy(); bgInstNew = null; }
+    if (bgInstOld) { bgInstOld.destroy(); bgInstOld = null; }
+    el.bgNew.innerHTML = '';
+    el.bgOld.innerHTML = '';
+
+    if (state.mode === 'promo') {
+      bgInstNew = window.BgPresets.mount('SUNLIT_GRID_DESK', { camera: '#bg-new', stage: '#stage-new', bleed: 320 });
+      bgInstOld = window.BgPresets.mount('SUNLIT_GRID_DESK', { camera: '#bg-old', stage: '#stage-old', bleed: 320 });
+    } else {
+      el.stageNew.style.background = '#efefef';
+      el.stageOld.style.background = '#efefef';
+    }
+
+    const pairs = [
+      { a: el.newA, b: el.newB, suffix: 'new' },
+      { a: el.oldA, b: el.oldB, suffix: 'old' },
+    ];
+    for (const pair of pairs) {
+      pair.a.innerHTML = '';
+      pair.b.innerHTML = '';
+      if (state.mode === 'promo') {
+        const p = window.PlayerPresets.mount('MAC_NEON_CINEMA', pair.a, {
+          id: `hero-card-${pair.suffix}`,
+          left: 110, top: 420, width: 860, height: 650,
+          windowTitle: 'gemini-4-neon · studio',
+          brandTitle: 'Gemini 4 Neon',
+        });
+        playersA.push({ inst: p, suffix: pair.suffix });
+        const tWrap = document.createElement('div');
+        tWrap.className = 'act1-title-block';
+        tWrap.innerHTML = `
+          <div class="act1-h1">Gemini 4 Neon</div>
+          <div class="act1-sub">新一代全能智能体引擎</div>
+          <div class="act1-chips">
+            <span class="act1-chip"><i style="background:#10a37f"></i>1M 上下文</span>
+            <span class="act1-chip"><i style="background:#0d0d0d"></i>全模态理解</span>
+          </div>
+        `;
+        pair.a.appendChild(tWrap);
+        pair.b.innerHTML = buildPromoIdeHtml();
+      } else {
+        pair.a.innerHTML = buildWhiteBlockHtml(getBlock(state.shapeA), 'A');
+        pair.b.innerHTML = buildWhiteBlockHtml(getBlock(state.shapeB), 'B');
+      }
+    }
+
+    syncLoupeDom();
+    updateCompatibilityUI();
+  }
+
+  function syncLoupeDom() {
+    const stripIds = (html) => html.replace(/\s+id="[^"]*"/g, '');
+    el.loupeA.innerHTML = stripIds(el.newA.innerHTML);
+    el.loupeB.innerHTML = stripIds(el.newB.innerHTML);
+  }
+
+  function buildShapePickers() {
+    const fill = (container, which) => {
+      container.innerHTML = '';
+      for (const blk of WHITE_BLOCKS) {
+        const btn = document.createElement('button');
+        btn.className = 'shape-tile';
+        btn.dataset.shape = blk.id;
+        btn.title = `${blk.name} (${blk.width}×${blk.height})`;
+        btn.innerHTML = `
+          <span class="shape-sil" style="width:${blk.sw}px;height:${blk.sh}px;"></span>
+          <span class="shape-name">${blk.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (which === 'a') state.shapeA = blk.id;
+          else state.shapeB = blk.id;
+          mountStageSubjects();
+          syncUI();
+          renderFrame(state.t);
+        });
+        container.appendChild(btn);
+      }
+    };
+    fill($('grid-a'), 'a');
+    fill($('grid-b'), 'b');
+  }
+
+  function updateCompatibilityUI() {
+    const { rectA, rectB } = getActiveRects();
+    const res = DS.analyzeSubjectPair(rectA, rectB);
+    $('shape-a-dim').textContent = `${rectA.width} × ${rectA.height}`;
+    $('shape-b-dim').textContent = `${rectB.width} × ${rectB.height}`;
+    $('compat-reason').textContent = res.reason;
+    const badge = $('compat-badge');
+    badge.className = 'compat-badge ' + (res.useSlide ? 'slide' : 'push');
+    badge.textContent = res.useSlide ? '用同向位移' : '可用推镜';
+  }
+
+  function layoutPhones() {
+    const rect = el.stageArea.getBoundingClientRect();
+    const isCompare = state.compare;
+    el.stageArea.classList.toggle('is-compare', isCompare);
+    el.colOld.style.display = isCompare ? 'flex' : 'none';
+    el.labelNew.style.display = isCompare ? 'inline-flex' : 'none';
+
+    const padX = isCompare ? 64 : 40;
+    const padY = isCompare ? 124 : 96;
+    const maxW = Math.max(120, isCompare ? (rect.width - padX - 24) / 2 : (rect.width - padX));
+    const maxH = Math.max(180, rect.height - padY);
+
+    const baseScale = Math.max(0.12, Math.min(maxW / 1080, maxH / 1920));
+    const actualScale = baseScale * state.zoom;
+    const pw = Math.round(Math.min(maxW, 1080 * actualScale));
+    const ph = Math.round(Math.min(maxH, 1920 * actualScale));
+
+    const viewWLog = pw / actualScale;
+    const viewHLog = ph / actualScale;
+    const focusY = lerp(960, 820, clamp((state.zoom - 1) / 0.4, 0, 1));
+    const maxPanX = Math.max(0, (1080 - viewWLog) * 0.5);
+    const maxPanYTop = Math.max(0, focusY - viewHLog * 0.5);
+    const maxPanYBot = Math.max(0, (1920 - focusY) - viewHLog * 0.5);
+    state.panX = clamp(state.panX, -maxPanX, maxPanX);
+    state.panY = clamp(state.panY, -maxPanYBot, maxPanYTop);
+
+    const leftLog = clamp(540 - state.panX - viewWLog * 0.5, 0, Math.max(0, 1080 - viewWLog));
+    const topLog = clamp(focusY - state.panY - viewHLog * 0.5, 0, Math.max(0, 1920 - viewHLog));
+    state.viewMetrics = { baseScale, actualScale, leftLog, topLog, pw, ph };
+
+    const stageTransform = `translate(${(-leftLog * actualScale).toFixed(2)}px, ${(-topLog * actualScale).toFixed(2)}px) scale(${actualScale.toFixed(5)})`;
+    [ [el.shellNew, el.stageNew], [el.shellOld, el.stageOld] ].forEach(([shell, stage]) => {
+      shell.style.width = `${pw}px`;
+      shell.style.height = `${ph}px`;
+      stage.style.transform = stageTransform;
+      shell.classList.toggle('can-pan', state.zoom > 1.01 && !state.loupeEnabled);
+      shell.classList.toggle('loupe-active', state.loupeEnabled);
+    });
+    if (state.loupeEnabled && state.loupeVisible) updateLoupePosition();
+  }
+
+  new ResizeObserver(() => {
+    layoutPhones();
+    drawGraph();
+  }).observe(el.stageArea);
+
+  // =========================================================
+  // RENDER FRAME
+  // =========================================================
+  function renderFrame(t) {
+    const evalCfg = getEvalCfg();
+    const tr = DS.evaluateTransition(t, T_CUT, evalCfg);
+    const tNew = tr.stepFps ? tr.sampledTime : t;
+    const bounds = getPlaybackBounds(tr.window);
+
+    if (bgInstNew) bgInstNew.renderAt(tNew);
+    for (const p of playersA) {
+      const pt = p.suffix === 'new' ? tNew : t;
+      p.inst.renderAt(pt, {
+        flicker: 1, signScale: 1,
+        progress: lerp(0.55, 0.88, clamp((pt - bounds.start) / bounds.span, 0, 1)),
+        timeText: `0:0${Math.min(2, Math.floor(Math.max(0, pt)))}`,
+      });
+    }
+
+    // Direction-aware leading-edge reference line of A at cut point:
+    //   ↑ -> horizontal top edge of A | ↓ -> horizontal bottom edge of A
+    //   ← -> vertical left edge of A  | → -> vertical right edge of A
+    const g = tr.guide;
+    const applyGuide = (node, withLabel) => {
+      if (!state.showHud || !g) { node.style.display = 'none'; return; }
+      node.style.display = 'block';
+      node.className = 'stage-guide ' + (g.axis === 'x' ? 'is-x' : 'is-y');
+      if (g.axis === 'x') {
+        node.style.left = `${g.pos.toFixed(1)}px`;
+        node.style.top = '';
+      } else {
+        node.style.top = `${g.pos.toFixed(1)}px`;
+        node.style.left = '';
+      }
+      if (withLabel) {
+        const sp = node.querySelector('span');
+        if (sp) sp.textContent = `${g.label} ${g.axis}=${Math.round(g.pos)}`;
+      }
+    };
+    applyGuide(el.guideNew, true);
+    applyGuide(el.guideLoupe, false);
+
+    // Pure crisp translation (no blur, no scale)
+    el.newA.style.display = tr.out.visible ? 'block' : 'none';
+    el.newA.style.opacity = tr.out.opacity.toFixed(3);
+    el.newA.style.transform = tr.out.transformCss;
+
+    el.newB.style.display = tr.in.visible ? 'block' : 'none';
+    el.newB.style.opacity = tr.in.opacity.toFixed(3);
+    el.newB.style.transform = tr.in.transformCss;
+
+    if (state.loupeEnabled && state.loupeVisible) {
+      el.loupeA.style.display = tr.out.visible ? 'block' : 'none';
+      el.loupeA.style.opacity = tr.out.opacity.toFixed(3);
+      el.loupeA.style.transform = tr.out.transformCss;
+      el.loupeB.style.display = tr.in.visible ? 'block' : 'none';
+      el.loupeB.style.opacity = tr.in.opacity.toFixed(3);
+      el.loupeB.style.transform = tr.in.transformCss;
+    }
+
+    // Compare old push-fade stage
+    if (state.compare) {
+      if (bgInstOld) bgInstOld.renderAt(t);
+      const camU = easeInOutCubic(remap(t, 2.38, 2.95));
+      const camScale = lerp(0.95, 1.03, camU);
+      const exitA = easeInCubic(remap(t, 2.52, 2.94));
+      const enterB = spring(remap(t, 2.66, 3.24), 0.76, 2.0);
+      const opB = clamp(remap(t, 2.62, 2.90), 0, 1);
+
+      el.oldA.style.display = exitA < 0.999 ? 'block' : 'none';
+      el.oldA.style.opacity = (1 - exitA).toFixed(3);
+      el.oldA.style.transform = `translateY(${lerp(0, -80, exitA).toFixed(2)}px) scale(${(camScale * lerp(1.0, 1.12, exitA)).toFixed(4)})`;
+
+      el.oldB.style.display = opB > 0.002 ? 'block' : 'none';
+      el.oldB.style.opacity = opB.toFixed(3);
+      el.oldB.style.transform = `translateY(${lerp(52, 0, enterB).toFixed(2)}px) scale(${(camScale * lerp(0.88, 1.0, enterB)).toFixed(4)})`;
+    }
+
+    const norm = clamp((t - bounds.start) / bounds.span, 0, 1);
+    el.scrub.value = String(Math.round(norm * 1000));
+    el.timecode.textContent = `${Math.max(0, t - bounds.start).toFixed(2)} / ${bounds.span.toFixed(2)}s`;
+
+    const pct = (sec) => clamp(((sec - bounds.start) / bounds.span) * 100, 0, 100);
+    const setSpan = (node, a, b) => {
+      const l = pct(a), r = pct(b);
+      node.style.left = `${l}%`;
+      node.style.width = `${Math.max(0, r - l)}%`;
+    };
+    el.cutTick.style.left = `${pct(tr.window.cut)}%`;
+    setSpan(el.scrubOutAnt, tr.window.outStart, tr.window.outLaunchStart);
+    setSpan(el.scrubOutMove, tr.window.outLaunchStart, tr.window.outEnd);
+    setSpan(el.scrubInMove, tr.window.inStart, tr.window.inReboundStart);
+    setSpan(el.scrubInReb, tr.window.inReboundStart, tr.window.inEnd);
+
+    drawGraph(t, tr, bounds);
+  }
+
+  // =========================================================
+  // AE-STYLE INTERACTIVE MOTION CURVE EDITOR (VALUE / SPEED + SEPARATE X/Y + CLICK-TO-PLAY)
+  // =========================================================
+  function getActiveCurveInfo() {
+    ensureSplitCurves(state.cfg);
+    if (!state.cfg.separateAxes) {
+      return {
+        split: false,
+        axis: null,
+        out: state.cfg.outBezier,
+        in: state.cfg.inBezier,
+        colorA: '#0d0d0d',
+        colorB: '#10a37f',
+      };
+    }
+    const isX = state.graphAxis === 'x';
+    return {
+      split: true,
+      axis: isX ? 'x' : 'y',
+      out: isX ? state.cfg.outBezierX : state.cfg.outBezierY,
+      in: isX ? state.cfg.inBezierX : state.cfg.inBezierY,
+      otherAxis: isX ? 'y' : 'x',
+      otherOut: isX ? state.cfg.outBezierY : state.cfg.outBezierX,
+      otherIn: isX ? state.cfg.inBezierY : state.cfg.inBezierX,
+      colorA: isX ? '#e5484d' : '#10a37f',
+      colorB: isX ? '#e5484d' : '#10a37f',
+      otherColor: isX ? 'rgba(16, 163, 127, 0.36)' : 'rgba(229, 72, 77, 0.36)',
+    };
+  }
+
+  function setActiveBezier(which, arr) {
+    ensureSplitCurves(state.cfg);
+    if (!state.cfg.separateAxes) {
+      if (which === 'out') {
+        state.cfg.outBezier = arr;
+        state.cfg.outBezierX = arr.slice();
+        state.cfg.outBezierY = arr.slice();
+      } else {
+        state.cfg.inBezier = arr;
+        state.cfg.inBezierX = arr.slice();
+        state.cfg.inBezierY = arr.slice();
+      }
+      return;
+    }
+    if (state.graphAxis === 'x') {
+      if (which === 'out') state.cfg.outBezierX = arr;
+      else state.cfg.inBezierX = arr;
+    } else {
+      if (which === 'out') state.cfg.outBezierY = arr;
+      else state.cfg.inBezierY = arr;
+    }
+  }
+
+  function setSplitXY(on) {
+    ensureSplitCurves(state.cfg);
+    const next = Boolean(on);
+    const dAxis = DS.DIRECTIONS[state.cfg.direction].axis;
+    if (next && !state.cfg.separateAxes) {
+      state.cfg.separateAxes = true;
+      state.graphAxis = dAxis;
+    } else if (!next && state.cfg.separateAxes) {
+      state.cfg.separateAxes = false;
+      state.cfg.outBezier = (dAxis === 'x' ? state.cfg.outBezierX : state.cfg.outBezierY).slice();
+      state.cfg.inBezier = (dAxis === 'x' ? state.cfg.inBezierX : state.cfg.inBezierY).slice();
+    }
+    syncUI();
+    renderFrame(state.t);
+  }
+
+  function syncCurveUI() {
+    ensureSplitCurves(state.cfg);
+    const split = Boolean(state.cfg.separateAxes);
+    document.querySelectorAll('#graph-mode-seg .seg-btn').forEach((b) => {
+      const active = b.dataset.gmode === state.graphMode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+    if (el.btnSplitXY) {
+      el.btnSplitXY.classList.toggle('active', split);
+      el.btnSplitXY.setAttribute('aria-pressed', String(split));
+    }
+    if (el.axisSeg) el.axisSeg.style.display = split ? 'inline-flex' : 'none';
+    document.querySelectorAll('#axis-seg .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.axis === state.graphAxis);
+    });
+  }
+
+  function getAxisDistances(axis, ref) {
+    const primary = {
+      out: Math.max(1, Math.abs(ref.positions.outEndPos - ref.positions.outApexPos)),
+      in: Math.max(1, Math.abs(ref.positions.inOvershootPos - ref.positions.inStartPos)),
+    };
+    if (!state.cfg.separateAxes || DS.DIRECTIONS[state.cfg.direction].axis === axis) {
+      return { ...primary, virtual: false };
+    }
+    const out = Math.abs(state.cfg.outCrossDistance);
+    const incoming = Math.abs(state.cfg.inCrossDistance);
+    return out < 1 && incoming < 1
+      ? { ...primary, virtual: true }
+      : { out, in: incoming, virtual: false };
+  }
+
+  const curveEditor = window.MotionCurveEditor.create({
+    canvas: el.graphCanvas,
+    onChange(id, bezier) {
+      setActiveBezier(id === 'a' ? 'out' : 'in', bezier);
+      renderFrame(state.t);
+    },
+    onSeek(time) {
+      state.playing = false;
+      el.btnPlay.textContent = '▶';
+      state.t = time;
+      renderFrame(time);
+    },
+  });
+
+  function drawGraph(time = state.t, frame = DS.evaluateTransition(time, T_CUT, getEvalCfg()), bounds = getPlaybackBounds(frame.window)) {
+    const info = getActiveCurveInfo();
+    const { window: win } = frame;
+    const primary = getAxisDistances(info.axis, frame);
+    const comparison = info.split ? getAxisDistances(info.otherAxis, frame) : null;
+    const toSegment = (id, phase, label, start, end, color, otherBezier) => ({
+      id, label, start, duration: Math.max(1e-4, end - start), color,
+      distance: primary[phase], valueWeight: Math.max(1, primary[phase]), bezier: info[phase], sampler: DS.curves.forBezier(info[phase]),
+      comparison: comparison ? {
+        distance: comparison[phase], sampler: DS.curves.forBezier(otherBezier), color: info.otherColor,
+      } : null,
+    });
+    curveEditor.draw({
+      key: [state.presetKey, state.activeSavedId, state.cfg.direction, info.axis].join(':'),
+      mode: state.graphMode,
+      unit: 'px/s',
+      reference: primary.virtual,
+      origin: bounds.start,
+      cut: win.cut,
+      time,
+      sampleTime: frame.stepFps ? frame.sampledTime : time,
+      segments: [
+        toSegment('a', 'out', 'A 离场', win.outLaunchStart, win.outEnd, info.colorA, info.otherOut),
+        toSegment('b', 'in', 'B 入场', win.inStart, win.inReboundStart, info.colorB, info.otherIn),
+      ],
+    });
+  }
+
+  function resetCurves() {
+    const base = DS.PRESETS[state.presetKey] || DS.PRESETS.DISNEY_PREP_REBOUND;
+    state.cfg.outBezier = base.outBezier.slice();
+    state.cfg.inBezier = base.inBezier.slice();
+    state.cfg.outBezierX = base.outBezier.slice();
+    state.cfg.inBezierX = base.inBezier.slice();
+    state.cfg.outBezierY = base.outBezier.slice();
+    state.cfg.inBezierY = base.inBezier.slice();
+    syncCurveUI();
+    renderFrame(state.t);
+    showToast('已恢复默认运动曲线');
+  }
+
+  // =========================================================
+  // UI SYNC
+  // =========================================================
+  function syncUI() {
+    const c = state.cfg;
+    const d = DS.DIRECTIONS[c.direction];
+
+    $('sec-blocks').style.display = state.mode === 'blocks' ? 'flex' : 'none';
+    document.querySelectorAll('#mode-seg .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+    document.querySelectorAll('#grid-a .shape-tile').forEach((t) => t.classList.toggle('active', t.dataset.shape === state.shapeA));
+    document.querySelectorAll('#grid-b .shape-tile').forEach((t) => t.classList.toggle('active-b', t.dataset.shape === state.shapeB));
+
+    document.querySelectorAll('[data-dir]').forEach((b) => b.classList.toggle('active', b.dataset.dir === c.direction));
+    $('a-ant-hint').textContent = `反方向 ${d.oppArrow}`;
+    $('b-reb-hint').textContent = `反动势回弹 ${d.oppArrow}`;
+    el.labelNewDir.textContent = d.arrow + (c.stepFps ? ` · ${c.stepFps}fps` : '');
+
+    // Subject A
+    $('a-start').value = c.outStartOffset;
+    $('a-start-v').textContent = fmtSigned(c.outStartOffset);
+    $('a-ant-on').checked = Boolean(c.outAnticipation.enabled);
+    $('a-ant-fields').classList.toggle('is-off', !c.outAnticipation.enabled);
+    $('a-ant-dur').value = c.outAnticipation.duration;
+    $('a-ant-dur-v').textContent = `${Number(c.outAnticipation.duration).toFixed(2)}s`;
+    $('a-ant-dist').value = c.outAnticipation.distance;
+    $('a-ant-dist-v').textContent = `${Math.round(c.outAnticipation.distance)}px`;
+    $('a-dur').value = c.outDuration;
+    $('a-dur-v').textContent = `${Number(c.outDuration).toFixed(2)}s`;
+    $('a-dist').value = c.outDistance;
+    $('a-dist-v').textContent = `${Math.round(c.outDistance)}px`;
+    const crossLabel = d.axis === 'x' ? 'Y' : 'X';
+    $('a-cross-wrap').style.display = c.separateAxes ? 'flex' : 'none';
+    $('a-cross-label').textContent = `A 副轴偏移 (${crossLabel})`;
+    $('a-cross').value = c.outCrossDistance || 0;
+    $('a-cross-v').textContent = fmtSigned(c.outCrossDistance || 0);
+
+    // Subject B (no start offset; follow-through rebound)
+    $('b-dur').value = c.inDuration;
+    $('b-dur-v').textContent = `${Number(c.inDuration).toFixed(2)}s`;
+    $('b-dist').value = c.inDistance;
+    $('b-dist-v').textContent = `${Math.round(c.inDistance)}px`;
+    $('b-cross-wrap').style.display = c.separateAxes ? 'flex' : 'none';
+    $('b-cross-label').textContent = `B 副轴偏移 (${crossLabel})`;
+    $('b-cross').value = c.inCrossDistance || 0;
+    $('b-cross-v').textContent = fmtSigned(c.inCrossDistance || 0);
+    $('b-reb-on').checked = Boolean(c.inFollowThrough.enabled);
+    $('b-reb-fields').classList.toggle('is-off', !c.inFollowThrough.enabled);
+    $('b-reb-dur').value = c.inFollowThrough.duration;
+    $('b-reb-dur-v').textContent = `${Number(c.inFollowThrough.duration).toFixed(2)}s`;
+    $('b-reb-dist').value = c.inFollowThrough.distance;
+    $('b-reb-dist-v').textContent = `${Math.round(c.inFollowThrough.distance)}px`;
+
+    // Path notes & direction-aware alignment meta
+    const ev = DS.evaluateTransition(T_CUT, T_CUT, getEvalCfg());
+    const p = ev.positions;
+    const g = ev.guide;
+    const alignText = ev.alignMode === 'center-fallback'
+      ? '体型差过大 · 自动居中'
+      : (ev.alignMode === 'center'
+        ? '中心对齐屏幕正中'
+        : (ev.alignMode === 'none'
+          ? 'B 不对齐 · 接力顺延'
+          : ({ up: '顶边对齐 A 切点', down: '底边对齐 A 切点', left: '左边对齐 A 切点', right: '右边对齐 A 切点' }[d.id] || '按 A 对齐')));
+    $('b-align-meta').textContent = alignText;
+    const activeBAlign = ['edge', 'none', 'center'].includes(c.bAlignMode) ? c.bAlignMode : 'auto';
+    document.querySelectorAll('#b-align-seg .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.balign === activeBAlign);
+    });
+    syncCurveUI();
+
+    const aRefTag = g ? `${g.label.replace('A 切点', '切')}${Math.round(g.pos)}` : '';
+    $('a-path').innerHTML = c.outAnticipation.enabled
+      ? `<span>${fmtSigned(p.outStartOffset)} → ${fmtSigned(p.outApexPos)} → ${fmtSigned(p.outEndPos)}</span><span>${aRefTag}</span>`
+      : `<span>${fmtSigned(p.outStartOffset)} → ${fmtSigned(p.outEndPos)}</span><span>${aRefTag}</span>`;
+    const bTag = ev.alignMode === 'none'
+      ? '不对齐'
+      : (!ev.edgeAligned
+        ? '中心居中'
+        : ({ up: `入顶 ${Math.round(p.inEntryTop)}`, down: `入底 ${Math.round(g ? g.pos : 0)}`, left: `入左 ${Math.round(g ? g.pos : 0)}`, right: `入右 ${Math.round(g ? g.pos : 0)}` }[d.id] || '按 A 对齐'));
+    $('b-path').innerHTML = c.inFollowThrough.enabled
+      ? `<span>${fmtSigned(p.inStartPos)} → ${fmtSigned(p.inOvershootPos)} → ${fmtSigned(p.inEndPos)}</span><span>${bTag}</span>`
+      : `<span>${fmtSigned(p.inStartPos)} → ${fmtSigned(p.inEndPos)}</span><span>${bTag}</span>`;
+
+    const stepVal = Number(c.stepFps) || 0;
+    if (stepVal > 0 && ![...stepFps.options].some((option) => Number(option.value) === stepVal)) {
+      stepFps.add(new Option(stepVal + ' fps', stepVal));
+    }
+    stepFps.value = stepVal > 0 ? String(stepVal) : '';
+    const frames = Math.max(2, Math.round((ev.window.end - ev.window.start) * stepVal));
+    $('step-summary').textContent = stepVal > 0 ? '约 ' + frames + ' 帧' : '';
+
+    $('p-show-hud').checked = state.showHud;
+    el.btnRate.textContent = `${state.rate}× 速`;
+    el.btnZoom.textContent = state.zoom === 1 ? '⊕ 1×' : `⊕ ${Number(state.zoom.toFixed(1))}×`;
+    el.btnZoom.classList.toggle('active-dark', state.zoom > 1.01);
+    el.btnCompare.classList.toggle('active', state.compare);
+    el.btnCompare.setAttribute('aria-pressed', String(state.compare));
+  }
+
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(() => el.toast.classList.remove('show'), 1900);
+  }
+
+  function ensureVisible(which) {
+    if (state.playing) return;
+    const b = getPlaybackBounds();
+    if (which === 'a' && state.t >= T_CUT) state.t = clamp(b.win.outStart - 0.02, b.start, T_CUT - 0.02);
+    if (which === 'b' && state.t < T_CUT) state.t = clamp(b.win.inReboundStart, T_CUT, b.end - 0.02);
+  }
+
+  function setDirection(dir) {
+    if (!DS.DIRECTIONS[dir]) return;
+    state.cfg.direction = dir;
+    syncUI();
+    renderFrame(state.t);
+  }
+
+  function setLoop(on) {
+    state.loop = Boolean(on);
+    el.btnLoop.classList.toggle('active', state.loop);
+    el.btnLoop.setAttribute('aria-pressed', String(state.loop));
+    el.btnLoop.textContent = state.loop ? '↻ 循环' : '→ 单次';
+  }
+
+  function setZoom(z) {
+    state.zoom = clamp(Number(z) || 1, 1, 3.5);
+    if (state.zoom <= 1.02) { state.zoom = 1; state.panX = 0; state.panY = 0; }
+    layoutPhones();
+    syncUI();
+    renderFrame(state.t);
+  }
+
+  function setLoupe(on) {
+    state.loupeEnabled = Boolean(on);
+    el.btnLoupe.classList.toggle('active-dark', state.loupeEnabled);
+    el.btnLoupe.setAttribute('aria-pressed', String(state.loupeEnabled));
+    if (!state.loupeEnabled) {
+      state.loupeVisible = false;
+      el.loupeLens.classList.remove('visible');
+    } else {
+      syncLoupeDom();
+    }
+    layoutPhones();
+    renderFrame(state.t);
+  }
+
+  function updateLoupePosition() {
+    const R = 106;
+    const loupeScale = clamp(state.viewMetrics.actualScale * 2.8, 0.72, 1.85);
+    const mag = loupeScale / Math.max(0.05, state.viewMetrics.actualScale);
+    el.loupeLens.style.left = `${state.loupeClientX}px`;
+    el.loupeLens.style.top = `${state.loupeClientY}px`;
+    el.loupeInner.style.transform =
+      `translate(${(R - state.loupeX * loupeScale).toFixed(2)}px, ${(R - state.loupeY * loupeScale).toFixed(2)}px) scale(${loupeScale.toFixed(4)})`;
+    el.loupeBadge.textContent = `${mag.toFixed(1)}× · (${Math.round(state.loupeX)}, ${Math.round(state.loupeY)})`;
+  }
+
+  function attachStagePointer(shell, enableLoupe) {
+    let dragging = false, lx = 0, ly = 0;
+    shell.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      setZoom(state.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+    }, { passive: false });
+    shell.addEventListener('dblclick', () => setZoom(state.zoom > 1.05 ? 1 : 2));
+    shell.addEventListener('pointerdown', (e) => {
+      if (state.loupeEnabled || state.zoom <= 1.01) return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      shell.classList.add('is-panning');
+      shell.setPointerCapture(e.pointerId);
+    });
+    shell.addEventListener('pointermove', (e) => {
+      if (enableLoupe && state.loupeEnabled) {
+        const r = shell.getBoundingClientRect();
+        const vm = state.viewMetrics;
+        state.loupeX = clamp(vm.leftLog + (e.clientX - r.left) / vm.actualScale, 0, 1080);
+        state.loupeY = clamp(vm.topLog + (e.clientY - r.top) / vm.actualScale, 0, 1920);
+        state.loupeClientX = e.clientX;
+        state.loupeClientY = e.clientY;
+        state.loupeVisible = true;
+        el.loupeLens.classList.add('visible');
+        updateLoupePosition();
+        renderFrame(state.t);
+        return;
+      }
+      if (!dragging) return;
+      state.panX += (e.clientX - lx) / state.viewMetrics.actualScale;
+      state.panY += (e.clientY - ly) / state.viewMetrics.actualScale;
+      lx = e.clientX; ly = e.clientY;
+      layoutPhones();
+    });
+    const end = () => { dragging = false; shell.classList.remove('is-panning'); };
+    shell.addEventListener('pointerup', end);
+    shell.addEventListener('pointercancel', end);
+    shell.addEventListener('pointerleave', () => {
+      end();
+      if (enableLoupe && state.loupeEnabled) {
+        state.loupeVisible = false;
+        el.loupeLens.classList.remove('visible');
+      }
+    });
+  }
+  attachStagePointer(el.shellNew, true);
+  attachStagePointer(el.shellOld, false);
+
+  // Events
+  document.querySelectorAll('#mode-seg .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.mode = b.dataset.mode;
+      mountStageSubjects();
+      syncUI();
+      renderFrame(state.t);
+    });
+  });
+
+  el.btnCompare.addEventListener('click', () => {
+    state.compare = !state.compare;
+    layoutPhones();
+    syncUI();
+    renderFrame(state.t);
+  });
+
+  $('btn-swap').addEventListener('click', () => {
+    [state.shapeA, state.shapeB] = [state.shapeB, state.shapeA];
+    mountStageSubjects();
+    syncUI();
+    renderFrame(state.t);
+  });
+  $('btn-random').addEventListener('click', () => {
+    const a = WHITE_BLOCKS[Math.floor(Math.random() * WHITE_BLOCKS.length)];
+    const pool = WHITE_BLOCKS.filter((x) => x.id !== a.id);
+    const b = pool[Math.floor(Math.random() * pool.length)];
+    state.shapeA = a.id; state.shapeB = b.id;
+    mountStageSubjects();
+    syncUI();
+    renderFrame(state.t);
+  });
+
+  document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => setDirection(b.dataset.dir)));
+
+  document.querySelectorAll('#b-align-seg .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.cfg.bAlignMode = b.dataset.balign;
+      ensureVisible('b');
+      syncUI();
+      renderFrame(state.t);
+    });
+  });
+
+  const stepFps = $('step-fps');
+  for (let fps = 30; fps >= 4; fps--) stepFps.add(new Option(fps + ' fps', fps));
+  stepFps.addEventListener('change', () => {
+    state.cfg.stepFps = Number(stepFps.value) || null;
+    syncUI();
+    renderFrame(state.t);
+  });
+
+  const bindRange = (id, fn, focus = null) => {
+    $(id).addEventListener('input', (e) => {
+      fn(Number(e.target.value));
+      if (focus) ensureVisible(focus);
+      syncUI();
+      renderFrame(state.t);
+    });
+  };
+  bindRange('a-start',    (v) => { state.cfg.outStartOffset = v; }, 'a');
+  bindRange('a-ant-dur',  (v) => { state.cfg.outAnticipation.duration = v; }, 'a');
+  bindRange('a-ant-dist', (v) => { state.cfg.outAnticipation.distance = v; }, 'a');
+  bindRange('a-dur',      (v) => { state.cfg.outDuration = v; }, 'a');
+  bindRange('a-dist',     (v) => { state.cfg.outDistance = v; }, 'a');
+  bindRange('a-cross',    (v) => { state.cfg.outCrossDistance = v; }, 'a');
+  bindRange('b-dur',      (v) => { state.cfg.inDuration = v; }, 'b');
+  bindRange('b-dist',     (v) => { state.cfg.inDistance = v; }, 'b');
+  bindRange('b-cross',    (v) => { state.cfg.inCrossDistance = v; }, 'b');
+  bindRange('b-reb-dur',  (v) => { state.cfg.inFollowThrough.duration = v; }, 'b');
+  bindRange('b-reb-dist', (v) => { state.cfg.inFollowThrough.distance = v; }, 'b');
+
+  $('a-ant-on').addEventListener('change', (e) => {
+    state.cfg.outAnticipation.enabled = e.target.checked;
+    syncUI(); renderFrame(state.t);
+  });
+  $('b-reb-on').addEventListener('change', (e) => {
+    state.cfg.inFollowThrough.enabled = e.target.checked;
+    syncUI(); renderFrame(state.t);
+  });
+  $('btn-a-zero').addEventListener('click', () => {
+    state.cfg.outStartOffset = 0; ensureVisible('a'); syncUI(); renderFrame(state.t);
+  });
+  $('p-show-hud').addEventListener('change', (e) => {
+    state.showHud = e.target.checked;
+    mountStageSubjects(); syncUI(); renderFrame(state.t);
+  });
+
+  function togglePlay() {
+    const b = getPlaybackBounds();
+    if (!state.playing && state.t >= b.end - 0.005) state.t = b.start;
+    state.playing = !state.playing;
+    el.btnPlay.textContent = state.playing ? '⏸' : '▶';
+    if (state.playing) renderFrame(state.t);
+  }
+  function restartPlay() {
+    state.t = getPlaybackBounds().start;
+    state.playing = true;
+    el.btnPlay.textContent = '⏸';
+    renderFrame(state.t);
+  }
+
+  el.btnPlay.addEventListener('click', togglePlay);
+  el.btnRestart.addEventListener('click', restartPlay);
+  el.btnLoop.addEventListener('click', () => {
+    setLoop(!state.loop);
+    showToast(state.loop ? '已开启循环播放' : '已切为单次播放');
+  });
+  el.btnPrev.addEventListener('click', () => {
+    const b = getPlaybackBounds();
+    state.playing = false; el.btnPlay.textContent = '▶';
+    state.t = b.start + (((state.t - b.start - 1 / FPS) % b.span) + b.span) % b.span;
+    renderFrame(state.t);
+  });
+  el.btnNext.addEventListener('click', () => {
+    const b = getPlaybackBounds();
+    state.playing = false; el.btnPlay.textContent = '▶';
+    state.t = b.start + ((state.t - b.start + 1 / FPS) % b.span);
+    renderFrame(state.t);
+  });
+  el.scrub.addEventListener('input', () => {
+    const b = getPlaybackBounds();
+    state.playing = false; el.btnPlay.textContent = '▶';
+    state.t = b.start + (Number(el.scrub.value) / 1000) * b.span;
+    renderFrame(state.t);
+  });
+  el.btnRate.addEventListener('click', () => {
+    const idx = (RATES.indexOf(state.rate) + 1) % RATES.length;
+    state.rate = RATES[idx];
+    syncUI();
+  });
+  el.btnZoom.addEventListener('click', () => {
+    const cur = ZOOMS.findIndex((z) => Math.abs(z - state.zoom) < 0.15);
+    setZoom(ZOOMS[(cur + 1) % ZOOMS.length]);
+  });
+  el.btnLoupe.addEventListener('click', () => {
+    setLoupe(!state.loupeEnabled);
+    showToast(state.loupeEnabled ? '放大镜已开启：悬停画面查看细节' : '已关闭放大镜');
+  });
+
+  document.querySelectorAll('#graph-mode-seg .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.graphMode = b.dataset.gmode === 'speed' ? 'speed' : 'value';
+        syncCurveUI();
+      drawGraph(state.t);
+    });
+  });
+  el.btnSplitXY.addEventListener('click', () => setSplitXY(!state.cfg.separateAxes));
+  document.querySelectorAll('#axis-seg .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.graphAxis = b.dataset.axis === 'x' ? 'x' : 'y';
+        syncCurveUI();
+      drawGraph(state.t);
+    });
+  });
+  $('btn-curve-reset').addEventListener('click', resetCurves);
+
+  const SAVED_PRESETS_KEY = 'ds_saved_presets_v1';
+  const DEFAULT_SAVED_KEY = 'ds_default_preset_id_v1';
+
+  function extractMotionParams(cfg) {
+    ensureSplitCurves(cfg);
+    return {
+      stepFps: (cfg.stepFps && Number(cfg.stepFps) > 0) ? Math.round(Number(cfg.stepFps)) : null,
+      outStartOffset: Number(cfg.outStartOffset ?? 0),
+      outAnticipation: deepClone(cfg.outAnticipation),
+      outDuration: Number(cfg.outDuration ?? 0.20),
+      outDistance: Number(cfg.outDistance ?? 64),
+      outBezier: cfg.outBezier.slice(),
+      inDuration: Number(cfg.inDuration ?? 0.30),
+      inDistance: Number(cfg.inDistance ?? 64),
+      bAlignMode: ['edge', 'none', 'center'].includes(cfg.bAlignMode) ? cfg.bAlignMode : 'auto',
+      inFollowThrough: deepClone(cfg.inFollowThrough),
+      inBezier: cfg.inBezier.slice(),
+      separateAxes: Boolean(cfg.separateAxes),
+      outBezierX: cfg.outBezierX.slice(),
+      outBezierY: cfg.outBezierY.slice(),
+      inBezierX: cfg.inBezierX.slice(),
+      inBezierY: cfg.inBezierY.slice(),
+      outCrossDistance: Number(cfg.outCrossDistance ?? 0),
+      inCrossDistance: Number(cfg.inCrossDistance ?? 0),
+    };
+  }
+
+  function applyMotionParams(params) {
+    if (!params || typeof params !== 'object') return;
+    // Preserve current direction, mode, shapeA, and shapeB!
+    state.cfg.stepFps = (params.stepFps && Number(params.stepFps) > 0) ? Math.round(Number(params.stepFps)) : null;
+    state.cfg.outStartOffset = Number(params.outStartOffset ?? 0);
+    if (params.outAnticipation) state.cfg.outAnticipation = deepClone(params.outAnticipation);
+    state.cfg.outDuration = Number(params.outDuration ?? 0.20);
+    state.cfg.outDistance = Number(params.outDistance ?? 64);
+    if (Array.isArray(params.outBezier)) state.cfg.outBezier = params.outBezier.slice();
+    state.cfg.inDuration = Number(params.inDuration ?? 0.30);
+    state.cfg.inDistance = Number(params.inDistance ?? 64);
+    state.cfg.bAlignMode = ['edge', 'none', 'center'].includes(params.bAlignMode) ? params.bAlignMode : 'auto';
+    if (params.inFollowThrough) state.cfg.inFollowThrough = deepClone(params.inFollowThrough);
+    if (Array.isArray(params.inBezier)) state.cfg.inBezier = params.inBezier.slice();
+    state.cfg.separateAxes = Boolean(params.separateAxes);
+    if (Array.isArray(params.outBezierX)) state.cfg.outBezierX = params.outBezierX.slice();
+    if (Array.isArray(params.outBezierY)) state.cfg.outBezierY = params.outBezierY.slice();
+    if (Array.isArray(params.inBezierX)) state.cfg.inBezierX = params.inBezierX.slice();
+    if (Array.isArray(params.inBezierY)) state.cfg.inBezierY = params.inBezierY.slice();
+    state.cfg.outCrossDistance = Number(params.outCrossDistance ?? 0);
+    state.cfg.inCrossDistance = Number(params.inCrossDistance ?? 0);
+    ensureSplitCurves(state.cfg);
+  }
+
+  function loadSavedPresets() {
+    try {
+      const raw = localStorage.getItem(SAVED_PRESETS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.savedPresets = Array.isArray(parsed) ? parsed : [];
+      const defId = localStorage.getItem(DEFAULT_SAVED_KEY);
+      state.defaultSavedId = defId && state.savedPresets.some((p) => p.id === defId) ? defId : null;
+    } catch (_) {
+      state.savedPresets = [];
+      state.defaultSavedId = null;
+    }
+  }
+
+  function persistSavedPresets() {
+    try {
+      localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(state.savedPresets));
+      if (state.defaultSavedId) localStorage.setItem(DEFAULT_SAVED_KEY, state.defaultSavedId);
+      else localStorage.removeItem(DEFAULT_SAVED_KEY);
+    } catch (_) {}
+  }
+
+  function getDefaultSavedPreset() {
+    if (!state.defaultSavedId) return null;
+    return state.savedPresets.find((p) => p.id === state.defaultSavedId) || null;
+  }
+
+  function setDefaultSavedPreset(id) {
+    state.defaultSavedId = (state.defaultSavedId === id) ? null : id;
+    persistSavedPresets();
+    renderSavedPresets();
+    const def = getDefaultSavedPreset();
+    showToast(def ? `已将「${def.name}」设为默认方案` : '已取消默认方案');
+  }
+
+  function renderSavedPresets() {
+    const list = $('saved-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!state.savedPresets.length) {
+      const empty = document.createElement('div');
+      empty.className = 'saved-empty';
+      empty.textContent = '暂无已存方案 · 仅保存抽帧与 A/B 参数';
+      list.appendChild(empty);
+      return;
+    }
+    for (const item of state.savedPresets) {
+      const isDef = state.defaultSavedId === item.id;
+      const row = document.createElement('div');
+      row.className = 'saved-item' + (state.activeSavedId === item.id ? ' active' : '');
+      row.dataset.id = item.id;
+
+      const main = document.createElement('div');
+      main.className = 'saved-main';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'saved-title-row';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'saved-name';
+      nameEl.textContent = item.name;
+
+      titleRow.appendChild(nameEl);
+
+      if (isDef) {
+        const defBadge = document.createElement('span');
+        defBadge.className = 'saved-badge is-default';
+        defBadge.textContent = '默认';
+        titleRow.appendChild(defBadge);
+      }
+
+      const badge = document.createElement('span');
+      badge.className = 'saved-badge';
+      const fpsTxt = item.params.stepFps ? `${item.params.stepFps}f` : '60f';
+      badge.textContent = `${fpsTxt} · ${Number(item.params.outDuration).toFixed(2)}+${Number(item.params.inDuration).toFixed(2)}s`;
+      titleRow.appendChild(badge);
+
+      main.appendChild(titleRow);
+
+      if (item.note) {
+        const noteEl = document.createElement('div');
+        noteEl.className = 'saved-note';
+        noteEl.textContent = item.note;
+        main.appendChild(noteEl);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'saved-actions';
+
+      const defBtn = document.createElement('button');
+      defBtn.className = 'saved-default' + (isDef ? ' on' : '');
+      defBtn.type = 'button';
+      defBtn.title = isDef ? '取消默认方案' : '设为默认方案（打开即自动应用）';
+      defBtn.textContent = isDef ? '★' : '☆';
+      defBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setDefaultSavedPreset(item.id);
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'saved-del';
+      delBtn.type = 'button';
+      delBtn.title = '删除此方案';
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.savedPresets = state.savedPresets.filter((p) => p.id !== item.id);
+        if (state.activeSavedId === item.id) state.activeSavedId = null;
+        if (state.defaultSavedId === item.id) state.defaultSavedId = null;
+        persistSavedPresets();
+        renderSavedPresets();
+        showToast(`已删除「${item.name}」`);
+      });
+
+      actions.appendChild(defBtn);
+      actions.appendChild(delBtn);
+
+      row.addEventListener('click', () => {
+        applyMotionParams(item.params);
+        state.activeSavedId = item.id;
+        syncUI();
+        renderFrame(state.t);
+        renderSavedPresets();
+        showToast(`已应用「${item.name}」（保留当前主体与方向）`);
+      });
+
+      row.appendChild(main);
+      row.appendChild(actions);
+      list.appendChild(row);
+    }
+  }
+
+  $('btn-open-save').addEventListener('click', () => {
+    const form = $('saved-form');
+    const isOpen = form.classList.toggle('open');
+    if (isOpen) {
+      const fpsTag = state.cfg.stepFps ? `${state.cfg.stepFps}f` : '60f';
+      $('save-name').value = `${fpsTag} · ${Number(state.cfg.outDuration).toFixed(2)}+${Number(state.cfg.inDuration).toFixed(2)}s`;
+      $('save-note').value = '';
+      $('save-name').focus();
+      $('save-name').select();
+    }
+  });
+  $('btn-save-cancel').addEventListener('click', () => $('saved-form').classList.remove('open'));
+  const commitSavePreset = () => {
+    const name = $('save-name').value.trim();
+    if (!name) {
+      $('save-name').focus();
+      showToast('请输入方案名称');
+      return;
+    }
+    const note = $('save-note').value.trim();
+    const entry = {
+      id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      note,
+      createdAt: Date.now(),
+      params: extractMotionParams(state.cfg),
+    };
+    state.savedPresets.unshift(entry);
+    state.activeSavedId = entry.id;
+    persistSavedPresets();
+    $('saved-form').classList.remove('open');
+    renderSavedPresets();
+    showToast(`已保存「${name}」`);
+  };
+  $('btn-save-confirm').addEventListener('click', commitSavePreset);
+  $('save-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') commitSavePreset(); });
+  $('save-note').addEventListener('keydown', (e) => { if (e.key === 'Enter') commitSavePreset(); });
+
+  $('btn-reset').addEventListener('click', () => {
+    const def = getDefaultSavedPreset();
+    if (def) {
+      applyMotionParams(def.params);
+      state.activeSavedId = def.id;
+      syncUI(); renderFrame(state.t); renderSavedPresets();
+      showToast(`已恢复默认方案「${def.name}」`);
+      return;
+    }
+    state.cfg = ensureSplitCurves(deepClone(DS.PRESETS[state.presetKey]));
+    state.activeSavedId = null;
+    syncUI(); renderFrame(state.t); renderSavedPresets();
+    showToast('已重置参数');
+  });
+
+  $('btn-copy').addEventListener('click', async () => {
+    const c = ensureSplitCurves(state.cfg);
+    const fmtArr = (arr) => `[${arr.map((n) => Number(n.toFixed(3))).join(', ')}]`;
+    const snippet = [
+      `const slide = DirectionalSlide.createDirectionalSlide({`,
+      `  preset: '${state.presetKey}',`,
+      `  direction: '${c.direction}',`,
+      `  outStartOffset: ${Math.round(c.outStartOffset)},`,
+      `  outAnticipation: { enabled: ${Boolean(c.outAnticipation.enabled)}, duration: ${Number(c.outAnticipation.duration).toFixed(2)}, distance: ${Math.round(c.outAnticipation.distance)} },`,
+      `  outDuration: ${Number(c.outDuration).toFixed(2)},`,
+      `  outDistance: ${Math.round(c.outDistance)},`,
+      c.separateAxes ? `  separateAxes: true,` : `  outBezier: ${fmtArr(c.outBezier)},`,
+      c.separateAxes ? `  outBezierX: ${fmtArr(c.outBezierX)},` : null,
+      c.separateAxes ? `  outBezierY: ${fmtArr(c.outBezierY)},` : null,
+      c.separateAxes && Math.abs(c.outCrossDistance) > 0 ? `  outCrossDistance: ${Math.round(c.outCrossDistance)},` : null,
+      `  inDuration: ${Number(c.inDuration).toFixed(2)},`,
+      `  inDistance: ${Math.round(c.inDistance)},`,
+      c.bAlignMode && c.bAlignMode !== 'auto' ? `  bAlignMode: '${c.bAlignMode}',` : null,
+      c.separateAxes ? `  inBezierX: ${fmtArr(c.inBezierX)},` : `  inBezier: ${fmtArr(c.inBezier)},`,
+      c.separateAxes ? `  inBezierY: ${fmtArr(c.inBezierY)},` : null,
+      c.separateAxes && Math.abs(c.inCrossDistance) > 0 ? `  inCrossDistance: ${Math.round(c.inCrossDistance)},` : null,
+      `  inFollowThrough: { enabled: ${Boolean(c.inFollowThrough.enabled)}, duration: ${Number(c.inFollowThrough.duration).toFixed(2)}, distance: ${Math.round(c.inFollowThrough.distance)} },`,
+      c.stepFps ? `  stepFps: ${Math.round(c.stepFps)},` : null,
+      `});`,
+      `// 切点调用：const tr = slide.evaluateTransition(t, 2.75, { rectA, rectB });`,
+    ].filter(Boolean).join('\n');
+    try { await navigator.clipboard.writeText(snippet); showToast('已复制调用代码'); }
+    catch (_) { console.log(snippet); showToast('已输出到控制台'); }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); setLoop(!state.loop); showToast(state.loop ? '已开启循环' : '已切为单次'); }
+    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restartPlay(); }
+    else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); setLoupe(!state.loupeEnabled); }
+    else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); state.graphMode = state.graphMode === 'value' ? 'speed' : 'value'; syncCurveUI(); drawGraph(state.t); }
+    else if ((e.key === 'x' || e.key === 'X') && state.cfg.separateAxes) { e.preventDefault(); state.graphAxis = 'x'; syncCurveUI(); drawGraph(state.t); }
+    else if ((e.key === 'y' || e.key === 'Y') && state.cfg.separateAxes) { e.preventDefault(); state.graphAxis = 'y'; syncCurveUI(); drawGraph(state.t); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom(state.zoom * 1.25); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); setZoom(state.zoom / 1.25); }
+    else if (e.key === '0') { e.preventDefault(); setZoom(1); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); setDirection('left'); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); setDirection('right'); }
+    else if (e.code === 'ArrowUp') { e.preventDefault(); setDirection('up'); }
+    else if (e.code === 'ArrowDown') { e.preventDefault(); setDirection('down'); }
+    else if (e.key === ',') { e.preventDefault(); el.btnPrev.click(); }
+    else if (e.key === '.') { e.preventDefault(); el.btnNext.click(); }
+    else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); el.btnCompare.click(); }
+  });
+
+  window.__previewApi = {
+    getState() {
+      const rect = el.graphCanvas.getBoundingClientRect();
+      const graph = curveEditor.getGeometry();
+      return {
+        mode: state.mode,
+        shapeA: state.shapeA,
+        shapeB: state.shapeB,
+        graphMode: state.graphMode,
+        graphAxis: state.graphAxis,
+        playing: state.playing,
+        activeSavedId: state.activeSavedId,
+        defaultSavedId: state.defaultSavedId,
+        savedPresets: deepClone(state.savedPresets),
+        cfg: deepClone(state.cfg),
+        t: state.t,
+        graphRect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        graphGeo: graph ? {
+          splitX: rect.left + graph.scaleX(T_CUT),
+          boxALeft: rect.left + graph.left,
+          boxBRight: rect.left + graph.right,
+          midY: rect.top + (graph.top + graph.bottom) / 2,
+          win: getPlaybackBounds().win,
+        } : null,
+        handles: curveEditor.getHandles().map((h) => ({
+          id: h.id,
+          clientX: rect.left + h.x,
+          clientY: rect.top + h.y,
+        })),
+      };
+    },
+    setState(patch) {
+      if (patch.mode && (patch.mode === 'blocks' || patch.mode === 'promo')) state.mode = patch.mode;
+      if (patch.shapeA) state.shapeA = patch.shapeA;
+      if (patch.shapeB) state.shapeB = patch.shapeB;
+      if (patch.graphMode && (patch.graphMode === 'value' || patch.graphMode === 'speed')) state.graphMode = patch.graphMode;
+      if (patch.graphAxis && (patch.graphAxis === 'x' || patch.graphAxis === 'y')) state.graphAxis = patch.graphAxis;
+      if (patch.preset && DS.PRESETS[patch.preset]) {
+        state.presetKey = patch.preset;
+        state.cfg = ensureSplitCurves(deepClone(DS.PRESETS[patch.preset]));
+      }
+      if (patch.cfg) {
+        if (patch.cfg.outAnticipation) Object.assign(state.cfg.outAnticipation, patch.cfg.outAnticipation);
+        if (patch.cfg.inFollowThrough) Object.assign(state.cfg.inFollowThrough, patch.cfg.inFollowThrough);
+        for (const [k, v] of Object.entries(patch.cfg)) {
+          if (k !== 'outAnticipation' && k !== 'inFollowThrough') state.cfg[k] = v;
+        }
+        ensureSplitCurves(state.cfg);
+      }
+      if (typeof patch.separateAxes === 'boolean') setSplitXY(patch.separateAxes);
+      if (patch.direction) state.cfg.direction = patch.direction;
+      if (typeof patch.compare === 'boolean') state.compare = patch.compare;
+      if (typeof patch.playing === 'boolean') {
+        state.playing = patch.playing;
+        el.btnPlay.textContent = state.playing ? '⏸' : '▶';
+      }
+      if (typeof patch.zoom === 'number') setZoom(patch.zoom);
+      if (typeof patch.loupe === 'boolean') setLoupe(patch.loupe);
+      if (patch.mode || patch.shapeA || patch.shapeB) mountStageSubjects();
+      if (typeof patch.t === 'number') state.t = patch.t;
+      layoutPhones();
+      syncUI();
+      renderFrame(state.t);
+    },
+  };
+
+  loadSavedPresets();
+  const startupDefault = getDefaultSavedPreset();
+  if (startupDefault) {
+    applyMotionParams(startupDefault.params);
+    state.activeSavedId = startupDefault.id;
+  }
+  renderSavedPresets();
+  buildShapePickers();
+  mountStageSubjects();
+  setLoop(true);
+  state.t = getPlaybackBounds().start;
+  layoutPhones();
+  syncUI();
+  renderFrame(state.t);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (embeddedActive && state.playing) {
+      const b = getPlaybackBounds();
+      if (state.t < b.start) state.t = b.start;
+      state.t += dt * state.rate;
+      if (state.t >= b.end) {
+        if (state.loop) state.t = b.start + ((state.t - b.start) % b.span);
+        else { state.t = b.end; state.playing = false; el.btnPlay.textContent = '▶'; }
+      }
+      renderFrame(state.t);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
