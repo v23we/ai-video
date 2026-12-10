@@ -59,7 +59,7 @@ assert.ok(click(0.94).scale > 0.98);
 // Keep exported SVGs synchronized with the artwork used in playback.
 for (const s of styles) {
   const actual = readFileSync(new URL(`./svg/${s.id}.svg`, import.meta.url), 'utf8');
-  assert.equal(actual, svgMarkup(s.id) + '\n');
+  assert.equal(actual.replaceAll('\r\n', '\n'), svgMarkup(s.id) + '\n');
   assert.match(actual, /<svg.*viewBox="0 0 (?:48 48|25[67] 25[67])"/);
   assert.match(actual, /<(path|circle|rect)\s/);
 }

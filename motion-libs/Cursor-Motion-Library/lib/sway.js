@@ -1,4 +1,5 @@
-(function () {
+(function (root) {
+  const motion = typeof module === 'object' && module.exports ? require('./motion.js') : root.CursorMotion;
   const desktopDrag = Object.freeze({
     sampleRate: 240,
     frequencyHz: 2.4,
@@ -60,28 +61,33 @@
     const rate = physics.sampleRate;
     const frequency = 2 * Math.PI * physics.frequencyHz;
     const damping = physics.damping;
-    const cursorAngles = [0], documentAngles = [0];
-    let cursorSpeed = 0, documentSpeed = 0;
-    let previousX = clips[0].from[0];
-    for (let i = 1; i <= Math.ceil(duration * rate); i++) {
-      const t = i / rate;
-      const clip = clipAt(t);
-      const [x] = position(clip, clamp((t - clip.start) / clip.duration));
-      const { tiltGain, maxAngle } = physics;
-      const target = clamp(-(x - previousX) * rate * tiltGain, -maxAngle, maxAngle) * (clip.sway ?? 1);
-      previousX = x;
-      const cursorAngle = cursorAngles[i - 1];
-      const documentAngle = documentAngles[i - 1];
-      cursorSpeed += (frequency ** 2 * (target - cursorAngle) - 2 * damping * frequency * cursorSpeed) / rate;
-      documentSpeed += (frequency ** 2 * ((clip.drag ? target * physics.documentSway : 0) - documentAngle) - 2 * damping * frequency * documentSpeed) / rate;
-      cursorAngles.push(cursorAngle + cursorSpeed / rate);
-      documentAngles.push(documentAngle + documentSpeed / rate);
+    // Standalone historical embeds can still load only sway.js.
+    function standaloneTrack(duration, rate, hz, outDamping, returnDamping, targetAt) {
+      const angles = [0];
+      let speed = 0;
+      for (let i = 1; i <= Math.ceil(duration * rate); i++) {
+        const angle = angles[i - 1];
+        speed += (frequency ** 2 * (targetAt(i / rate) - angle) - 2 * damping * frequency * speed) / rate;
+        angles.push(angle + speed / rate);
+      }
+      return t => {
+        const i = Math.floor(t * rate);
+        return mix(angles[i], angles[i + 1] ?? angles[i], t * rate - i);
+      };
     }
-
-    function sample(values, t) {
-      const i = Math.floor(t * rate);
-      return mix(values[i], values[i + 1] ?? values[i], t * rate - i);
+    const springTrack = motion?.springTrack ?? standaloneTrack;
+    function angleTrack(isDocument) {
+      let previousX = clips[0].from[0];
+      return springTrack(duration, rate, physics.frequencyHz, damping, damping, (t) => {
+        const clip = clipAt(t);
+        const [x] = position(clip, clamp((t - clip.start) / clip.duration));
+        const { tiltGain, maxAngle } = physics;
+        const target = clamp(-(x - previousX) * rate * tiltGain, -maxAngle, maxAngle) * (clip.sway ?? 1);
+        previousX = x;
+        return isDocument ? (clip.drag ? target * physics.documentSway : 0) : target;
+      });
     }
+    const cursorAngleAt = angleTrack(false), documentAngleAt = angleTrack(true);
 
     const actions = [];
     for (const [i, clip] of clips.entries()) {
@@ -121,13 +127,13 @@
       const pos = dragging ? position(clip, lagged) : clip.documentStart;
       return {
         cursor,
-        cursorAngle: sample(cursorAngles, t),
+        cursorAngle: cursorAngleAt(t),
         cursorScale: pressScale(t),
         grabbing: dragging,
         document: {
           pos, selected: dragging,
           scale: dragging ? 1 : landingScale(t),
-          rot: sample(documentAngles, t),
+          rot: documentAngleAt(t),
           pivot: dragging ? cursor : pos,
         },
         clip,
@@ -138,5 +144,5 @@
 
   const api = { desktopDrag, compile };
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else window.CursorSway = api;
-})();
+  else root.CursorSway = api;
+})(globalThis);

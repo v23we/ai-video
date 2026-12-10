@@ -7,6 +7,7 @@
     "./motion-curve-editor": "./motion-curve-editor/motion-curve-editor.js",
     "./motion-curve-editor/style.css": "./motion-curve-editor/motion-curve-editor.css",
     "./motion-core": "./motion-core/motion-core.js",
+    "./cursor-motion": "./Cursor-Motion-Library/lib/motion.js",
     "./fast-push-blur": {
       "import": "./fast-push-blur/fast-push-blur.mjs",
       "require": "./fast-push-blur/fast-push-blur.js",

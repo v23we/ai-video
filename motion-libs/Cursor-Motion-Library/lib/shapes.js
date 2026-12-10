@@ -216,7 +216,9 @@ ${content}
       }
       const [hx, hy] = asset?.hot ?? glyph.hot;
       group.setAttribute('color', typeof color === 'string' ? color : defaultColor(glyph));
-      group.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${size * scale / 48}) translate(${-hx} ${-hy})`);
+      const stretch = state.scaleX == null && state.scaleY == null
+        ? size * scale / 48 : `${size * (state.scaleX ?? scale) / 48} ${size * (state.scaleY ?? scale) / 48}`;
+      group.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${stretch}) translate(${-hx} ${-hy})`);
       if (spin) {
         const degrees = glyph.id === 'busy-wheel' ? time * 6 * 180 / Math.PI : Math.floor(time * 12) * 30;
         spin.setAttribute('transform', `translate(24 24) rotate(${degrees})`);

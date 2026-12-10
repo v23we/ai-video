@@ -210,6 +210,12 @@
       "bloomStrength": 0.032,
       "stepFps": null
     },
+    "VOX_MATCH_SWITCH": {
+      "label": "双主体等大接力",
+      "scenario": "在两组相近尺度的主体之间做模糊推镜硬切",
+      "transition": { "outPreset": "VOX_SWITCH_OUT", "inPreset": "VOX_SWITCH_IN" },
+      "pushAmount": 1
+    },
     "VOX_POSTERIZED_12FPS": {
       "label": "抽帧急推 · 12fps 手绘节奏 (两边低中间高)",
       "mode": "bell",
@@ -403,6 +409,25 @@
     return cam;
   }
 
+  function transitionPhases(preset) {
+    const spec = typeof preset === 'string' ? PRESETS[preset] : preset;
+    if (!spec?.transition) throw new Error('Expected a paired push preset.');
+    const { outPreset, inPreset, out, in: incoming } = spec.transition;
+    return {
+      out: { ...(PRESETS[outPreset] || PRESETS.VOX_SWITCH_OUT), ...out },
+      in: { ...(PRESETS[inPreset] || PRESETS.VOX_SWITCH_IN), ...incoming },
+    };
+  }
+
+  function interpolatePresetTransition(t, tCut, preset, from, to, options) {
+    const spec = typeof preset === 'string' ? PRESETS[preset] : preset;
+    const phases = transitionPhases(spec);
+    const pushAmount = options?.pushAmount ?? spec.pushAmount;
+    return interpolateTransition(t, tCut,
+      { from, options: { ...phases.out, ...options, pushAmount } },
+      { to, options: { ...phases.in, ...options, pushAmount } });
+  }
+
   function createFastPush(defaultOptions) {
     const baseCfg = resolveConfig(defaultOptions);
     return {
@@ -429,6 +454,8 @@
     evaluateFastPush,
     interpolateCamera,
     interpolateTransition,
+    transitionPhases,
+    interpolatePresetTransition,
     createFastPush,
     resolvePushAmount,
     curves: Object.freeze({

@@ -27,77 +27,69 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let uidCounter = 0;
   let stylesInjected = false;
+  const scriptBase = typeof document === 'undefined' ? '' : document.currentScript?.src;
 
+  /* @STUDIO_PRESETS_START */
   const PRESETS = {
-    /**
-     * ★ Saved Signature Preset: macOS Dark Neon Studio Player (Act 1 Hero Card)
-     */
-    MAC_NEON_CINEMA: {
-      label: 'macOS 霓虹影院播放器',
-      width: 860,
-      height: 650,
-      titlebar: true,
-      titlebarHeight: 48,
-      playerBarHeight: 84,
-      windowTitle: 'gemini-4-neon · studio',
-      brandTitle: 'Gemini 4 Neon',
-      brandSubtitle: '1M CONTEXT · MULTIMODAL · AGENTIC',
-      brandFontSize: 62,
-      starSize: 64,
-      badgeText: '',
-      scrubTheme: 'coral',       // 'coral' | 'white' | 'groove'
-      chassisStyle: 'mac-dark',  // 'mac-dark' | 'frameless' | 'titanium'
-      showCityscape: true,
-      starCount: 42,
-      seed: 101,
+    "MAC_NEON_CINEMA": {
+      "label": "macOS 霓虹影院播放器",
+      "width": 860,
+      "height": 650,
+      "titlebar": true,
+      "titlebarHeight": 48,
+      "playerBarHeight": 84,
+      "windowTitle": "gemini-4-neon · studio",
+      "brandTitle": "Gemini 4 Neon",
+      "brandSubtitle": "1M CONTEXT · MULTIMODAL · AGENTIC",
+      "brandFontSize": 62,
+      "starSize": 64,
+      "badgeText": "",
+      "scrubTheme": "coral",
+      "chassisStyle": "mac-dark",
+      "showCityscape": true,
+      "starCount": 42,
+      "seed": 101
     },
-
-    /**
-     * Frameless 4K Cinema Card (Act 4 Finished Video Artifact)
-     */
-    SLEEK_FRAMELESS_4K: {
-      label: '无边框 4K 成品影院卡',
-      width: 716,
-      height: 364,
-      titlebar: false,
-      titlebarHeight: 0,
-      playerBarHeight: 68,
-      windowTitle: '',
-      brandTitle: 'Gemini 4 Neon',
-      brandSubtitle: '',
-      brandFontSize: 44,
-      starSize: 46,
-      badgeText: '9:16 · 60FPS',
-      scrubTheme: 'white',
-      chassisStyle: 'frameless',
-      showCityscape: true,
-      starCount: 28,
-      seed: 202,
+    "SLEEK_FRAMELESS_4K": {
+      "label": "无边框 4K 成品影院卡",
+      "width": 716,
+      "height": 364,
+      "titlebar": false,
+      "titlebarHeight": 0,
+      "playerBarHeight": 68,
+      "windowTitle": "",
+      "brandTitle": "Gemini 4 Neon",
+      "brandSubtitle": "",
+      "brandFontSize": 44,
+      "starSize": 46,
+      "badgeText": "9:16 · 60FPS",
+      "scrubTheme": "white",
+      "chassisStyle": "frameless",
+      "showCityscape": true,
+      "starCount": 28,
+      "seed": 202
     },
-
-    /**
-     * Tactile Bead-Blasted Titanium & Recessed Light-Pipe Hardware Player
-     */
-    TACTILE_TITANIUM_SLAB: {
-      label: '钛金属拟物硬件播放器',
-      width: 860,
-      height: 650,
-      titlebar: true,
-      titlebarHeight: 48,
-      playerBarHeight: 86,
-      windowTitle: 'gemini-4-neon · studio',
-      brandTitle: 'Gemini 4 Neon',
-      brandSubtitle: '1M CONTEXT · MULTIMODAL · AGENTIC',
-      brandFontSize: 62,
-      starSize: 64,
-      badgeText: '',
-      scrubTheme: 'groove',
-      chassisStyle: 'titanium',
-      showCityscape: true,
-      starCount: 42,
-      seed: 101,
-    },
+    "TACTILE_TITANIUM_SLAB": {
+      "label": "钛金属拟物硬件播放器",
+      "width": 860,
+      "height": 650,
+      "titlebar": true,
+      "titlebarHeight": 48,
+      "playerBarHeight": 86,
+      "windowTitle": "gemini-4-neon · studio",
+      "brandTitle": "Gemini 4 Neon",
+      "brandSubtitle": "1M CONTEXT · MULTIMODAL · AGENTIC",
+      "brandFontSize": 62,
+      "starSize": 64,
+      "badgeText": "",
+      "scrubTheme": "groove",
+      "chassisStyle": "titanium",
+      "showCityscape": true,
+      "starCount": 42,
+      "seed": 101
+    }
   };
+  /* @STUDIO_PRESETS_END */
 
   function injectStyles() {
     if (stylesInjected || typeof document === 'undefined') return;
@@ -401,8 +393,12 @@
     const cfg = Object.assign({}, spec, options || {});
     const uid = ++uidCounter;
 
-    const screenH = Math.max(120, cfg.height - (cfg.titlebar ? cfg.titlebarHeight : 0) - cfg.playerBarHeight);
+    const titlebarHeight = cfg.titlebar ? cfg.titlebarHeight || 48 : 0;
+    const screenH = Math.max(120, cfg.height - titlebarHeight - cfg.playerBarHeight);
     const screenW = cfg.width;
+    const mediaSrc = cfg.mediaAsset && new URL(cfg.mediaAsset, scriptBase || document.baseURI).href;
+    const imageSrc = cfg.imageSrc || (cfg.mediaType === 'image' ? mediaSrc : '');
+    const videoSrc = cfg.videoSrc || (cfg.mediaType === 'video' ? mediaSrc : '');
 
     const rootEl = document.createElement('div');
     if (cfg.id) rootEl.id = cfg.id;
@@ -419,15 +415,16 @@
     if (cfg.titlebar) {
       const tb = document.createElement('div');
       tb.className = 'ml-player-titlebar';
-      tb.style.height = `${cfg.titlebarHeight}px`;
+      tb.style.height = `${titlebarHeight}px`;
       tb.innerHTML = `
         <div class="ml-player-lights">
           <span class="ml-player-tl ml-player-tl--r"></span>
           <span class="ml-player-tl ml-player-tl--y"></span>
           <span class="ml-player-tl ml-player-tl--g"></span>
         </div>
-        ${cfg.windowTitle ? `<div class="ml-player-pill"><span style="color:#FF7B3D;">✦</span><span>${cfg.windowTitle}</span></div>` : ''}
+        ${cfg.windowTitle ? '<div class="ml-player-pill"><span style="color:#FF7B3D;">✦</span><span class="ml-player-window-title"></span></div>' : ''}
       `;
+      if (cfg.windowTitle) tb.querySelector('.ml-player-window-title').textContent = cfg.windowTitle;
       rootEl.appendChild(tb);
     }
 
@@ -440,19 +437,21 @@
     let signEl = null;
     let horizonGlowEl = null;
     let cityWindows = [];
+    let videoEl = null;
 
-    if (cfg.imageSrc) {
+    if (imageSrc) {
       const img = document.createElement('img');
-      img.src = cfg.imageSrc;
+      img.src = imageSrc;
+      img.alt = '';
       Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'cover', display: 'block' });
       screen.appendChild(img);
-    } else if (cfg.videoSrc) {
-      const vid = document.createElement('video');
-      vid.src = cfg.videoSrc;
-      vid.muted = true;
-      vid.playsInline = true;
-      Object.assign(vid.style, { width: '100%', height: '100%', objectFit: 'cover', display: 'block' });
-      screen.appendChild(vid);
+    } else if (videoSrc) {
+      videoEl = document.createElement('video');
+      videoEl.src = videoSrc;
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      Object.assign(videoEl.style, { width: '100%', height: '100%', objectFit: 'cover', display: 'block' });
+      screen.appendChild(videoEl);
     } else if (cfg.contentHtml) {
       screen.innerHTML = cfg.contentHtml;
     } else {
@@ -545,24 +544,25 @@
         }
         horizonGlowEl = bgSvg.querySelector('.ml-horizon-glow');
       }
+    }
 
-      if (cfg.brandTitle) {
-        signEl = document.createElement('div');
-        signEl.className = 'ml-player-sign';
-        const padStyle = cfg.brandSubtitle ? '' : 'padding:16px 32px 14px;';
-        if (padStyle) signEl.setAttribute('style', padStyle);
-        signEl.innerHTML = `
+    if (cfg.brandTitle && (!(imageSrc || videoSrc || cfg.contentHtml) || cfg.showBrandOnMedia)) {
+      signEl = document.createElement('div');
+      signEl.className = 'ml-player-sign';
+      if (!cfg.brandSubtitle) signEl.style.padding = '16px 32px 14px';
+      signEl.innerHTML = `
           <div class="ml-player-lockup" style="gap:${cfg.brandSubtitle ? 18 : 14}px;">
             <svg width="${cfg.starSize}" height="${cfg.starSize}" viewBox="0 0 64 64" fill="none" style="filter:drop-shadow(0 0 12px rgba(255,102,48,0.95)) drop-shadow(0 0 28px rgba(255,70,30,0.75));">
               <path d="M32 4 C35.5 22 42 28.5 60 32 C42 35.5 35.5 42 32 60 C28.5 42 22 35.5 4 32 C22 28.5 28.5 22 32 4 Z" fill="none" stroke="#FFF4DC" stroke-width="4.2" stroke-linejoin="round"/>
               <path d="M32 14 C34.4 25 39 29.6 50 32 C39 34.4 34.4 39 32 50 C29.6 39 25 34.4 14 32 C25 29.6 29.6 25 32 14 Z" fill="rgba(255,134,58,0.38)"/>
             </svg>
-            <span class="ml-player-wordmark" style="font-size:${cfg.brandFontSize}px;">${cfg.brandTitle}</span>
+            <span class="ml-player-wordmark" style="font-size:${cfg.brandFontSize}px;"></span>
           </div>
-          ${cfg.brandSubtitle ? `<div class="ml-player-subtext">${cfg.brandSubtitle}</div>` : ''}
-        `;
-        screen.appendChild(signEl);
-      }
+          ${cfg.brandSubtitle ? '<div class="ml-player-subtext"></div>' : ''}
+      `;
+      signEl.querySelector('.ml-player-wordmark').textContent = cfg.brandTitle;
+      if (cfg.brandSubtitle) signEl.querySelector('.ml-player-subtext').textContent = cfg.brandSubtitle;
+      screen.appendChild(signEl);
     }
 
     if (cfg.badgeText) {
@@ -628,12 +628,17 @@
       if (typeof st.timeText === 'string') {
         timeEl.textContent = st.timeText;
       }
+      if (videoEl && Number.isFinite(videoEl.duration) && Number.isFinite(st.mediaTime)) {
+        const target = Math.max(0, Math.min(videoEl.duration, st.mediaTime));
+        if (Math.abs(videoEl.currentTime - target) > 1 / 90) videoEl.currentTime = target;
+      }
     }
 
     return {
       el: rootEl,
       screenEl: screen,
       signEl,
+      videoEl,
       fillEl,
       timeEl,
       renderAt,

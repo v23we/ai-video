@@ -25,6 +25,22 @@
     return clamp((t - t0) / (t1 - t0), 0, 1);
   }
 
+  function cubicBezier([x1, y1, x2, y2]) {
+    const point = (t, a, b) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
+    const derivative = (t, a, b) => 3 * ((1 - t) ** 2 * a + 2 * (1 - t) * t * (b - a) + t ** 2 * (1 - b));
+    return value => {
+      const u = clamp(value);
+      let low = 0, high = 1;
+      for (let i = 0; i < 24 && u > 0 && u < 1; i++) {
+        const t = (low + high) * 0.5;
+        if (point(t, x1, x2) < u) low = t;
+        else high = t;
+      }
+      const t = u === 0 || u === 1 ? u : (low + high) * 0.5;
+      return { progress: point(t, y1, y2), slope: derivative(t, y1, y2) / Math.max(1e-6, derivative(t, x1, x2)) };
+    };
+  }
+
   function easeOutCubic(x) {
     const t = clamp(x);
     return 1 - Math.pow(1 - t, 3);
@@ -101,6 +117,7 @@
     clamp,
     lerp,
     remap,
+    cubicBezier,
     easeOutCubic,
     easeInCubic,
     easeInOutCubic,

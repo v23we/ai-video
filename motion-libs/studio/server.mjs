@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Motion Studio Local Server (AE-Style Visual Workbench + Project Override Sync)
+ * Motion Studio Local Server
  *
  * Run:
  *   node "/Users/lcy/Desktop/AI 视频/motion-libs/studio/server.mjs"
@@ -11,17 +11,20 @@
  *   - API:
  *       GET  /api/studio/health
  *       GET  /api/studio/presets             (returns global PRESETS + every project's linkedLibs & sceneConfig)
- *       POST /api/studio/save                (writes PRESETS straight into motion-libs/*.js)
+ *       POST /api/studio/save                (appends one named preset, or accepts the legacy registry payload)
+ *       POST /api/studio/player-media        (stores an image or video for a player preset)
  *       POST /api/studio/save-project-config (writes overrides straight into <project>/scene/config.js)
  *       POST /api/studio/bind-project        (updates active preset in <project>/scene/config.js or source)
  *       GET/PUT /api/studio/flora-adjustments (checks and saves Flora project settings)
  */
 import http from 'node:http';
 import vm from 'node:vm';
-import { existsSync } from 'node:fs';
-import { readFile, writeFile, readdir, stat, rename, rm } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { createReadStream, createWriteStream, existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile, readdir, stat, rename, rm } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,6 +40,9 @@ let floraWriteInProgress = false;
 
 const LIB_FILES = {
   'fast-push-blur': path.join(MOTION_LIBS_DIR, 'fast-push-blur', 'fast-push-blur.js'),
+  'directional-slide': path.join(MOTION_LIBS_DIR, 'directional-slide', 'directional-slide.js'),
+  'Cursor-Motion-Library': path.join(MOTION_LIBS_DIR, 'Cursor-Motion-Library', 'lib', 'motion.js'),
+  'player-presets': path.join(MOTION_LIBS_DIR, 'player-presets', 'player-presets.js'),
   'screen-moire': path.join(MOTION_LIBS_DIR, 'screen-moire', 'screen-moire.js'),
   'bg-presets': path.join(MOTION_LIBS_DIR, 'bg-presets', 'bg-presets.js'),
 };
@@ -44,6 +50,7 @@ const LIB_FILES = {
 const LIB_LABELS = {
   'fast-push-blur': 'FastPushBlur · 推镜模糊',
   'directional-slide': 'DirectionalSlide · 同向位移动势',
+  'Cursor-Motion-Library': 'CursorMotion · 光标动作',
   'screen-moire': 'ScreenMoire · 光学摩尔纹',
   'bg-presets': 'BgPresets · 背景预设',
   'player-presets': 'PlayerPresets · 播放器预设',
@@ -57,6 +64,12 @@ const START_MARKER = '/* @STUDIO_PRESETS_START */';
 const END_MARKER = '/* @STUDIO_PRESETS_END */';
 const CFG_START = '/* @SCENE_CONFIG_START */';
 const CFG_END = '/* @SCENE_CONFIG_END */';
+const presetWrites = new Map();
+const mediaDir = path.join(MOTION_LIBS_DIR, 'player-presets', 'media');
+const mediaTypes = new Map([
+  ['image/png', '.png'], ['image/jpeg', '.jpg'], ['image/webp', '.webp'],
+  ['image/gif', '.gif'], ['image/avif', '.avif'], ['video/mp4', '.mp4'], ['video/webm', '.webm'],
+]);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -70,6 +83,10 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.wav': 'audio/wav',
   '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
 };
 
 function sendJson(res, status, payload) {
@@ -81,14 +98,31 @@ function sendJson(res, status, payload) {
 }
 
 async function readJsonBody(req) {
-  let raw = '';
-  for await (const chunk of req) raw += chunk;
-  return raw ? JSON.parse(raw) : {};
+  const raw = (await readBody(req, 1024 * 1024)).toString('utf8');
+  try { return raw ? JSON.parse(raw) : {}; }
+  catch { throw Object.assign(new Error('请求中的 JSON 无效。'), { status: 400 }); }
+}
+
+async function readBody(req, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > limit) {
+      req.resume();
+      throw Object.assign(new Error('文件或设置超过大小上限。'), { status: 413 });
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+function sameOrigin(req) {
+  return !req.headers.origin || req.headers.origin === `http://${req.headers.host}`;
 }
 
 async function saveFloraAdjustments(req, res) {
-  const sameOrigin = !req.headers.origin || req.headers.origin === `http://${req.headers.host}`;
-  if (!sameOrigin || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) {
+  if (!sameOrigin(req) || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) {
     return sendJson(res, 403, { error: '请从 Flora 工作台保存。' });
   }
 
@@ -144,7 +178,9 @@ async function extractPresetsFromFile(filePath) {
 }
 
 function formatPresetsBlock(presetsObj) {
-  const jsonLines = JSON.stringify(presetsObj, null, 2).split('\n');
+  const jsonLines = JSON.stringify(presetsObj, null, 2)
+    .replaceAll(START_MARKER, '\\u002f' + START_MARKER.slice(1))
+    .replaceAll(END_MARKER, '\\u002f' + END_MARKER.slice(1)).split('\n');
   const indented = jsonLines.map((line, i) => (i === 0 ? line : '  ' + line)).join('\n');
   return `${START_MARKER}\n  const PRESETS = ${indented};\n  ${END_MARKER}`;
 }
@@ -165,8 +201,67 @@ async function writePresetsToFile(libId, presetsObj) {
 
   const nextSrc = src.slice(0, sIdx) + formatPresetsBlock(presetsObj) + src.slice(eIdx + END_MARKER.length);
   new vm.Script(nextSrc, { filename: path.basename(filePath) });
-  await writeFile(filePath, nextSrc, 'utf8');
+  const temp = path.join(path.dirname(filePath), `.studio-${randomUUID()}.tmp`);
+  try {
+    await writeFile(temp, nextSrc, { encoding: 'utf8', flag: 'wx' });
+    await rename(temp, filePath);
+  } finally {
+    await rm(temp, { force: true }).catch(() => {});
+  }
   return filePath;
+}
+
+async function savePreset({ lib, key, preset, presets }) {
+  if (!Object.hasOwn(LIB_FILES, lib)) throw Object.assign(new Error('未知动效库。'), { status: 400 });
+  const task = (presetWrites.get(lib) ?? Promise.resolve()).catch(() => {}).then(async () => {
+    if (presets) return { file: await writePresetsToFile(lib, presets) };
+    if (!/^[A-Z][A-Z0-9_]{1,79}$/.test(key ?? '') || !preset || Array.isArray(preset) || typeof preset !== 'object') {
+      throw Object.assign(new Error('预设格式不正确。'), { status: 400 });
+    }
+    const label = typeof preset.label === 'string' ? preset.label.trim() : '';
+    const scenario = typeof preset.scenario === 'string' ? preset.scenario.trim() : '';
+    if (!label || label.length > 60 || !scenario || scenario.length > 200) {
+      throw Object.assign(new Error('请填写中文风格名与一句话适用场景。'), { status: 400 });
+    }
+    const current = await extractPresetsFromFile(LIB_FILES[lib]);
+    const value = { ...preset, label, scenario };
+    if (Object.hasOwn(current, key)) {
+      if (JSON.stringify(current[key]) === JSON.stringify(value)) return { key, preset: value };
+      throw Object.assign(new Error('这个预设标识已存在。'), { status: 409 });
+    }
+    const file = await writePresetsToFile(lib, { ...current, [key]: value });
+    return { file, key, preset: value };
+  });
+  presetWrites.set(lib, task);
+  try { return await task; }
+  finally { if (presetWrites.get(lib) === task) presetWrites.delete(lib); }
+}
+
+async function savePlayerMedia(req, res) {
+  const type = req.headers['content-type'];
+  const ext = mediaTypes.get(type);
+  if (!ext) return sendJson(res, 415, { error: '请选择 PNG、JPEG、WebP、GIF、AVIF、MP4 或 WebM。' });
+  await mkdir(mediaDir, { recursive: true });
+  const temp = path.join(mediaDir, `.studio-${randomUUID()}.tmp`);
+  const hash = createHash('sha256');
+  let size = 0;
+  const digest = new Transform({
+    transform(chunk, _encoding, done) {
+      size += chunk.length;
+      hash.update(chunk);
+      done(null, chunk);
+    },
+  });
+  try {
+    await pipeline(req, digest, createWriteStream(temp, { flags: 'wx' }));
+    if (!size) return sendJson(res, 400, { error: '媒体文件为空。' });
+    const name = hash.digest('hex') + ext;
+    const file = path.join(mediaDir, name);
+    if (!existsSync(file)) await rename(temp, file);
+    return sendJson(res, 200, { ok: true, asset: `./media/${name}`, type: type.split('/')[0] });
+  } finally {
+    await rm(temp, { force: true }).catch(() => {});
+  }
 }
 
 function parseLinkedLibs(htmlSrc) {
@@ -324,7 +419,7 @@ const server = http.createServer(async (req, res) => {
       for (const [libId, fp] of Object.entries(LIB_FILES)) {
         data[libId] = await extractPresetsFromFile(fp);
       }
-      const projects = await discoverProjects();
+      const projects = reqUrl.searchParams.get('scope') === 'libraries' ? [] : await discoverProjects();
       sendJson(res, 200, { ok: true, presets: data, projects });
       return;
     }
@@ -335,11 +430,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && reqUrl.pathname === '/api/studio/save') {
+      if (!sameOrigin(req) || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) {
+        return sendJson(res, 403, { error: '请从动效工作台保存。' });
+      }
       const body = await readJsonBody(req);
-      const savedFile = await writePresetsToFile(body.lib, body.presets);
-      console.log(`[studio] Saved global presets -> ${savedFile}`);
-      sendJson(res, 200, { ok: true, lib: body.lib, file: savedFile, savedAt: new Date().toISOString() });
+      const saved = await savePreset(body);
+      if (saved.file) console.log(`[studio] Saved global presets -> ${saved.file}`);
+      sendJson(res, 200, { ok: true, lib: body.lib, ...saved, savedAt: new Date().toISOString() });
       return;
+    }
+
+    if (req.method === 'POST' && reqUrl.pathname === '/api/studio/player-media') {
+      if (!sameOrigin(req)) return sendJson(res, 403, { error: '请从动效工作台上传。' });
+      return await savePlayerMedia(req, res);
     }
 
     if (req.method === 'POST' && reqUrl.pathname === '/api/studio/save-project-config') {
@@ -360,7 +463,8 @@ const server = http.createServer(async (req, res) => {
     let relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
     if (relPath.endsWith('/')) relPath += 'index.html';
     const filePath = path.resolve(AI_VIDEO_ROOT, relPath);
-    if (!filePath.startsWith(AI_VIDEO_ROOT)) {
+    const relative = path.relative(AI_VIDEO_ROOT, filePath);
+    if (relative.startsWith('..' + path.sep) || relative === '..' || path.isAbsolute(relative)) {
       res.writeHead(403);
       res.end('Forbidden');
       return;
@@ -372,15 +476,34 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
+    if (['.mp4', '.webm'].includes(ext)) {
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      const start = range ? (range[1] ? Number(range[1]) : Math.max(0, st.size - Number(range[2]))) : 0;
+      const end = range?.[1] && range[2] ? Math.min(st.size - 1, Number(range[2])) : st.size - 1;
+      if (start > end || (req.headers.range && !range)) {
+        res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }).end();
+        return;
+      }
+      res.writeHead(range ? 206 : 200, {
+        'Content-Type': MIME[ext], 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes',
+        ...(range ? { 'Content-Range': `bytes ${start}-${end}/${st.size}` } : {}),
+      });
+      const stream = createReadStream(filePath, { start, end });
+      stream.on('error', (error) => res.destroy(error));
+      res.on('close', () => stream.destroy());
+      stream.pipe(res);
+      return;
+    }
     const buf = await readFile(filePath);
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
     });
     res.end(buf);
   } catch (err) {
-    console.error('[studio error]', err);
-    sendJson(res, 500, { ok: false, error: err.message });
+    if (!err.status) console.error('[studio error]', err);
+    sendJson(res, err.status || 500, { ok: false, error: err.message });
   }
 });
 

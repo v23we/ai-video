@@ -19,8 +19,8 @@
 | `data/source-tracks.js` | 离线源轨数据，带逐帧状态 |
 | `svg/` | 51 个透明底 SVG，另附名称和热点坐标索引 |
 | `lib/shapes.js` | SVG 路径源代码和按帧更新指针的接口 |
-| `lib/sway.js` | 桌面指针、拖拽和轻退场的弹簧预设及逐帧计算 |
-| `lib/motion.js` | 编译动作、查询任一时刻的状态和重放采样轨 |
+| `lib/sway.js` | 早期桌面拖拽项目兼容入口 |
+| `lib/motion.js` | 统一动作编译器、物理与随动采样、工作台预设及源轨回放 |
 
 预览页的「导出当前数据 JSON」可以单独保存当前模板或原工程的轨迹。源轨单帧数据的列顺序在文件头的 `columns` 数组标明。首次导出的数据是按原始坐标保存的，预览中的自动缩放不会写进输出。
 
@@ -45,6 +45,21 @@ pointer.update(cursorAt(1.25), 1.25);
 ```
 
 `cursor.held` 表示当前有没有按住。自己的项目可以在按住时用 `cursor.x` 和 `cursor.y` 带动卡片，同时保留卡片相对抓取热点的偏移。使用 `physics` 可以覆盖某个模板的物理参数，例如 `depth`、`press`、`release`、`hz`、`damping`、`tilt` 和 `maxAngle`。时间单位为秒，0.6 秒在 30 FPS 下等于 18 帧。形状选择用 `kind`，右侧显示名用 `label`。
+
+### 复用工作台预设
+
+打开 [Motion Studio](http://127.0.0.1:3457/motion-libs/studio/) 的「光标动作」。移动、点击、拖拽和退场使用同一套贝塞尔、前摇、摆动和回弹。另存时输入风格名和场景，工作台会把参数写进 `CursorMotion.PRESETS`。
+
+```js
+const clip = CursorMotion.createClip('ELASTIC_DRAG');
+// 可以在这里替换 clip.start 和各动作的目标坐标。
+const cursorAt = CursorMotion.compile(clip);
+const state = cursorAt(localTime);
+pointer.update(state, localTime);
+const { upper, lower } = state.followers;
+```
+
+若直接使用预设坐标，可用 `CursorMotion.compilePreset('ELASTIC_DRAG')`。随动件的 `x`、`y` 是支点坐标，`anchor` 是相对于宽高的 0–1 坐标。以支点应用 `angle`、`scaleX`、`scaleY`。未挂载的随动件返回 `null`。
 
 改完指针路径后运行 `node export-svg.mjs` 更新独立 SVG 文件。改完 `data/action-presets.json` 后运行 `node build-presets.mjs`，再刷新离线页。只有重新从源项目采样时才需要 `node extract-motion.mjs /path/to/Shouzhuo-Video-Projects`。
 
