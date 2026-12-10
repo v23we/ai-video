@@ -1,0 +1,25 @@
+{
+  "look": { "preset": "SUBTLE_FILM", "overrides": { "blurPx": 10 } },
+  "events": [
+    { "at": "open", "screen": "intro", "enter": 0.45, "caption": "intro" },
+    { "at": "tap", "caption": "tap", "shake": "IMPACT_SHAKE", "focus": 1 },
+    { "at": "cut", "screen": "result", "caption": "result", "focus": 0.35 },
+    { "at": "endline", "caption": "end" }
+  ],
+  "shots": [
+    { "at": "open", "preset": "SLOW_PUSH", "from": [0.5, 0.48], "to": [0.53, 0.53] },
+    { "at": "follow", "preset": "CURSOR_FOLLOW" },
+    { "at": "cut", "preset": "FOCUS_PAN", "from": [0.36, 0.55], "to": [0.63, 0.55] },
+    { "at": "endline", "preset": "SLOW_PULL", "overrides": { "duration": 2, "zoomFrom": 1.2 }, "from": [0.63, 0.55], "to": [0.5, 0.5] }
+  ],
+  "cursor": {
+    "preset": "SOFT_CLICK",
+    "start": [0.38, 0.7],
+    "show": "follow",
+    "hide": "cut",
+    "actions": [
+      { "type": "move", "at": "follow", "duration": 0.86, "to": [0.64, 0.59] },
+      { "type": "click", "at": "tap" }
+    ]
+  }
+}

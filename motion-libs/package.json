@@ -23,6 +23,9 @@
     "./bg-presets": "./bg-presets/bg-presets.js",
     "./player-presets": "./player-presets/player-presets.js",
     "./preview-player": "./preview-player/preview-player.js",
-    "./screen-moire": "./screen-moire/screen-moire.js"
+    "./screen-moire": "./screen-moire/screen-moire.js",
+    "./camera-motion": "./camera-motion/camera-motion.js",
+    "./film-optics": "./film-optics/film-optics.js",
+    "./beat-sheet": "./preview-player/beat-sheet.js"
   }
 }

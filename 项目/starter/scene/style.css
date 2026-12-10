@@ -1,0 +1,42 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #171b22; color: #f5f5ef; }
+#stage { position: relative; overflow: hidden; isolation: isolate; container-type: inline-size; background: #14262b; }
+#camera, #performance, #cursor { position: absolute; inset: 0; width: 100%; height: 100%; }
+#background {
+  position: absolute; inset: -28px;
+  background:
+    linear-gradient(#b9dfd51b 1px, transparent 1px) center / 4cqw 4cqw,
+    linear-gradient(90deg, #b9dfd51b 1px, transparent 1px) center / 4cqw 4cqw,
+    radial-gradient(ellipse at 19% 7%, #56847a, #1e3e45 42%, #112529 88%);
+}
+.title-block { position: absolute; top: 18%; inset-inline: 18%; }
+#brand { color: #b5e9d6; font-size: clamp(10px, 1.45cqw, 50px); font-weight: 700; margin: 0 0 1cqw; }
+h1 { font-size: 5.15cqw; line-height: 1.13; letter-spacing: -.042em; margin: 0 0 1.1cqw; }
+#description { margin: 0; color: #cbdcd8; font-size: 1.75cqw; line-height: 1.5; }
+.card-set { position: absolute; top: 45%; left: 18%; width: 64%; height: 35%; display: grid; grid-template-columns: 1fr 2.1fr; gap: 1.35cqw; }
+.panel {
+  min-width: 0; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center; gap: .95cqw;
+  padding: 2.2cqw; border: 1px solid #c1f0db5c; border-radius: 1.65cqw;
+  background: #142c33dc; box-shadow: 0 1.1cqw 3.7cqw #020f156a;
+}
+#menu > span { padding: .45cqw 1cqw; color: #c5ded8; font-size: 1.6cqw; border-radius: .45cqw; }
+#menu > span:last-child { color: #ddffe9; background: #507e6b58; }
+#highlight { width: 3.6cqw; height: .42cqw; border-radius: .4cqw; background: #adffcf; }
+#status { font-size: 3.2cqw; line-height: 1.1; }
+#detail { color: #c5ded8; font-size: 1.6cqw; }
+#screen-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; }
+.screen > :not(img) { position: relative; }
+#caption { position: absolute; inset: auto 6% 6%; text-align: center; color: #fbf7ed; font-size: 2cqw; font-weight: 700; text-shadow: 0 2px 12px #021318; z-index: 21; }
+#cursor { overflow: visible; pointer-events: none; }
+#load-error { max-width: 36em; padding: 16px; color: #ffd7c6; }
+#stage[data-aspect="9:16"] h1, #stage[data-aspect="3:4"] h1 { font-size: 8.2cqw; max-width: 8em; }
+#stage[data-aspect="9:16"] #description, #stage[data-aspect="3:4"] #description { font-size: 3.4cqw; }
+#stage[data-aspect="9:16"] #brand, #stage[data-aspect="3:4"] #brand { font-size: 2.7cqw; margin-bottom: 3cqw; }
+#stage[data-aspect="9:16"] .card-set, #stage[data-aspect="3:4"] .card-set { height: 25%; }
+#stage[data-aspect="9:16"] .panel, #stage[data-aspect="3:4"] .panel { padding: 3cqw; border-radius: 2.2cqw; gap: 2.2cqw; }
+#stage[data-aspect="9:16"] #status, #stage[data-aspect="3:4"] #status { font-size: 5.8cqw; }
+#stage[data-aspect="9:16"] #menu span, #stage[data-aspect="3:4"] #menu span,
+#stage[data-aspect="9:16"] #detail, #stage[data-aspect="3:4"] #detail { font-size: 3cqw; }
+#stage[data-aspect="9:16"] #caption, #stage[data-aspect="3:4"] #caption { font-size: 3.8cqw; bottom: 12%; }

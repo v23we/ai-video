@@ -20,7 +20,7 @@ flora-image-editor/
 ├── out/
 │   ├── flora-image-editor-1080p.mp4 # 导出成品 1080p 60fps MP4（含原版音轨）
 │   └── preview_frames/          # 27 个关键时间点 1080p 校准截帧
-└── render.mjs                   # 零依赖无头 Chrome (CDP pipe) + FFmpeg 1080p MP4 导出脚本
+└── render.mjs                   # 公共 Chrome + FFmpeg 导出器的本项目入口
 ```
 
 ## 浏览器实时预览

@@ -1,4 +1,4 @@
-/* Controls and reusable recipe text for the six studio libraries. */
+/* Controls and reusable recipe text for the studio libraries. */
 (function (root) {
   'use strict';
   const CURSOR = 'Cursor-Motion-Library';
@@ -7,6 +7,8 @@
   const PLAYER = 'player-presets';
   const BG = 'bg-presets';
   const MOIRE = 'screen-moire';
+  const CAMERA = 'camera-motion';
+  const FILM = 'film-optics';
 
   const linear = [0.333, 0.333, 0.667, 0.667];
   const ease = [0.42, 0, 0.58, 1];
@@ -20,9 +22,9 @@
   const actions = [['move', '普通移动'], ['click', '点击'], ['drag', '拖拽'], ['exit', '退场']];
   const anchors = [['top', '顶部'], ['center', '中心'], ['top-left', '左上角'], ['top-right', '右上角'], ['bottom-left', '左下角'], ['bottom-right', '右下角']];
   const categories = [
-    ['运镜与转场', [PUSH, SLIDE]],
+    ['运镜与转场', [PUSH, SLIDE, CAMERA]],
     ['互动与界面', [CURSOR, PLAYER]],
-    ['背景与光学', [BG, MOIRE]],
+    ['背景与光学', [BG, MOIRE, FILM]],
   ];
 
   function follower(name, title) {
@@ -229,6 +231,65 @@
         '用 transitionBezier 为 zoomLow → zoomHigh 做往返缓动，缩放屏幕主体后，用相同的 scale 调用 optics.update(t, { fx, fy, scale, rot, blur })。',
       ],
     },
+    [CAMERA]: {
+      title: '虚拟摄影机', icon: '⌖', defaultKey: 'SLOW_PUSH', registry: CameraMotion.PRESETS,
+      path: 'camera-motion/camera-motion.js', usage: '在同一镜头内独立调度摄影机',
+      prepare: p => ({ bezier: ease, ...p, loopDuration: p.loopDuration ?? (p.mode === 'shake' ? 2 : p.duration) }),
+      controls: p => [
+        group('循环与摄影机', [
+          range('loopDuration', '预览循环', 1, 3, 0.05, 's'),
+          ...(p.mode === 'shake' ? [
+            range('duration', '震动时长', 0.08, 0.65, 0.01, 's'),
+            range('strength', '微震幅度', 0, 0.025, 0.001, '× 短边'),
+            range('frequency', '振动频率', 4, 22, 0.5, 'Hz'),
+            range('decay', '余震衰减', 1, 5, 0.1),
+          ] : [
+            ...(p.mode !== 'follow' ? [range('duration', '运镜时长', 1, 3, 0.05, 's')] : []),
+            ...(p.mode === 'dolly' ? [range('zoomFrom', '起始倍率', 1, 1.25, 0.005, '×')] : []),
+            range('zoomTo', p.mode === 'dolly' ? '终点倍率' : '镜头倍率', 1, 1.35, 0.005, '×'),
+            ...(p.mode === 'dolly' ? [range('drift', '漂移幅度', 0, 0.04, 0.001)] : [
+              range('maxPan', '平移限幅', 0, 0.18, 0.005, '× 画幅'),
+              ...(p.mode === 'follow' ? [range('lag', '跟拍滞后', 0, 0.55, 0.01, 's')] : []),
+            ]),
+          ]),
+        ]),
+      ],
+      feel: p => p.mode === 'shake'
+        ? `微震 ${p.duration}s，幅度 ${p.strength}× 短边，频率 ${p.frequency}Hz。`
+        : `镜头倍率 ${p.zoomFrom ? p.zoomFrom + ' → ' : ''}${p.zoomTo}×${p.lag === undefined ? '' : '，滞后 ' + p.lag + 's'}。`,
+      invoke: (p, key, dirty) => [
+        '先加载 motion-core/motion-core.js。镜头包裹演员层，画幅负责裁切。主体和光标使用自己的事件时间。',
+        'const frame = CameraMotion.evaluate(t - shotStart, ' + (dirty ? 'settings' : key) +
+          (p.mode === 'shake' ? ');' : ', { from, to, cursorAt });'),
+        p.mode === 'shake'
+          ? '从撞击标记开始采样，CameraMotion.apply(camera, { ...baseFrame, ...frame }, { width, height }); 可叠加在当前镜头上。'
+          : 'from/to 为归一化坐标 [x,y]。跟拍的 cursorAt(localTime) 返回归一化光标坐标。用 CameraMotion.apply(camera, frame, { width, height }); 应用镜头。',
+      ],
+    },
+    [FILM]: {
+      title: '景深与电影质感', icon: '◉', defaultKey: 'RACK_FOCUS', registry: FilmOptics.PRESETS,
+      path: 'film-optics/film-optics.js', usage: '控制背景景深与成片统一光学质感',
+      prepare: p => p,
+      controls: () => [
+        group('背景对焦', [
+          range('blurPx', '背景虚化', 0, 24, 0.5, 'px'),
+          range('focusDuration', '对焦过渡', 0.1, 1.5, 0.05, 's'),
+          range('duration', '循环时长', 1, 3, 0.05, 's'),
+        ]),
+        group('电影质感', [
+          range('vignette', '暗角浓度', 0, 0.65, 0.01),
+          range('bloom', '高光柔化', 0, 0.75, 0.01),
+          range('bloomRadius', '高光半径', 1, 28, 1, 'px'),
+          range('grain', '胶片颗粒', 0, 0.25, 0.005),
+        ]),
+      ],
+      feel: p => `背景最多虚化 ${p.blurPx}px，对焦过渡 ${p.focusDuration}s，暗角 ${p.vignette}、高光 ${p.bloom}、颗粒 ${p.grain}。`,
+      invoke: (p, key, dirty) => [
+        '先加载 motion-core/motion-core.js。指定画幅 stage、独立背景层 background，以及需要散光的局部发光层 highlights。',
+        'const optics = FilmOptics.mount(' + (dirty ? 'settings' : key) + ', { stage, background, highlights });',
+        'optics.renderAt(t, { focus: FilmOptics.focusAt(t - focusStart, ' + (dirty ? 'settings' : key) + ', fromFocus, toFocus) }); 焦点值 0–1，主体层保持清晰。',
+      ],
+    },
   };
 
   function recipe(id, key, p, dirty) {
@@ -256,5 +317,5 @@
     return [...lines, ...module.invoke(p, name, dirty)].join('\n');
   }
 
-  root.StudioModules = { CURSOR, PUSH, SLIDE, PLAYER, BG, MOIRE, modules, categories, recipe };
+  root.StudioModules = { CURSOR, PUSH, SLIDE, PLAYER, BG, MOIRE, CAMERA, FILM, modules, categories, recipe };
 })(globalThis);

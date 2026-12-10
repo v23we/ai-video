@@ -1,0 +1,27 @@
+{
+  "brand": "Motion Studio",
+  "screens": {
+    "intro": {
+      "title": "从灵感到成片",
+      "description": "让画面、镜头和音乐在同一拍相遇。",
+      "menu": ["总览", "素材", "预览"],
+      "status": "正在预览",
+      "detail": "构图与动作",
+      "image": null
+    },
+    "result": {
+      "title": "每一次切换，都有节奏",
+      "description": "用剧本编排画面，用预设精修手感。",
+      "menu": ["画幅", "配乐", "导出"],
+      "status": "片段就绪",
+      "detail": "镜头与卡点",
+      "image": null
+    }
+  },
+  "captions": {
+    "intro": "从一个动效开始",
+    "tap": "重音落下，动作响应",
+    "result": "让镜头带走视线",
+    "end": "把整条片子的节奏交给剧本"
+  }
+}

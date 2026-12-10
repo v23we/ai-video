@@ -1,7 +1,7 @@
 /* The loop clock lives in app.js. A stage samples the same APIs as a video project. */
 (function (root) {
   'use strict';
-  const { CURSOR, PUSH, SLIDE, PLAYER, BG, MOIRE } = StudioModules;
+  const { CURSOR, PUSH, SLIDE, PLAYER, BG, MOIRE, CAMERA, FILM } = StudioModules;
   const { clamp, lerp, cubicBezier } = MotionCore;
   const WIDTH = 720;
   const HEIGHT = 440;
@@ -306,12 +306,70 @@
     };
   }
 
+  function createCameraSample(host, id) {
+    host.classList.add('camera-stage');
+    const camera = layer(host);
+    const background = layer(camera, 'camera-background');
+    background.innerHTML = '<div class="camera-grid"></div><div class="camera-horizon"></div>';
+    const foreground = layer(camera, 'camera-foreground');
+    foreground.innerHTML = `
+      <div class="camera-menu"><strong>项目</strong><span>总览</span><span>素材</span><span>导出</span></div>
+      <div class="camera-card"><span class="camera-light"></span><strong>成片预览</strong><span>画面与摄影机</span></div>
+      <div class="camera-pointer" aria-hidden="true">➤</div>`;
+    const pointer = foreground.querySelector('.camera-pointer');
+    const optics = id === FILM ? FilmOptics.mount(FilmOptics.PRESETS.RACK_FOCUS, {
+      stage: host, background, highlights: foreground.querySelector('.camera-light'),
+    }) : null;
+    const size = { width: WIDTH, height: HEIGHT };
+    const from = [0.32, 0.53], to = [0.70, 0.48];
+    let p, duration, actionTime, curve;
+    let start = 0;
+    function cursorAt(t) {
+      const u = clamp(curve(clamp(t / actionTime)).progress);
+      return [lerp(from[0], to[0], u), lerp(from[1], to[1], u)];
+    }
+    return {
+      set(value) {
+        p = value;
+        duration = id === FILM ? p.duration : p.loopDuration;
+        start = p.mode === 'shake' ? 0.25 : 0;
+        actionTime = id === FILM ? Math.min(p.focusDuration, duration / 2) : Math.min(p.duration, duration - start);
+        curve = cubicBezier(p.bezier);
+        optics?.setPreset(p);
+        const title = id === FILM ? '对焦过渡' : p.mode === 'follow' ? '光标轨迹' : '镜头进度';
+        return { duration, tracks: [{ id: 'cinema', title, unit: '%/s', pingPong: id === FILM, segments: [
+          graph('bezier', title, id === FILM ? 0 : start, actionTime, 100, p.bezier, curve),
+        ] }] };
+      },
+      render(t) {
+        const local = t - start;
+        const point = id === CAMERA && p.mode === 'shake' ? to : cursorAt(local);
+        pointer.style.left = point[0] * WIDTH + 'px';
+        pointer.style.top = point[1] * HEIGHT + 'px';
+        if (optics) {
+          const focus = FilmOptics.focusAt(Math.min(t, duration - t), { ...p, focusDuration: actionTime });
+          optics.renderAt(t, { focus });
+          return { status: '背景虚化 ' + (focus * p.blurPx).toFixed(1) + ' px' };
+        }
+        const options = { from, to, cursorAt };
+        const frame = CameraMotion.evaluate(local, p.mode === 'follow' || p.mode === 'shake' ? p : { ...p, duration: actionTime }, options);
+        if (p.mode === 'shake') frame.scale = 1.04;
+        CameraMotion.apply(camera, frame, size);
+        return { status: p.mode === 'shake'
+          ? '震幅 ' + (Math.hypot(frame.shakeX, frame.shakeY) * HEIGHT).toFixed(1) + ' px'
+          : frame.scale.toFixed(3) + '×' };
+      },
+      destroy() { optics?.destroy(); },
+    };
+  }
+
   function create(host, type) {
     host.replaceChildren();
     host.className = 'stage';
     host.style.removeProperty('background');
     if (type === CURSOR) return createCursor(host);
     if (type === PUSH || type === SLIDE) return createTransition(host);
+    if (type === CAMERA || type === FILM) return createCameraSample(host, type);
     return createAppearance(host, type);
   }
 

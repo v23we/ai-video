@@ -1,0 +1,6 @@
+{
+  "entry": "scene/index.html",
+  "beats": "audio/beats.json",
+  "aspect": "16:9",
+  "fps": 30
+}

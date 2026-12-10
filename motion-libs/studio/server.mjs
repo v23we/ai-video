@@ -3,7 +3,7 @@
  * Motion Studio Local Server
  *
  * Run:
- *   node "/Users/lcy/Desktop/AI 视频/motion-libs/studio/server.mjs"
+ *   node motion-libs/studio/server.mjs --open
  *
  * Serves:
  *   - Studio UI:   http://127.0.0.1:3457/motion-libs/studio/
@@ -18,34 +18,36 @@
  *       GET/PUT /api/studio/flora-adjustments (checks and saves Flora project settings)
  */
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import vm from 'node:vm';
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile, readdir, stat, rename, rm } from 'node:fs/promises';
+import { createWriteStream, existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile, readdir, rename, rm } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  LIB_FILES, START_MARKER, END_MARKER, readRegistries,
+  extractMarkedJson, formatCatalog, replaceFile, writeCatalog,
+} from './preset-catalog.mjs';
+import { serveWorkspaceFile } from './static-files.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MOTION_LIBS_DIR = path.resolve(__dirname, '..');
 const AI_VIDEO_ROOT = path.resolve(MOTION_LIBS_DIR, '..');
 const PROJECTS_DIR = path.join(AI_VIDEO_ROOT, '项目');
-const PORT = Number(process.env.PORT || 3457);
+const portFlag = process.argv.slice(2).find(arg => arg.startsWith('--port='));
+const PORT = Number(portFlag ? portFlag.slice('--port='.length) : process.env.PORT || 3457);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error('Use a port between 1 and 65535, for example --port=3458.');
+  process.exit(1);
+}
 const floraScene = path.join(PROJECTS_DIR, '复刻', 'flora-image-editor', 'scene');
 const floraSettingsFile = path.join(floraScene, 'adjustments.js');
 const require = createRequire(import.meta.url);
 let floraWriteInProgress = false;
-
-const LIB_FILES = {
-  'fast-push-blur': path.join(MOTION_LIBS_DIR, 'fast-push-blur', 'fast-push-blur.js'),
-  'directional-slide': path.join(MOTION_LIBS_DIR, 'directional-slide', 'directional-slide.js'),
-  'Cursor-Motion-Library': path.join(MOTION_LIBS_DIR, 'Cursor-Motion-Library', 'lib', 'motion.js'),
-  'player-presets': path.join(MOTION_LIBS_DIR, 'player-presets', 'player-presets.js'),
-  'screen-moire': path.join(MOTION_LIBS_DIR, 'screen-moire', 'screen-moire.js'),
-  'bg-presets': path.join(MOTION_LIBS_DIR, 'bg-presets', 'bg-presets.js'),
-};
 
 const LIB_LABELS = {
   'fast-push-blur': 'FastPushBlur · 推镜模糊',
@@ -58,36 +60,18 @@ const LIB_LABELS = {
   'tree-shadow': 'TreeShadow · 日光树影',
   'motion-core': 'MotionCore · 缓动核心',
   'preview-player': 'PreviewPlayer · 预览控制条',
+  'camera-motion': 'CameraMotion · 虚拟摄影机',
+  'film-optics': 'FilmOptics · 景深与电影质感',
 };
 
-const START_MARKER = '/* @STUDIO_PRESETS_START */';
-const END_MARKER = '/* @STUDIO_PRESETS_END */';
 const CFG_START = '/* @SCENE_CONFIG_START */';
 const CFG_END = '/* @SCENE_CONFIG_END */';
-const presetWrites = new Map();
+let presetWrite = Promise.resolve();
 const mediaDir = path.join(MOTION_LIBS_DIR, 'player-presets', 'media');
 const mediaTypes = new Map([
   ['image/png', '.png'], ['image/jpeg', '.jpg'], ['image/webp', '.webp'],
   ['image/gif', '.gif'], ['image/avif', '.avif'], ['video/mp4', '.mp4'], ['video/webm', '.webm'],
 ]);
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.wav': 'audio/wav',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.avif': 'image/avif',
-};
 
 function sendJson(res, status, payload) {
   res.writeHead(status, {
@@ -158,25 +142,6 @@ async function saveFloraAdjustments(req, res) {
   }
 }
 
-async function extractMarkedJson(filePath, startM, endM) {
-  const src = await readFile(filePath, 'utf8');
-  const sIdx = src.indexOf(startM);
-  const eIdx = src.indexOf(endM);
-  if (sIdx === -1 || eIdx === -1 || eIdx <= sIdx) return null;
-  const block = src.slice(sIdx + startM.length, eIdx);
-  const eqIdx = block.indexOf('=');
-  if (eqIdx === -1) return null;
-  let jsonLike = block.slice(eqIdx + 1).trim();
-  if (jsonLike.endsWith(';')) jsonLike = jsonLike.slice(0, -1).trim();
-  return JSON.parse(jsonLike);
-}
-
-async function extractPresetsFromFile(filePath) {
-  const data = await extractMarkedJson(filePath, START_MARKER, END_MARKER);
-  if (!data) throw new Error(`Missing @STUDIO_PRESETS markers in ${path.basename(filePath)}`);
-  return data;
-}
-
 function formatPresetsBlock(presetsObj) {
   const jsonLines = JSON.stringify(presetsObj, null, 2)
     .replaceAll(START_MARKER, '\\u002f' + START_MARKER.slice(1))
@@ -185,7 +150,7 @@ function formatPresetsBlock(presetsObj) {
   return `${START_MARKER}\n  const PRESETS = ${indented};\n  ${END_MARKER}`;
 }
 
-async function writePresetsToFile(libId, presetsObj) {
+async function writePresetAndCatalog(libId, presetsObj, registries) {
   const filePath = LIB_FILES[libId];
   if (!filePath || !existsSync(filePath)) throw new Error(`Unknown library: ${libId}`);
   if (!presetsObj || typeof presetsObj !== 'object' || Array.isArray(presetsObj)) {
@@ -201,20 +166,22 @@ async function writePresetsToFile(libId, presetsObj) {
 
   const nextSrc = src.slice(0, sIdx) + formatPresetsBlock(presetsObj) + src.slice(eIdx + END_MARKER.length);
   new vm.Script(nextSrc, { filename: path.basename(filePath) });
-  const temp = path.join(path.dirname(filePath), `.studio-${randomUUID()}.tmp`);
+  const catalog = await formatCatalog({ ...registries, [libId]: presetsObj });
+  await replaceFile(filePath, nextSrc);
   try {
-    await writeFile(temp, nextSrc, { encoding: 'utf8', flag: 'wx' });
-    await rename(temp, filePath);
-  } finally {
-    await rm(temp, { force: true }).catch(() => {});
+    await writeCatalog(catalog);
+  } catch (error) {
+    await replaceFile(filePath, src);
+    throw error;
   }
   return filePath;
 }
 
 async function savePreset({ lib, key, preset, presets }) {
   if (!Object.hasOwn(LIB_FILES, lib)) throw Object.assign(new Error('未知动效库。'), { status: 400 });
-  const task = (presetWrites.get(lib) ?? Promise.resolve()).catch(() => {}).then(async () => {
-    if (presets) return { file: await writePresetsToFile(lib, presets) };
+  const task = presetWrite.catch(() => {}).then(async () => {
+    const registries = await readRegistries();
+    if (presets) return { file: await writePresetAndCatalog(lib, presets, registries) };
     if (!/^[A-Z][A-Z0-9_]{1,79}$/.test(key ?? '') || !preset || Array.isArray(preset) || typeof preset !== 'object') {
       throw Object.assign(new Error('预设格式不正确。'), { status: 400 });
     }
@@ -223,18 +190,20 @@ async function savePreset({ lib, key, preset, presets }) {
     if (!label || label.length > 60 || !scenario || scenario.length > 200) {
       throw Object.assign(new Error('请填写中文风格名与一句话适用场景。'), { status: 400 });
     }
-    const current = await extractPresetsFromFile(LIB_FILES[lib]);
+    const current = registries[lib];
     const value = { ...preset, label, scenario };
     if (Object.hasOwn(current, key)) {
-      if (JSON.stringify(current[key]) === JSON.stringify(value)) return { key, preset: value };
+      if (JSON.stringify(current[key]) === JSON.stringify(value)) {
+        await writeCatalog(await formatCatalog(registries));
+        return { key, preset: value };
+      }
       throw Object.assign(new Error('这个预设标识已存在。'), { status: 409 });
     }
-    const file = await writePresetsToFile(lib, { ...current, [key]: value });
+    const file = await writePresetAndCatalog(lib, { ...current, [key]: value }, registries);
     return { file, key, preset: value };
   });
-  presetWrites.set(lib, task);
-  try { return await task; }
-  finally { if (presetWrites.get(lib) === task) presetWrites.delete(lib); }
+  presetWrite = task;
+  return task;
 }
 
 async function savePlayerMedia(req, res) {
@@ -415,10 +384,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && reqUrl.pathname === '/api/studio/presets') {
-      const data = {};
-      for (const [libId, fp] of Object.entries(LIB_FILES)) {
-        data[libId] = await extractPresetsFromFile(fp);
-      }
+      await presetWrite.catch(() => {});
+      const data = await readRegistries();
       const projects = reqUrl.searchParams.get('scope') === 'libraries' ? [] : await discoverProjects();
       sendJson(res, 200, { ok: true, presets: data, projects });
       return;
@@ -460,54 +427,32 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    let relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
-    if (relPath.endsWith('/')) relPath += 'index.html';
-    const filePath = path.resolve(AI_VIDEO_ROOT, relPath);
-    const relative = path.relative(AI_VIDEO_ROOT, filePath);
-    if (relative.startsWith('..' + path.sep) || relative === '..' || path.isAbsolute(relative)) {
-      res.writeHead(403);
-      res.end('Forbidden');
-      return;
-    }
-    const st = await stat(filePath).catch(() => null);
-    if (!st || !st.isFile()) {
-      res.writeHead(404);
-      res.end('Not found');
-      return;
-    }
-    const ext = path.extname(filePath).toLowerCase();
-    if (['.mp4', '.webm'].includes(ext)) {
-      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-      const start = range ? (range[1] ? Number(range[1]) : Math.max(0, st.size - Number(range[2]))) : 0;
-      const end = range?.[1] && range[2] ? Math.min(st.size - 1, Number(range[2])) : st.size - 1;
-      if (start > end || (req.headers.range && !range)) {
-        res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }).end();
-        return;
-      }
-      res.writeHead(range ? 206 : 200, {
-        'Content-Type': MIME[ext], 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes',
-        ...(range ? { 'Content-Range': `bytes ${start}-${end}/${st.size}` } : {}),
-      });
-      const stream = createReadStream(filePath, { start, end });
-      stream.on('error', (error) => res.destroy(error));
-      res.on('close', () => stream.destroy());
-      stream.pipe(res);
-      return;
-    }
-    const buf = await readFile(filePath);
-    res.writeHead(200, {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    res.end(buf);
+    return await serveWorkspaceFile(AI_VIDEO_ROOT, reqUrl.pathname, req, res);
   } catch (err) {
     if (!err.status) console.error('[studio error]', err);
     sendJson(res, err.status || 500, { ok: false, error: err.message });
   }
 });
 
+server.on('error', error => {
+  console.error(error.code === 'EADDRINUSE'
+    ? `Port ${PORT} is already in use. Stop the existing server or try --port=3458.`
+    : error.message);
+  process.exitCode = 1;
+});
+
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n  ✦ Motion Studio running at: http://127.0.0.1:${PORT}/motion-libs/studio/`);
-  console.log(`  ✦ Linked scene preview:     http://127.0.0.1:${PORT}/项目/gemini-neon-promo/scene/index.html\n`);
+  const studioUrl = `http://127.0.0.1:${PORT}/motion-libs/studio/`;
+  console.log(`\n  ✦ Motion Studio running at: ${studioUrl}`);
+  console.log(`  ✦ Starter preview:          http://127.0.0.1:${PORT}/项目/starter/scene/index.html`);
+  console.log(`  ✦ Gemini scene preview:     http://127.0.0.1:${PORT}/项目/gemini-neon-promo/scene/index.html\n`);
+  if (!process.argv.includes('--open')) return;
+  const opener = process.platform === 'win32'
+    ? spawn('rundll32.exe', ['url.dll,FileProtocolHandler', studioUrl], { stdio: 'ignore' })
+    : spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [studioUrl], { stdio: 'ignore' });
+  opener.on('error', () => console.log(`Open this address in your browser: ${studioUrl}`));
+  opener.on('exit', code => {
+    if (code) console.log(`Open this address in your browser: ${studioUrl}`);
+  });
+  opener.unref();
 });

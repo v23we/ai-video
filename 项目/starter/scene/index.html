@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>整片预览 · Motion Studio</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="stage" aria-label="成片画面">
+    <div id="camera">
+      <div id="background"></div>
+      <div id="performance">
+        <header class="title-block">
+          <p id="brand"></p>
+          <h1 id="title"></h1>
+          <p id="description"></p>
+        </header>
+        <div class="card-set">
+          <div id="menu" class="panel"></div>
+          <div class="panel screen">
+            <img id="screen-image" alt="" hidden>
+            <div id="highlight" aria-hidden="true"></div>
+            <strong id="status"></strong>
+            <span id="detail"></span>
+          </div>
+        </div>
+      </div>
+      <svg id="cursor" aria-hidden="true"></svg>
+    </div>
+    <div id="caption"></div>
+  </main>
+  <p id="load-error" role="alert" hidden></p>
+  <script src="/motion-libs/motion-core/motion-core.js"></script>
+  <script src="/motion-libs/camera-motion/camera-motion.js"></script>
+  <script src="/motion-libs/film-optics/film-optics.js"></script>
+  <script src="/motion-libs/Cursor-Motion-Library/lib/motion.js"></script>
+  <script src="/motion-libs/Cursor-Motion-Library/lib/apple-theme.js"></script>
+  <script src="/motion-libs/Cursor-Motion-Library/lib/shapes.js"></script>
+  <script src="/motion-libs/preview-player/beat-sheet.js"></script>
+  <script src="/motion-libs/preview-player/preview-player.js"></script>
+  <script src="/motion-libs/exporter/formats.js"></script>
+  <script src="./render.js"></script>
+</body>
+</html>

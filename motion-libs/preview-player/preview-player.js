@@ -57,6 +57,11 @@
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         user-select: none;
+        width: max-content;
+        max-width: calc(100vw - 28px);
+        box-sizing: border-box;
+        justify-content: center;
+        flex-wrap: wrap;
       }
       body.capture-mode .ml-preview-bar,
       body.capture-mode .ml-preview-toast {
@@ -90,10 +95,19 @@
         color: #A6F4B8;
       }
       .ml-preview-range {
-        width: 210px;
+        width: min(210px, 68vw);
         accent-color: #FF5A36;
         cursor: pointer;
       }
+      .ml-preview-track { position: relative; display: flex; align-items: center; }
+      .ml-preview-markers { position: absolute; inset: 0 9px auto; }
+      .ml-preview-marker {
+        position: absolute; top: -5px; width: 10px; height: 7px;
+        padding: 0; border: 0; border-radius: 2px;
+        transform: translateX(-50%); background: #ffd286; cursor: pointer;
+      }
+      .ml-preview-marker[data-kind="impact"], .ml-preview-marker[data-kind="cut"] { background: #ff765b; }
+      .ml-preview-btn[aria-pressed="true"] { border-color: #ff976f; color: #ffd7bc; }
       .ml-preview-time {
         min-width: 112px;
         text-align: center;
@@ -149,6 +163,8 @@
       autoplay: true,
       filenamePrefix: 'frame',
       serverEndpoint: '/api/screenshot',
+      markers: [],
+      soundtrack: null, // { src, volume }, resolved against the project by its preview entry point
     }, options || {});
 
     const params = new URLSearchParams(location.search);
@@ -160,8 +176,13 @@
     bar.className = 'ml-preview-bar';
     bar.innerHTML = `
       <button class="ml-preview-btn" data-role="play">${cfg.autoplay ? 'Pause' : 'Play'}</button>
-      <input class="ml-preview-range" data-role="range" type="range" min="0" max="${cfg.duration}" step="${(1 / cfg.fps).toFixed(6)}" value="0" />
+      <div class="ml-preview-track">
+        <input class="ml-preview-range" aria-label="预览时间" data-role="range" type="range" min="0" max="${cfg.duration}" step="${(1 / cfg.fps).toFixed(6)}" value="0" />
+        <div class="ml-preview-markers" data-role="markers" hidden></div>
+      </div>
       <span class="ml-preview-time" data-role="time">0.00s / ${cfg.duration.toFixed(2)}s</span>
+      <button class="ml-preview-btn ml-preview-btn--ghost" data-role="beats" aria-pressed="false" hidden>卡点</button>
+      <button class="ml-preview-btn ml-preview-btn--ghost" data-role="audio" aria-pressed="false" hidden>配乐</button>
       <button class="ml-preview-btn ml-preview-btn--ghost" data-role="shot" title="截屏保存当前帧 (快捷键 S)">📷 截屏</button>
       <button class="ml-preview-btn ml-preview-btn--ghost" data-role="dir" title="选择保存目录（选一次后每次截屏直接写入该目录）">📁 目录</button>
     `;
@@ -176,6 +197,10 @@
     const readout = bar.querySelector('[data-role="time"]');
     const btnShot = bar.querySelector('[data-role="shot"]');
     const btnDir = bar.querySelector('[data-role="dir"]');
+    const markers = bar.querySelector('[data-role="markers"]');
+    const btnBeats = bar.querySelector('[data-role="beats"]');
+    const btnAudio = bar.querySelector('[data-role="audio"]');
+    const audio = cfg.soundtrack?.src ? new Audio(cfg.soundtrack.src) : null;
 
     let playing = Boolean(cfg.autoplay);
     let curT = 0;
@@ -184,6 +209,36 @@
     let hasLocalServer = false;
     let toastTimer = null;
     let busyShot = false;
+    let audioEnabled = false;
+    let audioRequest = 0;
+
+    for (const { time, label, kind } of cfg.markers) {
+      if (!Number.isFinite(time) || time < 0 || time > cfg.duration) continue;
+      const marker = document.createElement('button');
+      marker.className = 'ml-preview-marker';
+      marker.type = 'button';
+      marker.style.left = 100 * time / cfg.duration + '%';
+      marker.dataset.kind = kind;
+      marker.title = `${time.toFixed(2)} s · ${label}`;
+      marker.setAttribute('aria-label', marker.title);
+      marker.onclick = () => { setPlaying(false); setTime(time); };
+      markers.append(marker);
+    }
+    btnBeats.hidden = !markers.childElementCount;
+    btnBeats.onclick = () => {
+      markers.hidden = !markers.hidden;
+      btnBeats.setAttribute('aria-pressed', String(!markers.hidden));
+    };
+    if (audio) {
+      btnAudio.hidden = false;
+      audio.volume = cfg.soundtrack.volume ?? 1;
+      audio.preload = 'metadata';
+      btnAudio.onclick = () => setAudio(!audioEnabled);
+      audio.addEventListener('error', () => {
+        setAudio(false);
+        showToast('无法读取项目配乐');
+      });
+    }
 
     function showToast(msg, ms = 2600) {
       toast.textContent = msg;
@@ -211,17 +266,42 @@
       btnDir.style.display = 'none';
     }
 
-    function setTime(t) {
+    function setAudio(enabled) {
+      audioEnabled = enabled;
+      btnAudio.setAttribute('aria-pressed', String(enabled));
+      syncAudio(true);
+    }
+
+    function syncAudio(force = false) {
+      if (!audio) return;
+      if (!playing || !audioEnabled || curT >= audio.duration) {
+        if (force || !audio.paused) { audioRequest++; audio.pause(); }
+        if (audioEnabled && force) audio.currentTime = Math.min(curT, audio.duration || curT);
+        return;
+      }
+      if (force || Math.abs(audio.currentTime - curT) > 0.09) audio.currentTime = curT;
+      if (!audio.paused) return;
+      const request = ++audioRequest;
+      audio.play().catch(() => {
+        if (request !== audioRequest) return;
+        setAudio(false);
+        showToast('配乐播放失败，请重新开启配乐');
+      });
+    }
+
+    function setTime(t, seekAudio = true) {
       curT = Math.max(0, Math.min(cfg.duration, t));
       cfg.renderAt(curT);
       range.value = String(curT);
       readout.textContent = `${curT.toFixed(2)}s / ${cfg.duration.toFixed(2)}s`;
+      syncAudio(seekAudio);
     }
 
     function setPlaying(next) {
       playing = next;
       btnPlay.textContent = playing ? 'Pause' : 'Play';
       lastNow = performance.now();
+      syncAudio(true);
     }
 
     btnPlay.addEventListener('click', () => setPlaying(!playing));
@@ -366,7 +446,7 @@
 
     // Keyboard shortcuts: Space (play/pause), Left/Right (1-frame step), S (screenshot)
     function onKeyDown(e) {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.target?.matches('input, textarea, select, button, [contenteditable]')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         setPlaying(!playing);
@@ -393,7 +473,8 @@
       const dt = (now - lastNow) / 1000;
       lastNow = now;
       if (playing) {
-        setTime((curT + dt) % cfg.duration);
+        const next = curT + dt;
+        setTime(next % cfg.duration, next >= cfg.duration);
       }
       rafId = requestAnimationFrame(tick);
     }
@@ -408,6 +489,10 @@
       destroy() {
         cancelAnimationFrame(rafId);
         window.removeEventListener('keydown', onKeyDown);
+        if (audio) {
+          audioRequest++;
+          audio.pause();
+        }
         bar.remove();
         toast.remove();
       },

@@ -1,0 +1,14 @@
+{
+  "bpm": 120,
+  "duration": 8,
+  "beatsPerBar": 4,
+  "firstBeatAt": 0,
+  "soundtrack": { "file": "soundtrack.wav", "volume": 0.8 },
+  "markers": [
+    { "id": "open", "bar": 1, "kind": "beat", "label": "产品入场" },
+    { "id": "follow", "bar": 2, "kind": "turn", "label": "跟拍操作" },
+    { "id": "tap", "bar": 2, "beat": 3, "kind": "impact", "label": "点击重音" },
+    { "id": "cut", "time": 4, "kind": "cut", "label": "切到结果" },
+    { "id": "endline", "bar": 4, "kind": "caption", "label": "收尾字幕" }
+  ]
+}
