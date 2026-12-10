@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>单指针动作参考</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="data/source-tracks.js" defer></script>
+  <script src="data/action-presets.js" defer></script>
+  <script src="lib/motion.js" defer></script>
+  <script src="../Cursor-Motion-Library/lib/motion.js" defer></script>
+  <script src="lib/actions.js" defer></script>
+  <script src="lib/shapes.js" defer></script>
+  <script src="cursor-drag-reference.js" defer></script>
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>单指针动作参考</h1>
+      <label for="pointer-name">姓名</label>
+      <input id="pointer-name" type="text" value="小明" maxlength="16" autocomplete="off">
+    </header>
+    <div class="navigation" aria-label="片段选择">
+      <select id="clip" aria-label="动作片段"></select>
+      <select id="marker" aria-label="跳到原片动作标记" hidden><option value="">选择动作标记</option></select>
+    </div>
+    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="带姓名框的单枚蓝色指针预览"></svg>
+    <section class="controls" aria-label="播放控制">
+      <div id="parameters" class="parameters">
+        <label>时长（秒） <input id="duration" type="number" min="0.08" max="20" step="0.01"></label>
+        <label>力度 <input id="strength" type="number" min="0" max="2" step="0.05"></label>
+        <label>姓名框延迟（毫秒） <input id="badge-delay" type="number" min="0" max="1000" step="1"></label>
+      </div>
+      <input id="frame" type="range" min="0" step="1" aria-label="预览帧">
+      <div class="toolbar">
+        <button id="play" type="button">播放</button>
+        <button id="previous" type="button">上一帧</button>
+        <button id="next" type="button">下一帧</button>
+        <select id="rate" aria-label="播放速度">
+          <option value="1">1×</option>
+          <option value="0.5">0.5×</option>
+          <option value="0.25">0.25×</option>
+        </select>
+        <output id="time" for="frame" aria-label="原视频时间"></output>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

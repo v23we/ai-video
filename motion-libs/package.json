@@ -8,6 +8,8 @@
     "./motion-curve-editor/style.css": "./motion-curve-editor/motion-curve-editor.css",
     "./motion-core": "./motion-core/motion-core.js",
     "./cursor-motion": "./Cursor-Motion-Library/lib/motion.js",
+    "./cursor-drag-reference": "./cursor-drag-reference/cursor-drag-reference.js",
+    "./cursor-drag-reference/actions": "./cursor-drag-reference/lib/actions.js",
     "./fast-push-blur": {
       "import": "./fast-push-blur/fast-push-blur.mjs",
       "require": "./fast-push-blur/fast-push-blur.js",
