@@ -39,12 +39,18 @@ node motion-libs/studio/server.mjs --open
 
 [全库预设总菜单](PRESET-CATALOG.md)随工作台每次保存自动更新，收录八个可编辑子库、独立背景预设及光标动作模板的标识、中文风格名、使用场景和调用方法。手动编辑库源码后，可以从仓库根目录运行 `node motion-libs/studio/preset-catalog.mjs` 重建。
 
+整片编排可同时调用复合行为、镜头配方和全局风格。机器可读索引可通过 `node motion-libs/studio/preset-catalog.mjs --json` 获取。 [Motion Director Skill](skills/motion-director/SKILL.md)
+
+标准项目用动作 ID 连接光标抵达、点击、卡片反馈和音乐卡点，用镜头 ID 定位修改范围。`director/project-cli.mjs` 支持剧本检查、镜头锁定和候选文件验证。预览与导出共用一个项目编译器。 [模板与导演命令](../项目/starter/README.md)
+
 整片由项目的 `renderAt(t)` 确定性出帧。导出需要 Node.js 22+、Chrome 或 Chromium，以及包含 `libx264` 的 FFmpeg。进入仓库根目录后运行：
 
 ```sh
 node motion-libs/exporter/render.mjs "项目/starter" --from 0 --to 2 --aspect 16:9
 node motion-libs/exporter/render.mjs "项目/starter" --from 5 --to 8 --aspect 9:16 --mute
 node motion-libs/exporter/render.mjs "项目/starter" --aspect 3:4 --out "项目/starter/out/social.mp4"
+node motion-libs/exporter/render.mjs "项目/starter" --shot interaction
+node motion-libs/exporter/render.mjs "项目/starter" --audit
 ```
 
 省略时间范围即导出全片。配乐默认从同一时间区间截取，`--mute` 导出无声，`--audio` 可指定临时替换音轨。可用 `CHROME_BIN`、`FFMPEG_BIN` 指定非标准位置的可执行文件。[FFmpeg 下载](https://ffmpeg.org/download.html)

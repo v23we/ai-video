@@ -47,6 +47,10 @@
     const events = preset.events.map(({ type, at, span, to: destination, ...details }) => {
       if (type === 'release') return { ...details, type: 'click', at: 0, press };
       const compiled = { ...details, type, at: warmup + at * baseDuration };
+      if (preset.strengthControl === 'drag' && type === 'drag') {
+        compiled.arc = (details.arc ?? 0) * strength;
+        compiled.anticipationAmount = (details.anticipationAmount ?? 0) * strength;
+      }
       if (span != null) compiled.duration = span * baseDuration;
       if (destination) {
         const [along, across] = destination;
@@ -57,9 +61,9 @@
     const sample = cursorMotion.compile({
       profile: 'recreation', start: from, duration: warmup + baseDuration, size, color, actions: events,
       physics: {
-        press, depth: (preset.depth ?? .16) * strength,
+        press, depth: preset.depth ?? .16,
         release: preset.recovery ?? .22, pressHz: 5.1, pressDamping: .38,
-        tilt: .023 * strength, verticalTilt: .35, maxAngle: 26, arc: 0,
+        tilt: .023 * (preset.strengthControl ? strength : 1), verticalTilt: .35, maxAngle: 26, arc: 0,
       },
     });
     const unit = size / 100;
@@ -70,10 +74,9 @@
         const t = clamp(Number.isFinite(time) ? time : 0, 0, duration);
         const state = sample(warmup + t * speed);
         const follow = sample(warmup + Math.max(0, t - badgeDelay) * speed);
-        const badgeScale = unit * (1 + (follow.scale - 1) * .34);
         return [{
           ...state, id: 'blue',
-          badge: { x: follow.x + 34 * unit, y: follow.y + 25 * unit, width: 140 * badgeScale, height: 72 * badgeScale },
+          badge: { x: follow.x + 34 * unit, y: follow.y + 25 * unit, width: 140 * unit, height: 72 * unit },
         }];
       },
     };

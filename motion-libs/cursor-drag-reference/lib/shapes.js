@@ -11,7 +11,9 @@
   const light = '#fffaf4';
   const font = 'system-ui, "Microsoft YaHei", sans-serif';
   const pointerPath = 'M5 13C4.5 5 11.5 1 17.5 6L71 52C78 58 76 67 68 68L48 69C39 69.5 34 73 29 80L18 94C13 100 5 97 5 90Z';
-  const variants = Object.freeze({ blue: '#3985ea' });
+  const variants = Object.freeze({
+    blue: '#367fee', orange: '#cd6f58', violet: '#7954f0', red: '#e54f60',
+  });
 
   function createCursor(parent, { label = defaultLabel } = {}) {
     const doc = parent.ownerDocument;
@@ -64,9 +66,7 @@
         background.setAttribute('fill', color);
         const left = box ? box.x : x + labelOffset[0] * unit;
         const top = box ? box.y : y + labelOffset[1] * unit;
-        const scaleX = box ? box.width / labelWidth : unit;
-        const scaleY = box ? box.height / labelHeight : unit;
-        badge.setAttribute('transform', `translate(${left} ${top}) scale(${scaleX} ${scaleY})`);
+        badge.setAttribute('transform', `translate(${left} ${top}) scale(${unit})`);
       },
       remove() { element.remove(); },
     };

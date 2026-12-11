@@ -8,8 +8,7 @@
     if (!response.ok) throw new Error('无法读取 ' + url.pathname);
     return response.json();
   }
-  const lastAt = (track, t) => track.findLast(item => item.time <= t);
-  const presetFor = (library, item) => ({ ...library.resolvePreset(item.preset), ...item.overrides });
+  const { lastAt, activeBehavior } = MotionProject;
   const params = new URLSearchParams(location.search);
   const capture = params.get('capture') === '1';
   const stage = $('stage');
@@ -17,10 +16,17 @@
   try {
     const project = await json(dataUrl('../project.json'));
     const beatsUrl = dataUrl(project.beats, dataUrl('../project.json'));
-    const [rawBeats, content, script] = await Promise.all([
+    const [rawBeats, content, script, locks] = await Promise.all([
       json(beatsUrl), json(dataUrl('./content.json')), json(dataUrl('./script.json')),
+      project.locks ? json(dataUrl(project.locks, dataUrl('../project.json'))) : { version: 1, shots: {} },
     ]);
     const beats = BeatSheet.parse(rawBeats);
+    const compiled = MotionProject.compile({ project, beats, content, script });
+    await MotionProject.checkLocks(compiled, locks);
+    if (compiled.style) MotionCreativeAssets.applyStyle(stage, compiled.style.id);
+    const { screens, captions, shots, impacts, focusEvents, look, cursor, byTarget } = compiled;
+    const selectedShot = !capture && params.get('shot');
+    const { from, to } = selectedShot ? MotionProject.windowFor(compiled, selectedShot) : { from: 0, to: beats.duration };
     const aspect = params.get('aspect') || project.aspect;
     if (!Object.hasOwn(VideoFormats, aspect)) throw new Error('不支持的画幅：' + aspect);
     const format = VideoFormats[aspect];
@@ -33,20 +39,6 @@
     }
     resize();
 
-    const compileTrack = (items = []) => items.map(item => ({ ...item, time: beats.timeOf(item.at) }))
-      .sort((a, b) => a.time - b.time);
-    const events = compileTrack(script.events);
-    const screens = events.filter(item => item.screen !== undefined);
-    const captions = events.filter(item => item.caption !== undefined);
-    if (screens[0]?.time !== 0) throw new Error('剧本需要从 0 秒指定首屏 screen。');
-    for (const item of screens) {
-      if (!Object.hasOwn(content.screens, item.screen)) throw new Error('找不到画面：' + item.screen);
-    }
-    for (const item of captions) {
-      if (item.caption !== null && !Object.hasOwn(content.captions, item.caption)) {
-        throw new Error('找不到字幕：' + item.caption);
-      }
-    }
     const images = new Map();
     await Promise.all(Object.values(content.screens).map(async screen => {
       if (!screen.image) return;
@@ -57,43 +49,41 @@
     }));
     await document.fonts.ready;
 
-    const shots = compileTrack(script.shots).map(item => ({ ...item, settings: presetFor(CameraMotion, item) }));
-    if (shots.some(shot => shot.settings.mode === 'shake')) throw new Error('微震请写到 events.shake。');
-    const impacts = events.filter(item => item.shake).map(item => {
-      const settings = CameraMotion.resolvePreset(item.shake);
-      if (settings.mode !== 'shake') throw new Error('events.shake 需要微震预设。');
-      return { time: item.time, settings };
-    });
-    const look = presetFor(FilmOptics, script.look || { preset: 'SUBTLE_FILM' });
-    const optics = FilmOptics.mount(look, { stage, background: $('background'), highlights: $('highlight') });
-    const focusEvents = [];
-    for (const item of events.filter(event => event.focus !== undefined)) {
-      if (!Number.isFinite(item.focus) || item.focus < 0 || item.focus > 1) throw new Error('focus 需要 0–1 的值。');
-      const previous = focusEvents.at(-1);
-      const from = previous ? FilmOptics.focusAt(item.time - previous.time, look, previous.from, previous.focus) : 0;
-      focusEvents.push({ ...item, from });
+    const optics = FilmOptics.mount(look, { stage, background: $('background'), highlights: $('highlight'), captions: $('caption') });
+    const glyph = cursor && CursorGlyphs.createCursor($('cursor'));
+    function cursorAt(t) {
+      if (!cursor) return [0.5, 0.5];
+      const { x, y } = cursor.sample(t);
+      return [x / 1000, y / 1000];
     }
 
-    let cursorTrack, glyph, show, hide;
-    if (script.cursor) {
-      const { start, actions, preset } = script.cursor;
-      const base = CursorMotion.resolvePreset(preset);
-      glyph = CursorGlyphs.createCursor($('cursor'));
-      show = beats.timeOf(script.cursor.show ?? 0);
-      hide = beats.timeOf(script.cursor.hide ?? beats.duration);
-      const cursorUnits = point => point.map(value => value * 1000);
-      cursorTrack = CursorMotion.compilePreset(preset, { clip: {
-        duration: beats.duration, start: cursorUnits(start),
-        actions: actions.map(item => ({
-          ...item, at: beats.timeOf(item.at), ease: item.ease || base.bezier, pressEase: item.pressEase || base.pressBezier,
-          ...(item.to ? { to: cursorUnits(item.to) } : {}),
-        })),
-      } });
-    }
-    function cursorAt(t) {
-      if (!cursorTrack) return [0.5, 0.5];
-      const { x, y } = cursorTrack(t);
-      return [x / 1000, y / 1000];
+    function renderBehaviors(t, cue, entry) {
+      for (const [target, track] of byTarget) {
+        const item = lastAt(track, t);
+        const frame = activeBehavior(item, t, cue.time) ? item.behavior.sample(Math.min(t - item.time, item.duration)) : null;
+        const [x, y] = frame?.translate ?? [0, 0];
+        const actor = target.startsWith('menu.') ? $('menu').children[Number(target.slice(5))] : $(target);
+        if (!actor) continue;
+        const entrance = target === 'performance' ? entry : 1;
+        actor.style.opacity = entrance * (frame?.opacity ?? 1);
+        actor.style.transform = frame || entrance !== 1
+          ? `translate(${x}%, ${y + (1 - entrance) * 3}%) rotate(${frame?.rotate ?? 0}deg) scale(${(frame?.scale ?? 1) * (frame?.scaleX ?? 1)}, ${(frame?.scale ?? 1) * (frame?.scaleY ?? 1)})`
+          : '';
+        actor.style.zIndex = frame?.zIndex ?? '';
+        actor.style.borderRadius = frame?.radius === undefined ? '' : frame.radius + '%';
+        actor.style.setProperty('--actor-emphasis', frame?.emphasis ?? 0);
+        if (target === 'card') {
+          const detail = $('detail');
+          const streaming = frame?.phase === 'streaming';
+          detail.toggleAttribute('data-streaming', streaming);
+          detail.textContent = frame?.phase === 'input' ? frame.prompt : frame?.phase === 'waiting' ? '正在生成…'
+            : frame?.text ?? content.screens[cue.screen].detail;
+          if (streaming) detail.scrollTop = (detail.scrollHeight - detail.clientHeight) * frame.scroll;
+          const progress = $('behavior-progress');
+          progress.hidden = frame?.progress === undefined;
+          if (!progress.hidden) progress.value = frame.progress;
+        }
+      }
     }
 
     let renderedScreen, renderedTime = 0;
@@ -121,38 +111,66 @@
         image.hidden = !src;
       }
       const entry = cue.enter ? MotionCore.easeOutCubic(MotionCore.clamp((t - cue.time) / cue.enter)) : 1;
-      $('performance').style.opacity = entry;
-      $('performance').style.transform = `translateY(${(1 - entry) * 3}%)`;
       const caption = lastAt(captions, t)?.caption;
       $('caption').textContent = content.captions[caption] ?? '';
+      renderBehaviors(t, cue, entry);
 
       const size = { width: stage.clientWidth, height: stage.clientHeight };
       if (glyph) {
-        const state = cursorTrack(t);
-        $('cursor').style.visibility = t >= show && t < hide ? 'visible' : 'hidden';
+        const state = cursor.sample(t);
+        $('cursor').style.visibility = t >= cursor.show && t < cursor.hide ? 'visible' : 'hidden';
         glyph.update({ ...state, x: state.x * size.width / 1000, y: state.y * size.height / 1000,
           size: Math.max(16, Math.min(size.width, size.height) * 0.045) }, t);
       }
       const shot = lastAt(shots, t);
       const frame = shot ? CameraMotion.evaluate(t - shot.time, shot.settings, {
-        from: shot.from, to: shot.to, cursorAt: local => cursorAt(shot.time + local),
+        from: shot.from, to: shot.to, tiltFrom: shot.tiltFrom, tiltTo: shot.tiltTo,
+        cursorAt: local => cursorAt(shot.time + local),
       }) : {};
       const impact = lastAt(impacts, t);
       if (impact) Object.assign(frame, CameraMotion.evaluate(t - impact.time, impact.settings));
-      CameraMotion.apply($('camera'), frame, size);
+      const camera = CameraMotion.apply($('camera'), frame, size);
       const focus = lastAt(focusEvents, t);
-      optics.renderAt(t, { focus: focus ? FilmOptics.focusAt(t - focus.time, look, focus.from, focus.focus) : 0 });
+      optics.renderAt(t, { camera, focus: focus ? FilmOptics.focusAt(t - focus.time, look, focus.from, focus.focus) : 0 });
     }
 
     window.renderAt = renderAt;
+    window.motionShots = compiled.windows;
+    window.inspectMotionFrame = () => {
+      const limit = stage.getBoundingClientRect();
+      const issues = [];
+      const controls = [
+        ['brand', '品牌'], ['title', '标题'], ['description', '说明'], ['status', '状态'],
+        ['detail', '卡片内容'], ['caption', '字幕'],
+      ];
+      for (const [id, label] of controls) {
+        const node = $(id);
+        if (!node.textContent.trim() || (id !== 'caption' && Number($('performance').style.opacity) < 0.25)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const bounds = node.hasAttribute('data-streaming') ? node.getBoundingClientRect() : range.getBoundingClientRect();
+        const outside = frame => bounds.left < frame.left - 2 || bounds.right > frame.right + 2 ||
+          bounds.top < frame.top - 2 || bounds.bottom > frame.bottom + 2;
+        if (outside(limit)) issues.push(label + '超出画幅');
+        const panel = node.closest('.panel');
+        if (panel && outside(panel.getBoundingClientRect())) issues.push(label + '被卡片边界裁切');
+      }
+      return issues;
+    };
     if (!capture) {
       addEventListener('resize', () => { resize(); renderAt(renderedTime); });
       PreviewPlayer.mount({
-        duration: beats.duration, fps: project.fps, stage, autoplay: false, renderAt, markers: beats.markers,
-        soundtrack: beats.soundtrack && { src: dataUrl(beats.soundtrack.file, beatsUrl).href, volume: beats.soundtrack.volume },
+        duration: to - from, timeOffset: from, fps: project.fps, stage, autoplay: false,
+        shots: compiled.windows.map(window => window.id).filter(Boolean), currentShot: selectedShot,
+        renderAt: t => renderAt(Math.min(from + t, to === beats.duration ? to : to - 1e-8)),
+        markers: beats.markers.filter(marker => marker.time >= from && (marker.time < to || to === beats.duration))
+          .map(marker => ({ ...marker, time: marker.time - from })),
+        soundtrack: beats.soundtrack && {
+          src: dataUrl(beats.soundtrack.file, beatsUrl).href, volume: beats.soundtrack.volume,
+        },
       });
     }
-    renderAt(0);
+    renderAt(from);
     window.animationReady = true;
   } catch (error) {
     $('load-error').textContent = error.message;

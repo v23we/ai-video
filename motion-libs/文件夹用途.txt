@@ -1,0 +1,125 @@
+﻿motion-libs 文件夹用途
+======================
+
+assets/
+  存放胶片灰尘和纸张纹理图片，供背景效果使用。
+
+bg-presets/
+  把网格、纸感、划痕、颗粒、树影组合成可直接挂载的背景主题。
+
+camera-motion/
+  提供虚拟摄影机的慢推、慢拉、光标跟拍、双焦点平摇和击点微震。
+
+Cursor-Motion-Library/
+  存放光标样式、原始动作轨迹和可复用的点击、悬停、拖拽模板。双击 index.html 可预览。
+
+Cursor-Motion-Library/data/
+  存放光标动作模板、动作索引和逐帧源轨数据。
+
+Cursor-Motion-Library/lib/
+  实现光标形状、动作编译、物理采样和逐帧回放。
+
+Cursor-Motion-Library/svg/
+  存放独立透明底光标 SVG 及热点坐标索引。
+
+Cursor-Motion-Library/vendor/
+  存放光标库使用的第三方资源。
+
+Cursor-Motion-Library/vendor/apple-cursor/
+  存放 Apple Cursor 上游主题素材。
+
+Cursor-Motion-Library/vendor/apple-cursor/configs/
+  存放上游光标主题的构建配置。
+
+Cursor-Motion-Library/vendor/apple-cursor/svg/
+  存放上游光标 SVG 图形和动画帧。
+
+Cursor-Motion-Library/vendor/apple-cursor/svg/left_ptr_watch/
+  存放箭头指针附带忙碌指示时的动画帧。
+
+Cursor-Motion-Library/vendor/apple-cursor/svg/wait/
+  存放等待状态的光标动画帧。
+
+cursor-drag-reference/
+  蓝色单指针动作库，含「小明」姓名框以及单击、拖拽、松手回弹等参数化模板。双击 index.html 可调参，原片另有对照入口。
+
+cursor-drag-reference/data/
+  存放独立动作参数，以及原片对照的逐帧轨迹和动作索引。
+
+cursor-drag-reference/lib/
+  存放参数化动作生成、原片采样以及指针和姓名框绘制代码。
+
+cursor-drag-reference/svg/
+  存放蓝色指针的独立透明底 SVG 和对齐坐标索引。
+
+Desktop-Static-Preview/
+  macOS Big Sur 静态桌面全景，显示日间海岸壁纸、菜单栏和 Dock。双击 index.html 可离线预览。
+
+Desktop-Static-Preview/assets/
+  存放当前使用的 Big Sur 日间壁纸 big-sur-day.jpg、原 Sonoma 壁纸和 Dock 图标。
+
+Desktop-Static-Preview/LICENSES/
+  存放随桌面素材保留的第三方许可文件。
+
+Desktop-Static-Preview/paint/
+  存放角色和插画的绘制代码。
+
+Desktop-Static-Preview/scenes/
+  存放办公和居家窗口的场景绘制代码。
+
+directional-slide/
+  提供向左、右、上、下的同向位移转场，可调前摇和抽帧。
+
+director/
+  负责编排动作与镜头时间线、编译视频项目、检查剧本和锁定镜头。
+
+exporter/
+  调用 Chromium 逐帧渲染，再由 FFmpeg 编码视频。支持按镜头、时间段和画幅导出。
+
+fast-push-blur/
+  提供随推镜速度变化的高斯模糊，用于单主体快速推进或双主体切换。
+
+film-optics/
+  提供背景对焦、暗角、高光柔化和胶片颗粒等镜头质感。
+
+motion-core/
+  提供缓动、插值、弹簧、闪烁和可复现随机数等底层函数。
+
+motion-curve-editor/
+  提供可复用的数值曲线和速度曲线编辑器，可拖动贝塞尔手柄和定位时间。
+
+player-presets/
+  提供 macOS 霓虹影院、4K 无边框和钛金属拟物等播放器外观预设。
+
+preview-player/
+  提供预览播放、暂停、逐帧和截图，并把音乐拍号或秒数换算为项目卡点。
+
+screen-moire/
+  用 WebGL2 模拟近景电子屏幕的 RGB 子像素和摩尔纹。
+
+skills/
+  存放供 AI 使用的视频编排技能和参考资料。
+
+skills/motion-director/
+  指导 AI 使用视频项目模板、动效预设和镜头配方编排整片。
+
+skills/motion-director/references/
+  存放镜头编排、动效表达和成片审查的参考说明。
+
+studio/
+  单动效调试工作台，可循环预览、调参数和曲线、另存预设并复制调用提示词。
+
+studio-grid-bg/
+  生成极简棚拍网格背景，包含十字定位点、暖灰纸感和颗粒。
+
+tree-shadow/
+  生成斜向日光下的矢量树叶半影和轻微风动。
+
+更多说明
+README.md：模块入口、工作台启动方法和导出命令。
+PRESET-CATALOG.md：可用预设、适用场景及调用方法。
+
+相关项目
+../项目/动画练习/Desktop-Static-Preview/index.html：静态桌面预览的项目原件。
+../项目/动画练习/Desktop-Drag-Animation/index.html：带桌面拖拽动画的版本。
+库内静态桌面入口为 Desktop-Static-Preview/index.html，当前壁纸位于 Desktop-Static-Preview/assets/big-sur-day.jpg。

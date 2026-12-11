@@ -18,6 +18,7 @@
   <main>
     <header>
       <h1>单指针动作参考</h1>
+      <div id="pointer-colors" class="colors" role="group" aria-label="指针颜色"></div>
       <label for="pointer-name">姓名</label>
       <input id="pointer-name" type="text" value="小明" maxlength="16" autocomplete="off">
     </header>
@@ -29,12 +30,15 @@
     <section class="controls" aria-label="播放控制">
       <div id="parameters" class="parameters">
         <label>时长（秒） <input id="duration" type="number" min="0.08" max="20" step="0.01"></label>
-        <label>力度 <input id="strength" type="number" min="0" max="2" step="0.05"></label>
+        <label>移动力度 <input id="strength" type="number" min="0" max="2" step="0.05" aria-describedby="strength-help"></label>
         <label>姓名框延迟（毫秒） <input id="badge-delay" type="number" min="0" max="1000" step="1"></label>
+        <p id="strength-help" class="parameter-help"></p>
       </div>
       <input id="frame" type="range" min="0" step="1" aria-label="预览帧">
       <div class="toolbar">
-        <button id="play" type="button">播放</button>
+        <button id="previous-action" type="button" aria-label="上一个动作" aria-keyshortcuts="ArrowLeft" title="上一个动作（←）">←</button>
+        <button id="play" type="button" aria-keyshortcuts="Space" title="播放或暂停（空格）">播放</button>
+        <button id="next-action" type="button" aria-label="下一个动作" aria-keyshortcuts="ArrowRight" title="下一个动作（→）">→</button>
         <button id="previous" type="button">上一帧</button>
         <button id="next" type="button">下一帧</button>
         <select id="rate" aria-label="播放速度">

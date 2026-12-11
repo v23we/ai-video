@@ -5,18 +5,42 @@
   const pointer = library.createCursor(byId('stage'));
   const slider = byId('frame');
   const name = byId('pointer-name');
+  const palette = window.CursorDragReferenceShapes.variants;
+  const colors = byId('pointer-colors');
+  let selectedColor = 'blue';
+  for (const [id, label] of Object.entries({ blue: '蓝色', orange: '橙色', violet: '紫色', red: '红色' })) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.color = id;
+    button.style.setProperty('--swatch', palette[id]);
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(id === selectedColor));
+    button.title = label;
+    button.addEventListener('click', () => {
+      selectedColor = id;
+      for (const choice of colors.children) {
+        choice.setAttribute('aria-pressed', String(choice.dataset.color === id));
+      }
+      render(frame);
+    });
+    colors.append(button);
+  }
   const play = byId('play');
   const previous = byId('previous');
   const next = byId('next');
   const rate = byId('rate');
   const time = byId('time');
   const clips = byId('clip');
+  const previousAction = byId('previous-action');
+  const nextAction = byId('next-action');
   const markers = byId('marker');
   const parameters = byId('parameters');
   const duration = byId('duration');
   const strength = byId('strength');
+  const strengthHelp = byId('strength-help');
   const badgeDelay = byId('badge-delay');
   const { clips: sections } = library.actionIndex;
+  const actionIds = library.actionPresets.map(({ id }) => id);
   let firstFrame = 0;
   let lastFrame = frameCount - 1;
   let preset;
@@ -43,7 +67,7 @@
     const integerFrame = Math.floor(frame);
     const local = template ? Math.min(frame / fps, template.duration) : frame / fps;
     const states = template ? template.at(local) : library.referenceAt(local);
-    pointer.update({ ...states[0], label: name.value.trim() });
+    pointer.update({ ...states[0], color: palette[selectedColor], label: name.value.trim() });
     slider.value = integerFrame;
     time.value = template ? `模板 ${local.toFixed(2)} s` : `原片 ${(integerFrame / fps).toFixed(2)} s`;
     slider.setAttribute('aria-valuetext', time.value);
@@ -73,11 +97,12 @@
   }
 
   function rebuildTemplate() {
-    if (![duration, strength, badgeDelay].every(input => input.value !== '' && input.validity.valid)) return;
+    const inputs = preset.strengthControl ? [duration, strength, badgeDelay] : [duration, badgeDelay];
+    if (!inputs.every(input => input.value !== '' && input.validity.valid)) return;
     pause();
     template = library.createAction(preset, {
       duration: duration.valueAsNumber,
-      strength: strength.valueAsNumber,
+      strength: preset.strengthControl ? strength.valueAsNumber : 1,
       badgeDelay: badgeDelay.valueAsNumber / 1000,
     });
     firstFrame = 0;
@@ -91,7 +116,10 @@
     pause();
     const id = clips.value;
     const clip = sections.find(item => item.id === id);
-    const isTemplate = library.actionPresets.some(item => item.id === id);
+    const actionIndex = actionIds.indexOf(id);
+    const isTemplate = actionIndex >= 0;
+    previousAction.disabled = actionIndex <= 0;
+    nextAction.disabled = !isTemplate || actionIndex === actionIds.length - 1;
     parameters.hidden = !isTemplate;
     markers.hidden = !clip;
     markers.replaceChildren(new Option('选择动作标记', ''));
@@ -99,6 +127,11 @@
       preset = library.getActionPreset(id);
       duration.value = preset.duration;
       strength.value = preset.strength ?? 1;
+      strength.closest('label').hidden = !preset.strengthControl;
+      strengthHelp.hidden = !preset.strengthControl;
+      strengthHelp.textContent = preset.strengthControl === 'drag'
+        ? '移动力度控制拖拽的前摇、路径弧度和指针倾斜。0 为直线拖动，1 为默认值。'
+        : '移动力度控制指针倾斜。0 关闭倾斜，1 为默认值。';
       badgeDelay.value = Math.round((preset.badgeDelay ?? .045) * 1000);
       rebuildTemplate();
       return;
@@ -112,6 +145,14 @@
       markers.add(new Option(`${(marker.frame / fps).toFixed(2)} s · ${marker.label}`, marker.frame));
     }
     render(firstFrame);
+  }
+
+  function stepAction(direction) {
+    const index = actionIds.indexOf(clips.value);
+    const target = actionIds[index + direction];
+    if (index < 0 || !target) return;
+    clips.value = target;
+    setClip();
   }
 
   play.addEventListener('click', () => {
@@ -132,6 +173,19 @@
   next.addEventListener('click', () => step(1));
   name.addEventListener('input', () => render(frame));
   clips.addEventListener('change', setClip);
+  previousAction.addEventListener('click', () => stepAction(-1));
+  nextAction.addEventListener('click', () => stepAction(1));
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, select, textarea'))) return;
+    const shortcuts = { ArrowLeft: previousAction, ArrowRight: nextAction, ' ': play };
+    const button = Object.hasOwn(shortcuts, event.key) ? shortcuts[event.key] : null;
+    if (!button || button.disabled) return;
+    event.preventDefault();
+    if (button === play && event.repeat) return;
+    button.click();
+  });
   for (const input of [duration, strength, badgeDelay]) input.addEventListener('change', rebuildTemplate);
   markers.addEventListener('change', () => {
     if (markers.value === '') return;

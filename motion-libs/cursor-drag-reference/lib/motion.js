@@ -34,7 +34,7 @@
 
   function stateFor(track, pointer, badge) {
     const [x, y, angle, scale] = pointer ?? [];
-    const box = badge && { x: badge[0], y: badge[1], width: badge[2], height: badge[3] };
+    const box = badge && { x: badge[0], y: badge[1], width: 140 * pointerSize / 100, height: 72 * pointerSize / 100 };
     return {
       id: track.id, color: track.color, x, y, angle, scale, size: pointerSize,
       visible: Boolean(pointer), badge: box,

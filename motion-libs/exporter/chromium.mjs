@@ -142,6 +142,13 @@ export async function openBrowser() {
         await delay(60);
       }
       return {
+        inspect(seconds) {
+          return evaluate(`(async () => {
+            if (typeof window.inspectMotionFrame !== "function") throw new Error("项目没有声明逐帧检查接口。");
+            await window.renderAt(${JSON.stringify(seconds)});
+            return window.inspectMotionFrame();
+          })()`);
+        },
         async frame(seconds) {
           await evaluate(`(async () => { await window.renderAt(${JSON.stringify(seconds)}); })()`);
           const { data } = await send('Page.captureScreenshot', {

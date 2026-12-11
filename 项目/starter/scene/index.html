@@ -18,11 +18,12 @@
         </header>
         <div class="card-set">
           <div id="menu" class="panel"></div>
-          <div class="panel screen">
+          <div id="card" class="panel screen">
             <img id="screen-image" alt="" hidden>
             <div id="highlight" aria-hidden="true"></div>
             <strong id="status"></strong>
             <span id="detail"></span>
+            <progress id="behavior-progress" max="1" hidden aria-label="任务进度"></progress>
           </div>
         </div>
       </div>
@@ -40,6 +41,10 @@
   <script src="/motion-libs/preview-player/beat-sheet.js"></script>
   <script src="/motion-libs/preview-player/preview-player.js"></script>
   <script src="/motion-libs/exporter/formats.js"></script>
+  <script src="/motion-libs/director/timeline.js"></script>
+  <script src="/motion-libs/director/behavior.js"></script>
+  <script src="/motion-libs/director/creative-assets.js"></script>
+  <script src="/motion-libs/director/project.js"></script>
   <script src="./render.js"></script>
 </body>
 </html>

@@ -1,6 +1,12 @@
 # 单指针动作库
 
-双击 [index.html](index.html) 打开单击模板。下拉菜单可选停驻、短拖、长拖、松手回弹等独立动作；面板可直接调整时长、力度和「小明」姓名框的跟随延迟。
+双击 [index.html](index.html) 打开单击模板。下拉菜单可选停驻、短拖、长拖、松手回弹等独立动作。面板可调整时长和「小明」姓名框的跟随延迟。
+
+滑入减速、短拖拽和长拖拽提供「移动力度」。拖拽的移动力度控制前摇、路径弧度和倾斜，抓取缩小和松手回弹使用模板自身的幅度。
+
+点顶部色块可切换蓝、橙、紫和红色，姓名框同步换色。蓝、橙、紫取自原片 19.10 秒的一帧，红色为搭配色。四种颜色的独立 SVG 位于 `svg/`。
+
+在同一指针尺寸和姓名下，姓名框及文字在播放中保持固定大小。原片对照使用姓名框的位置和可见状态。
 
 ## 模板怎么生成
 
@@ -26,12 +32,12 @@ const library = window.CursorDragReference;
 const pointer = library.createCursor(document.querySelector('svg'));
 
 const click = library.createAction('click', {
-  origin: [480, 260], duration: 0.32, strength: 0.8,
+  origin: [480, 260], duration: 0.32,
 });
 pointer.update(click.at(localTime)[0]);
 
 const drag = library.createDrag({
-  from: [120, 420], to: [840, 190], duration: 0.95, badgeDelay: 0.06,
+  from: [120, 420], to: [840, 190], duration: 0.95, badgeDelay: 0.06, strength: 0.8,
 });
 pointer.update(drag.at(localTime));
 ```

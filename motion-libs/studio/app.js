@@ -522,6 +522,13 @@
     }
   });
 
+  const query = new URLSearchParams(location.search);
+  function openRequestedAsset() {
+    const id = query.get('library');
+    const key = query.get('preset');
+    if (Object.hasOwn(modules, id) && Object.hasOwn(modules[id].registry, key)) switchLibrary(id, key);
+  }
+  openRequestedAsset();
   json('/api/studio/presets?scope=libraries').then(({ presets }) => {
     for (const [id, registry] of Object.entries(presets)) {
       if (!modules[id]) continue;
@@ -535,5 +542,6 @@
     renderControls();
     queueRender(true);
     connection(true);
+    openRequestedAsset();
   }).catch(() => { if (!online) connection(false); });
 })();

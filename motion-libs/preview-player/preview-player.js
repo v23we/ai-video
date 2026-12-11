@@ -108,6 +108,7 @@
       }
       .ml-preview-marker[data-kind="impact"], .ml-preview-marker[data-kind="cut"] { background: #ff765b; }
       .ml-preview-btn[aria-pressed="true"] { border-color: #ff976f; color: #ffd7bc; }
+      .ml-preview-shots { max-width: 12em; background: #292a30; color: inherit; border: 1px solid #646570; border-radius: 7px; padding: 4px; }
       .ml-preview-time {
         min-width: 112px;
         text-align: center;
@@ -165,6 +166,7 @@
       serverEndpoint: '/api/screenshot',
       markers: [],
       soundtrack: null, // { src, volume }, resolved against the project by its preview entry point
+      timeOffset: 0,
     }, options || {});
 
     const params = new URLSearchParams(location.search);
@@ -187,6 +189,21 @@
       <button class="ml-preview-btn ml-preview-btn--ghost" data-role="dir" title="选择保存目录（选一次后每次截屏直接写入该目录）">📁 目录</button>
     `;
     document.body.appendChild(bar);
+    if (cfg.shots?.length) {
+      const select = document.createElement('select');
+      select.className = 'ml-preview-shots';
+      select.setAttribute('aria-label', '镜头');
+      select.append(new Option('整片', ''));
+      for (const id of cfg.shots) select.append(new Option(id, id));
+      select.value = cfg.currentShot || '';
+      select.onchange = () => {
+        const url = new URL(location.href);
+        if (select.value) url.searchParams.set('shot', select.value);
+        else url.searchParams.delete('shot');
+        location.assign(url);
+      };
+      bar.prepend(select);
+    }
 
     const toast = document.createElement('div');
     toast.className = 'ml-preview-toast';
@@ -274,12 +291,13 @@
 
     function syncAudio(force = false) {
       if (!audio) return;
-      if (!playing || !audioEnabled || curT >= audio.duration) {
+      const audioTime = curT + cfg.timeOffset;
+      if (!playing || !audioEnabled || audioTime >= audio.duration) {
         if (force || !audio.paused) { audioRequest++; audio.pause(); }
-        if (audioEnabled && force) audio.currentTime = Math.min(curT, audio.duration || curT);
+        if (audioEnabled && force) audio.currentTime = Math.min(audioTime, audio.duration || audioTime);
         return;
       }
-      if (force || Math.abs(audio.currentTime - curT) > 0.09) audio.currentTime = curT;
+      if (force || Math.abs(audio.currentTime - audioTime) > 0.09) audio.currentTime = audioTime;
       if (!audio.paused) return;
       const request = ++audioRequest;
       audio.play().catch(() => {
@@ -409,7 +427,8 @@
       const wasPlaying = playing;
       if (wasPlaying) setPlaying(false);
       btnShot.textContent = '⏳ 截屏中...';
-      const filename = `${cfg.filenamePrefix}_${formatStamp(curT)}.png`;
+      const screenshotTime = curT + cfg.timeOffset;
+      const filename = `${cfg.filenamePrefix}_${formatStamp(screenshotTime)}.png`;
 
       try {
         if (hasLocalServer) {
@@ -418,7 +437,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              t: Number(curT.toFixed(4)),
+              t: Number(screenshotTime.toFixed(4)),
               pagePath: location.pathname,
               filename,
             }),

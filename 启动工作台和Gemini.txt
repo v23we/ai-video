@@ -11,10 +11,10 @@ Gemini 主片：http://127.0.0.1:3457/项目/gemini-neon-promo/scene/index.html
 端口占用时，在命令末尾加 --port=3458，地址里的端口也改为 3458。
 
 1. 在单动效工作台选库、循环试调，另存中文风格预设。需要单条配方时，点「复制 AI 提示词」。
-2. 复制「项目/starter」创建新项目。把 motion-libs/PRESET-CATALOG.md、audio/beats.json 和剧本交给 AI，按卡点 ID 编排入场、切镜、重击与字幕。
-3. 打开项目的 scene/index.html，用「卡点」和「配乐」检查节奏。在预览地址后加 ?aspect=9:16 或 ?aspect=3:4 核对构图。
+2. 复制「项目/starter」创建新项目。让 AI 读取 motion-libs/skills/motion-director/SKILL.md、全库总菜单、卡点表和剧本。使用镜头配方、复合行为及动作 ID 排出因果顺序，用 lockBeat 锁定音乐重音。
+3. 打开项目的 scene/index.html，用「镜头」「卡点」和「配乐」审片。已确认的镜头可用导演命令锁定，局部修改先校验候选剧本。在预览地址后加 ?aspect=9:16 或 ?aspect=3:4 核对构图。
 4. 使用公共工具试导出。需要 Chrome 或 Chromium 和 FFmpeg。在仓库根目录运行：
    node motion-libs/exporter/render.mjs "项目/starter" --from 0 --to 2 --aspect 9:16
-   导出完整视频时省略 --from 和 --to，导出无声版本时添加 --mute。
+   可用 --shot interaction 按镜头 ID 试片，添加 --mute 导出无声版本。用 --audit 抽查三种画幅的文字边界。
 
 项目配置和提示词示例见「项目/starter/README.md」。

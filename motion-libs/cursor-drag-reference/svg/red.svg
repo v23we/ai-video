@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="154" viewBox="0 0 208 154">
+  <title>red · 小明</title>
+  <g transform="translate(63 78)">
+    <rect width="140" height="72" rx="16" fill="#e54f60"/>
+    <text x="70" y="36" text-anchor="middle" dominant-baseline="central" fill="#fffaf4" font-family='system-ui, "Microsoft YaHei", sans-serif' font-size="39" font-weight="700">小明</text>
+  </g>
+  <path d="M5 13C4.5 5 11.5 1 17.5 6L71 52C78 58 76 67 68 68L48 69C39 69.5 34 73 29 80L18 94C13 100 5 97 5 90Z" fill="#e54f60" stroke="#fffaf4" stroke-width="7" stroke-linejoin="round"/>
+</svg>

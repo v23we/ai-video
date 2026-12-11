@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>macOS Big Sur · 静态桌面</title>
+  <link rel="stylesheet" href="fonts.css">
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #121923; color: #fff; }
+    body { min-height: 100vh; display: grid; place-items: center; }
+    canvas { display: block; width: min(100vw, 133.333vh); height: auto; }
+    output { position: fixed; left: 1rem; bottom: 1rem; font: 14px system-ui; }
+  </style>
+  <script src="config.js" defer></script>
+  <script src="desktop-state.js" defer></script>
+  <script src="static-camera.js" defer></script>
+  <script src="skin_kit.js" defer></script>
+  <script src="assets/dock-icons.js" defer></script>
+  <script src="skin_modern.js" defer></script>
+  <script src="static-preview.js" defer></script>
+</head>
+<body>
+  <canvas id="desktop" width="1440" height="1080" aria-label="macOS Big Sur 静态桌面，显示海岸壁纸、菜单栏和 Dock"></canvas>
+  <output id="status" role="status">正在绘制桌面…</output>
+</body>
+</html>

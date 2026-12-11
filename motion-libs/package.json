@@ -28,6 +28,10 @@
     "./screen-moire": "./screen-moire/screen-moire.js",
     "./camera-motion": "./camera-motion/camera-motion.js",
     "./film-optics": "./film-optics/film-optics.js",
-    "./beat-sheet": "./preview-player/beat-sheet.js"
+    "./beat-sheet": "./preview-player/beat-sheet.js",
+    "./director/timeline": "./director/timeline.js",
+    "./director/behavior": "./director/behavior.js",
+    "./director/creative-assets": "./director/creative-assets.js",
+    "./director/project": "./director/project.js"
   }
 }

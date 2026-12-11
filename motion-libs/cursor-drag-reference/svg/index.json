@@ -1,8 +1,35 @@
 [
   {
     "id": "blue",
-    "color": "#3985ea",
+    "color": "#367fee",
     "file": "blue.svg",
+    "alignmentCenter": [
+      29,
+      53
+    ]
+  },
+  {
+    "id": "orange",
+    "color": "#cd6f58",
+    "file": "orange.svg",
+    "alignmentCenter": [
+      29,
+      53
+    ]
+  },
+  {
+    "id": "violet",
+    "color": "#7954f0",
+    "file": "violet.svg",
+    "alignmentCenter": [
+      29,
+      53
+    ]
+  },
+  {
+    "id": "red",
+    "color": "#e54f60",
+    "file": "red.svg",
     "alignmentCenter": [
       29,
       53

@@ -1,16 +1,22 @@
 {
+  "style": "DARK_EDITORIAL",
   "look": { "preset": "SUBTLE_FILM", "overrides": { "blurPx": 10 } },
   "events": [
     { "at": "open", "screen": "intro", "enter": 0.45, "caption": "intro" },
-    { "at": "tap", "caption": "tap", "shake": "IMPACT_SHAKE", "focus": 1 },
+    { "id": "impact", "at": { "ref": "tap-button", "point": "start" }, "lockBeat": "tap", "caption": "tap", "shake": "IMPACT_SHAKE", "focus": 1 },
     { "at": "cut", "screen": "result", "caption": "result", "focus": 0.35 },
     { "at": "endline", "caption": "end" }
   ],
   "shots": [
-    { "at": "open", "preset": "SLOW_PUSH", "from": [0.5, 0.48], "to": [0.53, 0.53] },
-    { "at": "follow", "preset": "CURSOR_FOLLOW" },
-    { "at": "cut", "preset": "FOCUS_PAN", "from": [0.36, 0.55], "to": [0.63, 0.55] },
-    { "at": "endline", "preset": "SLOW_PULL", "overrides": { "duration": 2, "zoomFrom": 1.2 }, "from": [0.63, 0.55], "to": [0.5, 0.5] }
+    { "id": "opening", "at": "open", "preset": "SLOW_PUSH", "from": [0.5, 0.48], "to": [0.53, 0.53] },
+    { "id": "interaction", "at": "follow", "preset": "CURSOR_FOLLOW" },
+    { "id": "result", "at": "cut", "preset": "FOCUS_PAN", "from": [0.36, 0.55], "to": [0.63, 0.55] }
+  ],
+  "recipes": [
+    { "id": "outro", "at": "endline", "recipe": "BRAND_OUTRO", "duration": 2 }
+  ],
+  "behaviors": [
+    { "id": "card-feedback", "preset": "CLICK_FEEDBACK", "target": "card", "at": { "ref": "tap-button", "point": "start" } }
   ],
   "cursor": {
     "preset": "SOFT_CLICK",
@@ -18,8 +24,8 @@
     "show": "follow",
     "hide": "cut",
     "actions": [
-      { "type": "move", "at": "follow", "duration": 0.86, "to": [0.64, 0.59] },
-      { "type": "click", "at": "tap" }
+      { "id": "reach-card", "type": "move", "at": { "beat": "follow", "offset": 0.14 }, "duration": 0.86, "to": [0.64, 0.59] },
+      { "id": "tap-button", "type": "click", "at": { "ref": "reach-card", "point": "arrival" } }
     ]
   }
 }

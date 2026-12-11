@@ -3,6 +3,7 @@
   "clips": [
     {
       "id": "glide",
+      "strengthControl": "move",
       "title": "滑入减速",
       "duration": 0.74,
       "from": [340, 675],
@@ -52,6 +53,7 @@
     },
     {
       "id": "drag-short",
+      "strengthControl": "drag",
       "title": "短拖拽",
       "duration": 0.82,
       "from": [445, 560],
@@ -73,6 +75,7 @@
     },
     {
       "id": "drag-long",
+      "strengthControl": "drag",
       "title": "长拖拽",
       "duration": 1.35,
       "from": [320, 690],
@@ -147,19 +150,19 @@
     },
     {
       "id": "snap-follow",
-      "title": "瞬移与姓名框追随",
-      "duration": 0.7,
-      "from": [984, 470],
-      "to": [395, 575],
-      "badgeDelay": 0.08,
+      "title": "缓动移动与姓名框追随",
+      "duration": 0.74,
+      "from": [340, 675],
+      "to": [900, 425],
+      "badgeDelay": 0.052,
       "events": [
         {
           "type": "move",
-          "at": 0.27,
-          "span": 0.012,
+          "at": 0.06,
+          "span": 0.68,
           "to": [1, 0],
-          "ease": "linear",
-          "sway": 0.12
+          "ease": [0.45, 0, 0.35, 1],
+          "arc": -0.13
         }
       ]
     },
