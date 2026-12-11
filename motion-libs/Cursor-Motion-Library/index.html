@@ -1,65 +1,53 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>光标动作库</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="preview.css">
-<script src="lib/apple-theme.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cursor Motion Library</title>
+  <link rel="stylesheet" href="../cursor-drag-reference/preview.css">
+  <script src="lib/apple-theme.js" defer></script>
   <script src="lib/shapes.js" defer></script>
-<script src="lib/motion.js" defer></script>
-<script src="data/action-presets.js" defer></script>
-<script src="data/source-tracks.js" defer></script>
-<script src="preview.js" defer></script>
+  <script src="lib/motion.js" defer></script>
+  <script src="lib/parametric.js" defer></script>
+  <script src="data/independent-presets.js" defer></script>
+  <script src="lib/independent.js" defer></script>
+  <script src="../cursor-drag-reference/preview.js" defer></script>
+  <style>#stage { background: #f5f5f2; }</style>
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <svg class="brand-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v15l4.75-4.4 3 6.6 2.4-1.2-3-6.5H19L5 3Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>
-    <h1>光标动作库</h1>
-  </div>
-  <nav aria-label="视图">
-    <button id="motion-tab" class="tab" type="button" aria-pressed="true">动作预览</button>
-    <button id="gallery-tab" class="tab" type="button" aria-pressed="false">指针样式</button>
-  </nav>
-</header>
-<main>
-  <div id="motion-panel" class="workspace">
-    <section class="playback" aria-label="动画预览">
-      <div class="heading"><div id="clip-group"></div><h2 id="clip-title"></h2></div>
-      <div class="paper">
-        <svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="白底光标动画"><g id="stage-overlay" pointer-events="none"></g></svg>
+  <main>
+    <header>
+      <h1>Cursor Motion Library</h1>
+      <a class="page-link" href="test.html">Cursor Motion Test →</a>
+    </header>
+    <div class="navigation" aria-label="片段选择">
+      <select id="clip" aria-label="动作片段"></select>
+    </div>
+    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="单光标动作预览"></svg>
+    <section class="controls" aria-label="播放控制">
+      <div id="parameters" class="parameters">
+        <label>时长（秒） <input id="duration" type="number" min="0.08" max="20" step="0.01"></label>
+        <label>移动力度 <input id="strength" type="number" min="0" max="2" step="0.05" aria-describedby="strength-help"></label>
+        <p id="strength-help" class="parameter-help"></p>
+        <label hidden>浮动幅度（px） <input data-wiggle="amplitude" type="number" min="0" max="160" step="1" required></label>
+        <label hidden>频率（Hz） <input data-wiggle="frequency" type="number" min="0.1" max="4" step="0.05" required></label>
+        <label hidden>最大摆角（°） <input data-wiggle="tilt" type="number" min="0" max="45" step="1" required></label>
       </div>
-      <div class="scrubber">
-        <div id="ruler" class="ruler"><div id="range-marks"></div>
-          <input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="播放进度">
-        </div>
-        <div class="transport">
-          <button id="play" class="primary" type="button">播放</button>
-          <button id="play-all" type="button">连播全部</button>
-          <button id="restart" type="button" title="回到当前动作开头">重播</button>
-          <label class="loop"><input id="loop" type="checkbox" checked> 循环</label>
-          <select id="speed" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-          <output id="clock" for="seek"></output>
-        </div>
-        <p id="cue" class="cue" aria-live="off"></p>
+      <input id="frame" type="range" min="0" step="1" aria-label="预览帧">
+      <div class="toolbar">
+        <button id="previous-action" type="button" aria-label="上一个动作" aria-keyshortcuts="ArrowLeft" title="上一个动作（←）">←</button>
+        <button id="play" type="button" aria-keyshortcuts="Space" title="播放或暂停（空格）">播放</button>
+        <button id="next-action" type="button" aria-label="下一个动作" aria-keyshortcuts="ArrowRight" title="下一个动作（→）">→</button>
+        <button id="previous" type="button">上一帧</button>
+        <button id="next" type="button">下一帧</button>
+        <select id="rate" aria-label="播放速度">
+          <option value="1">1×</option>
+          <option value="0.5">0.5×</option>
+          <option value="0.25">0.25×</option>
+        </select>
+        <output id="time" for="frame" aria-label="动作时间"></output>
       </div>
     </section>
-    <aside class="sidebar" aria-label="片段和动作标注">
-      <div class="sidebar-top">
-        <label for="clip-select">选择片段</label>
-        <select id="clip-select"></select>
-        <button id="download" type="button">导出当前数据 JSON</button>
-      </div>
-      <div class="markers-heading"><h2>动作标注</h2><span id="marker-count"></span></div>
-      <div id="markers" class="markers"></div>
-    </aside>
-  </div>
-  <section id="gallery-panel" hidden aria-label="指针样式图鉴">
-    <div class="gallery-heading"><h2>指针样式</h2><p>macOS Sequoia 公开指针类型与工程扩展</p></div>
-    <div id="gallery"></div>
-  </section>
-</main>
+  </main>
 </body>
 </html>

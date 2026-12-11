@@ -1,0 +1,9 @@
+[
+  {
+    "id": "wiggle",
+    "title": "wiggle",
+    "duration": 4.8,
+    "from": [720, 540],
+    "wiggle": { "amplitude": 26, "frequency": 0.55, "tilt": 6 }
+  }
+]

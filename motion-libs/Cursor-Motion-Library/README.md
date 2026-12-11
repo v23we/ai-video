@@ -1,6 +1,12 @@
-# 光标动作库
+# Cursor Motion Library
 
-双击 `index.html` 就能离线看样片，无需安装依赖。白底画面仅显示光标，动作名和时间在预览区外。右侧标注可以跳到对应动作，随后按播放可循环该段。点击「连播全部」可按顺序观看，顶部「指针样式」打开图鉴。
+双击 [index.html](index.html) 打开独立动作模块。每个动作可单独播放、变速和逐帧预览。滑入减速和长短拖拽可调移动力度。空格播放或暂停，左右方向键切换动作。
+
+「wiggle」默认浮动幅度为 26 px、频率为 0.55 Hz、最大摆角为 6°。可在面板中调整，或调用 `createAction('wiggle', { wiggle: { amplitude: 20, frequency: 0.6, tilt: 4 } })`。
+
+独立接口为 `require('ai-video-motion-libs/cursor-actions')` 或浏览器的 `IndependentCursorActions`。调用 `createAction('drag-short', { duration: 0.8, strength: 0.5 }).at(0.3)[0]` 可得到指针状态，再交给 `CursorGlyphs.createCursor(svg).update(state)` 绘制。预设从同一份参数生成，修改参数后可运行 `node ../cursor-drag-reference/build-presets.mjs` 更新。
+
+既有光标图鉴和源轨工具位于 [catalog.html](catalog.html)。下表记录这些既有工具和脚本。
 
 ## 内容
 
@@ -13,7 +19,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `index.html` | 白底播放、循环、变速、逐帧、样式图鉴和 JSON 导出 |
+| `catalog.html` | 既有白底播放、样式图鉴和 JSON 导出工具 |
 | `data/action-presets.json` | 改动作起点、时间、曲线和触发标注 |
 | `data/action-index.json` | 查三部源工程的动作时间和源标识 |
 | `data/source-tracks.js` | 离线源轨数据，带逐帧状态 |

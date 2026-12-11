@@ -1,14 +1,16 @@
 (() => {
-  const library = window.CursorDragReference;
-  const { fps, frameCount } = library.info;
+  const library = window.IndependentCursorActions ?? window.CursorDragReference;
+  const { fps = 30, frameCount = 1 } = library.info ?? {};
   const byId = id => document.getElementById(id);
-  const pointer = library.createCursor(byId('stage'));
+  const pointer = library.createCursor
+    ? library.createCursor(byId('stage'))
+    : window.CursorGlyphs.createCursor(byId('stage'));
   const slider = byId('frame');
   const name = byId('pointer-name');
-  const palette = window.CursorDragReferenceShapes.variants;
+  const palette = window.CursorDragReferenceShapes?.variants;
   const colors = byId('pointer-colors');
   let selectedColor = 'blue';
-  for (const [id, label] of Object.entries({ blue: '蓝色', orange: '橙色', violet: '紫色', red: '红色' })) {
+  for (const [id, label] of Object.entries(colors ? { blue: '蓝色', orange: '橙色', violet: '紫色', red: '红色' } : {})) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.color = id;
@@ -38,8 +40,9 @@
   const duration = byId('duration');
   const strength = byId('strength');
   const strengthHelp = byId('strength-help');
+  const wiggleInputs = [...parameters.querySelectorAll('[data-wiggle]')];
   const badgeDelay = byId('badge-delay');
-  const { clips: sections } = library.actionIndex;
+  const sections = library.actionIndex?.clips ?? [];
   const actionIds = library.actionPresets.map(({ id }) => id);
   let firstFrame = 0;
   let lastFrame = frameCount - 1;
@@ -59,7 +62,8 @@
   for (const clip of sections) {
     referenceGroup.append(new Option(`${clip.sourceStart.toFixed(2)} s · ${clip.title}`, clip.id));
   }
-  clips.append(templatesGroup, referenceGroup);
+  clips.append(templatesGroup);
+  if (library.actionIndex) clips.append(referenceGroup);
   clips.value = 'click';
 
   function render(value) {
@@ -67,7 +71,7 @@
     const integerFrame = Math.floor(frame);
     const local = template ? Math.min(frame / fps, template.duration) : frame / fps;
     const states = template ? template.at(local) : library.referenceAt(local);
-    pointer.update({ ...states[0], color: palette[selectedColor], label: name.value.trim() });
+    pointer.update({ ...states[0], color: palette?.[selectedColor], label: name?.value.trim() }, local);
     slider.value = integerFrame;
     time.value = template ? `模板 ${local.toFixed(2)} s` : `原片 ${(integerFrame / fps).toFixed(2)} s`;
     slider.setAttribute('aria-valuetext', time.value);
@@ -97,13 +101,17 @@
   }
 
   function rebuildTemplate() {
-    const inputs = preset.strengthControl ? [duration, strength, badgeDelay] : [duration, badgeDelay];
+    const inputs = [duration];
+    if (preset.strengthControl) inputs.push(strength);
+    if (preset.wiggle) inputs.push(...wiggleInputs);
+    if (badgeDelay) inputs.push(badgeDelay);
     if (!inputs.every(input => input.value !== '' && input.validity.valid)) return;
     pause();
     template = library.createAction(preset, {
       duration: duration.valueAsNumber,
       strength: preset.strengthControl ? strength.valueAsNumber : 1,
-      badgeDelay: badgeDelay.valueAsNumber / 1000,
+      badgeDelay: badgeDelay ? badgeDelay.valueAsNumber / 1000 : undefined,
+      wiggle: preset.wiggle && Object.fromEntries(wiggleInputs.map(input => [input.dataset.wiggle, input.valueAsNumber])),
     });
     firstFrame = 0;
     lastFrame = Math.ceil(template.duration * fps);
@@ -121,18 +129,24 @@
     previousAction.disabled = actionIndex <= 0;
     nextAction.disabled = !isTemplate || actionIndex === actionIds.length - 1;
     parameters.hidden = !isTemplate;
-    markers.hidden = !clip;
-    markers.replaceChildren(new Option('选择动作标记', ''));
+    if (markers) {
+      markers.hidden = !clip;
+      markers.replaceChildren(new Option('选择动作标记', ''));
+    }
     if (isTemplate) {
       preset = library.getActionPreset(id);
       duration.value = preset.duration;
       strength.value = preset.strength ?? 1;
       strength.closest('label').hidden = !preset.strengthControl;
       strengthHelp.hidden = !preset.strengthControl;
+      for (const input of wiggleInputs) {
+        input.closest('label').hidden = !preset.wiggle;
+        if (preset.wiggle) input.value = preset.wiggle[input.dataset.wiggle];
+      }
       strengthHelp.textContent = preset.strengthControl === 'drag'
         ? '移动力度控制拖拽的前摇、路径弧度和指针倾斜。0 为直线拖动，1 为默认值。'
         : '移动力度控制指针倾斜。0 关闭倾斜，1 为默认值。';
-      badgeDelay.value = Math.round((preset.badgeDelay ?? .045) * 1000);
+      if (badgeDelay) badgeDelay.value = Math.round((preset.badgeDelay ?? .045) * 1000);
       rebuildTemplate();
       return;
     }
@@ -171,7 +185,7 @@
   });
   previous.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
-  name.addEventListener('input', () => render(frame));
+  name?.addEventListener('input', () => render(frame));
   clips.addEventListener('change', setClip);
   previousAction.addEventListener('click', () => stepAction(-1));
   nextAction.addEventListener('click', () => stepAction(1));
@@ -186,8 +200,8 @@
     if (button === play && event.repeat) return;
     button.click();
   });
-  for (const input of [duration, strength, badgeDelay]) input.addEventListener('change', rebuildTemplate);
-  markers.addEventListener('change', () => {
+  for (const input of [duration, strength, badgeDelay, ...wiggleInputs]) input?.addEventListener('change', rebuildTemplate);
+  markers?.addEventListener('change', () => {
     if (markers.value === '') return;
     pause();
     render(Number(markers.value));

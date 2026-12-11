@@ -26,6 +26,7 @@ header,
 }
 
 header { margin-bottom: 12px; }
+.page-link { color: #a8cafa; font-size: 13px; }
 .colors { display: flex; gap: 8px; }
 .colors button {
   width: 24px;

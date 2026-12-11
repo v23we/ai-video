@@ -11,7 +11,7 @@ camera-motion/
   提供虚拟摄影机的慢推、慢拉、光标跟拍、双焦点平摇和击点微震。
 
 Cursor-Motion-Library/
-  存放光标样式、原始动作轨迹和可复用的点击、悬停、拖拽模板。双击 index.html 可预览。
+  双击 index.html 打开可独立播放和调参的九个光标动作。既有光标图鉴和源轨工具在 catalog.html。
 
 Cursor-Motion-Library/data/
   存放光标动作模板、动作索引和逐帧源轨数据。

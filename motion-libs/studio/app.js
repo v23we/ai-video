@@ -262,6 +262,7 @@
       button.setAttribute('aria-current', String(button.dataset.library === library));
     }
     $('assist').hidden = library !== CURSOR;
+    $('independent-cursor').hidden = library !== CURSOR;
     $('compare').hidden = library !== SLIDE && library !== PUSH;
     for (const button of $('compare').querySelectorAll('button')) {
       const id = button.dataset.library;

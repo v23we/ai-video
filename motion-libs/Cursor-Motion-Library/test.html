@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cursor Motion Test</title>
+  <link rel="stylesheet" href="../cursor-drag-reference/preview.css">
+  <style>
+    main { width: min(100%, 900px, calc(133.33svh - 350px)); }
+    #stage { background: #f5f5f2; }
+    .event-editor { position: relative; margin-top: 14px; }
+    .timeline-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .timeline-scroll { overflow-x: auto; margin-top: 8px; padding-bottom: 6px; }
+    .timeline { position: relative; min-width: 100%; }
+    .ruler { position: relative; height: 22px; color: #bcc0ca; font-size: 11px; cursor: ew-resize; touch-action: none; }
+    .ruler span { position: absolute; border-left: 1px solid #4b4e59; padding-left: 3px; white-space: nowrap; }
+    .event-track { display: flex; background: #24262e; border-radius: 5px; }
+    .event-track button { box-sizing: border-box; flex: none; min-width: 0; padding: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 3px; background: #29476a; }
+    .event-track .click-event { background: #775427; }
+    .event-track .hold-event { background: #424550; }
+    .event-track .wiggle-event { background: #4d3e74; }
+    .event-track button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
+    .timeline-lanes { display: grid; grid-template-columns: 64px minmax(0, 1fr); row-gap: 4px; align-items: center; }
+    .lane-label { color: #bcc0ca; font-size: 12px; }
+    .timeline-lanes .ruler { grid-column: 2; }
+    .event-track button { touch-action: none; }
+    .overlay-track { position: relative; min-height: 34px; cursor: crosshair; }
+    .overlay-track button { position: absolute; inset-block: 0; background: #262934; }
+    .overlay-track button.has-effect { z-index: 1; cursor: grab; background: #4d3e74; }
+    .overlay-track button[aria-pressed="true"] { z-index: 2; }
+    .overlay-track button:hover:not(:disabled) { background: #343947; }
+    .playhead { position: absolute; top: 4px; bottom: 0; z-index: 1; width: 1px; background: #a8cafa; pointer-events: none; }
+    .playhead-handle { position: absolute; top: 0; left: 50%; width: 13px; height: 13px; background: #a8cafa; border-radius: 3px; transform: translateX(-50%); cursor: ew-resize; pointer-events: auto; touch-action: none; }
+    .event-popup { position: absolute; bottom: calc(100% + 6px); z-index: 2; width: min(390px, 100%); max-height: 58vh; overflow: auto; padding: 8px 10px; box-sizing: border-box; background: #24262e; border: 1px solid #5b6170; border-radius: 8px; box-shadow: 0 6px 24px #0008; }
+    .event-popup header:not([hidden]) { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 13px; }
+    .event-popup.compact-event { width: min(230px, 100%); }
+    .event-popup header button { min-height: 24px; padding: 1px 6px; font-size: 12px; }
+    .event-popup label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .event-fields:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 5px 12px; }
+    #event-numbers:not([hidden]), #effect-offset:not([hidden]), #event-wiggle:not([hidden]) { display: contents; }
+    .scrub-field { display: inline-flex; position: relative; }
+    .scrub-field input { width: calc(var(--number-ch, 4) * 1ch + 36px); min-height: 27px; padding: 2px 28px 2px 6px; appearance: textfield; font-variant-numeric: tabular-nums; }
+    .scrub-field input::-webkit-inner-spin-button,
+    .scrub-field input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+    .duration-grip { position: absolute; top: 1px; right: 1px; bottom: 1px; display: grid; place-items: center; width: 23px; cursor: ew-resize; touch-action: none; user-select: none; border-left: 1px solid #4b4e59; border-radius: 0 5px 5px 0; }
+    .duration-grip:hover, .duration-grip:active { background: #343947; }
+    .effect-categories h3 { margin: 9px 0 5px; font-size: 12px; color: #bcc0ca; }
+    .effect-categories h3:first-child { margin-top: 0; }
+    .effect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .effect-options button { padding-inline: 3px; }
+    .effect-options [aria-pressed="true"] { border-color: #92bbfa; }
+  </style>
+  <script src="lib/apple-theme.js" defer></script>
+  <script src="lib/shapes.js" defer></script>
+  <script src="lib/motion.js" defer></script>
+  <script src="lib/parametric.js" defer></script>
+  <script src="data/independent-presets.js" defer></script>
+  <script src="lib/independent.js" defer></script>
+  <script src="test-sequence.js" defer></script>
+  <script src="test-preview.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Cursor Motion Test</h1>
+      <a class="page-link" href="index.html">← Cursor Motion Library</a>
+    </header>
+    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="光标依次滑到四角，朝向中心并点击，最后回到中心"></svg>
+    <section class="controls" aria-label="播放控制">
+      <input id="frame" type="range" min="0" max="450" step="1" value="0" aria-label="预览帧">
+      <div class="toolbar">
+        <button id="play" type="button" aria-keyshortcuts="Space">播放</button>
+        <button id="restart" type="button">重播</button>
+        <output id="time" for="frame" aria-label="动作时间"></output>
+      </div>
+    </section>
+    <section class="event-editor" aria-labelledby="timeline-title">
+      <div class="timeline-heading">
+        <strong id="timeline-title">事件时间轴</strong>
+        <button id="reset-durations" type="button">恢复默认时长</button>
+      </div>
+      <div id="timeline-scroll" class="timeline-scroll">
+        <div id="timeline" class="timeline timeline-lanes">
+          <div id="ruler" class="ruler" aria-hidden="true"></div>
+          <span class="lane-label">叠加效果</span>
+          <div id="overlay-events" class="event-track overlay-track" role="group" tabindex="0" aria-label="叠加效果，点击空白处添加 wiggle"></div>
+          <span class="lane-label">主事件</span>
+          <div id="events" class="event-track" role="group" aria-label="主事件"></div>
+          <div id="playhead" class="playhead">
+            <div id="playhead-handle" class="playhead-handle" role="slider" tabindex="0" aria-label="时间轴播放头" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0" title="按住拖动以预览"></div>
+          </div>
+        </div>
+      </div>
+      <div id="event-popup" class="event-popup" role="dialog" aria-label="事件编辑" hidden>
+        <header id="event-popup-heading">
+          <strong id="event-name"></strong>
+          <div id="effect-actions" hidden>
+            <button id="remove-effect" type="button">移除</button>
+          </div>
+        </header>
+        <div id="effect-choice" hidden>
+          <div id="effect-categories" class="effect-categories"></div>
+        </div>
+        <div id="event-fields" class="event-fields">
+        <div id="event-numbers">
+          <label>时长（秒） <input id="event-duration" type="number" min="0.05" max="30" step="0.01" required></label>
+          <div id="effect-offset" hidden><label>开始时间（秒） <input id="overlay-offset" type="number" min="0" step="0.01" required></label></div>
+        </div>
+        <div id="event-wiggle" hidden>
+          <label>浮动幅度（px） <input data-wiggle="amplitude" type="number" min="0" max="160" step="1" required></label>
+          <label>频率（Hz） <input data-wiggle="frequency" type="number" min="0.1" max="4" step="0.05" required></label>
+          <label>最大摆角（°） <input data-wiggle="tilt" type="number" min="0" max="45" step="1" required></label>
+        </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -10,7 +10,7 @@
 | **虚拟摄影机** | `camera-motion/camera-motion.js` | `window.CameraMotion` | 慢推、慢拉、限幅光标跟拍、双焦点平摇和击点微震，独立采样摄影机 |
 | **景深与电影质感** | `film-optics/film-optics.js` | `window.FilmOptics` | 独立背景层对焦、暗角、局部高光柔化和确定性颗粒 |
 | **曲线编辑器组件** | [motion-curve-editor](motion-curve-editor/README.md) | `window.MotionCurveEditor` | 共用值图、速度图、贝塞尔手柄和时间定位，可接入新动效预览页 |
-| **光标动作库** | `Cursor-Motion-Library/index.html` | 浏览器预览 | 光标样式、交互预设和可复用的动作数据 |
+| **光标动作库** | [独立光标动作](Cursor-Motion-Library/index.html) | `window.IndependentCursorActions` | 可独立播放和调参的光标动作，包含呼吸浮动 |
 | **单指针动作库** | [cursor-drag-reference](cursor-drag-reference/README.md) | `window.CursorDragReference` | 参数化单击、拖拽和回弹模板、可改名的姓名框以及独立的原片对照 |
 | **背景主题预设包** | `bg-presets/bg-presets.js` | `window.BgPresets` | 一行挂载整套背景预设（网格 + 纸感 + 划痕 + 颗粒 + 树影），附带 `bg-presets/preview.html` |
 | **播放器组件预设包** | `player-presets/player-presets.js` | `window.PlayerPresets` | 一行挂载 macOS 霓虹影院 / 4K 无边框 / 钛金属拟物播放器（支持自定义文字/图片/视频），附带 `player-presets/preview.html` |
