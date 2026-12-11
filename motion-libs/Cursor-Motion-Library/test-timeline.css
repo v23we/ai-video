@@ -1,0 +1,51 @@
+#stage { background: #f5f5f2; }
+.event-editor { position: relative; margin-top: 14px; }
+.timeline-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.timeline-scroll { overflow-x: auto; margin-top: 8px; padding-bottom: 6px; }
+.timeline { position: relative; min-width: 100%; }
+.ruler { position: relative; height: 22px; color: #bcc0ca; font-size: 11px; cursor: ew-resize; touch-action: none; }
+.ruler span { position: absolute; border-left: 1px solid #4b4e59; padding-left: 3px; white-space: nowrap; }
+.event-track { display: flex; background: #24262e; border-radius: 5px; }
+.event-track button { box-sizing: border-box; flex: none; min-width: 0; padding: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 3px; background: #29476a; }
+.event-track .click-event { background: #775427; }
+.event-track .hold-event { background: #424550; }
+.event-track button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
+.timeline-lanes { display: grid; grid-template-columns: 64px minmax(0, 1fr); row-gap: 4px; align-items: center; }
+.lane-label { color: #bcc0ca; font-size: 12px; }
+.timeline-lanes .ruler { grid-column: 2; }
+.event-track button { touch-action: none; }
+.overlay-track { position: relative; min-height: 34px; cursor: crosshair; }
+.overlay-track button { position: absolute; inset-block: 0; background: #262934; }
+.overlay-track button.has-effect { z-index: 1; cursor: grab; background: #4d3e74; }
+.overlay-track button[aria-pressed="true"] { z-index: 2; }
+.overlay-track button:hover:not(:disabled) { background: #343947; }
+.playhead { position: absolute; top: 4px; bottom: 0; z-index: 1; width: 1px; background: #a8cafa; pointer-events: none; }
+.playhead-handle { position: absolute; top: 0; left: 50%; width: 13px; height: 13px; background: #a8cafa; border-radius: 3px; transform: translateX(-50%); cursor: ew-resize; pointer-events: auto; touch-action: none; }
+.event-popup { position: absolute; bottom: calc(100% + 6px); z-index: 2; width: min(390px, 100%); max-height: 58vh; overflow: auto; padding: 8px 10px; box-sizing: border-box; background: #24262e; border: 1px solid #5b6170; border-radius: 8px; box-shadow: 0 6px 24px #0008; }
+.event-popup header:not([hidden]) { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 13px; }
+.event-popup.compact-event { width: min(230px, 100%); }
+.event-popup header button { min-height: 24px; padding: 1px 6px; font-size: 12px; }
+.event-popup label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.event-fields:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 5px 12px; }
+#event-numbers:not([hidden]), #effect-offset:not([hidden]), #event-wiggle:not([hidden]) { display: contents; }
+.effect-categories h3 { margin: 9px 0 5px; font-size: 12px; color: #bcc0ca; }
+.effect-categories h3:first-child { margin-top: 0; }
+.effect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.effect-options button { padding-inline: 3px; }
+.effect-options [aria-pressed="true"] { border-color: #92bbfa; }
+
+main { width: min(100%, 1080px); }
+.test-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(145px, 200px); gap: 14px; }
+#stage { aspect-ratio: 4 / 3; align-self: start; }
+.event-library { min-width: 0; padding: 10px; background: #20222a; border: 1px solid #373941; border-radius: 8px; }
+.event-library h2 { margin: 0 0 6px; font-size: 15px; }
+.event-library p { margin: 0 0 8px; color: #bcc0ca; font-size: 12px; }
+#event-library { display: grid; gap: 5px; }
+#event-library button { min-height: 30px; padding: 3px 5px; text-align: left; cursor: grab; }
+#events { position: relative; min-height: 34px; }
+#events button[draggable="true"] { cursor: copy; }
+#events[data-drop]::after { content: ''; position: absolute; inset-block: 0; left: var(--event-drop); width: 3px; z-index: 3; background: #a8cafa; pointer-events: none; }
+@media (max-width: 480px) {
+  .test-workspace { grid-template-columns: minmax(0, 1fr) 120px; gap: 6px; }
+  .event-library { padding: 5px; }
+}

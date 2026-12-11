@@ -5,57 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cursor Motion Test</title>
   <link rel="stylesheet" href="../cursor-drag-reference/preview.css">
-  <style>
-    main { width: min(100%, 900px, calc(133.33svh - 350px)); }
-    #stage { background: #f5f5f2; }
-    .event-editor { position: relative; margin-top: 14px; }
-    .timeline-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .timeline-scroll { overflow-x: auto; margin-top: 8px; padding-bottom: 6px; }
-    .timeline { position: relative; min-width: 100%; }
-    .ruler { position: relative; height: 22px; color: #bcc0ca; font-size: 11px; cursor: ew-resize; touch-action: none; }
-    .ruler span { position: absolute; border-left: 1px solid #4b4e59; padding-left: 3px; white-space: nowrap; }
-    .event-track { display: flex; background: #24262e; border-radius: 5px; }
-    .event-track button { box-sizing: border-box; flex: none; min-width: 0; padding: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 3px; background: #29476a; }
-    .event-track .click-event { background: #775427; }
-    .event-track .hold-event { background: #424550; }
-    .event-track .wiggle-event { background: #4d3e74; }
-    .event-track button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
-    .timeline-lanes { display: grid; grid-template-columns: 64px minmax(0, 1fr); row-gap: 4px; align-items: center; }
-    .lane-label { color: #bcc0ca; font-size: 12px; }
-    .timeline-lanes .ruler { grid-column: 2; }
-    .event-track button { touch-action: none; }
-    .overlay-track { position: relative; min-height: 34px; cursor: crosshair; }
-    .overlay-track button { position: absolute; inset-block: 0; background: #262934; }
-    .overlay-track button.has-effect { z-index: 1; cursor: grab; background: #4d3e74; }
-    .overlay-track button[aria-pressed="true"] { z-index: 2; }
-    .overlay-track button:hover:not(:disabled) { background: #343947; }
-    .playhead { position: absolute; top: 4px; bottom: 0; z-index: 1; width: 1px; background: #a8cafa; pointer-events: none; }
-    .playhead-handle { position: absolute; top: 0; left: 50%; width: 13px; height: 13px; background: #a8cafa; border-radius: 3px; transform: translateX(-50%); cursor: ew-resize; pointer-events: auto; touch-action: none; }
-    .event-popup { position: absolute; bottom: calc(100% + 6px); z-index: 2; width: min(390px, 100%); max-height: 58vh; overflow: auto; padding: 8px 10px; box-sizing: border-box; background: #24262e; border: 1px solid #5b6170; border-radius: 8px; box-shadow: 0 6px 24px #0008; }
-    .event-popup header:not([hidden]) { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 13px; }
-    .event-popup.compact-event { width: min(230px, 100%); }
-    .event-popup header button { min-height: 24px; padding: 1px 6px; font-size: 12px; }
-    .event-popup label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-    .event-fields:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 5px 12px; }
-    #event-numbers:not([hidden]), #effect-offset:not([hidden]), #event-wiggle:not([hidden]) { display: contents; }
-    .scrub-field { display: inline-flex; position: relative; }
-    .scrub-field input { width: calc(var(--number-ch, 4) * 1ch + 36px); min-height: 27px; padding: 2px 28px 2px 6px; appearance: textfield; font-variant-numeric: tabular-nums; }
-    .scrub-field input::-webkit-inner-spin-button,
-    .scrub-field input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-    .duration-grip { position: absolute; top: 1px; right: 1px; bottom: 1px; display: grid; place-items: center; width: 23px; cursor: ew-resize; touch-action: none; user-select: none; border-left: 1px solid #4b4e59; border-radius: 0 5px 5px 0; }
-    .duration-grip:hover, .duration-grip:active { background: #343947; }
-    .effect-categories h3 { margin: 9px 0 5px; font-size: 12px; color: #bcc0ca; }
-    .effect-categories h3:first-child { margin-top: 0; }
-    .effect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    .effect-options button { padding-inline: 3px; }
-    .effect-options [aria-pressed="true"] { border-color: #92bbfa; }
-  </style>
+  <link rel="stylesheet" href="test-timeline.css">
   <script src="lib/apple-theme.js" defer></script>
   <script src="lib/shapes.js" defer></script>
   <script src="lib/motion.js" defer></script>
   <script src="lib/parametric.js" defer></script>
   <script src="data/independent-presets.js" defer></script>
   <script src="lib/independent.js" defer></script>
+  <script src="lib/presets-store.js" defer></script>
+  <script src="lib/number-scrub.js" defer></script>
   <script src="test-sequence.js" defer></script>
   <script src="test-preview.js" defer></script>
 </head>
@@ -65,7 +23,14 @@
       <h1>Cursor Motion Test</h1>
       <a class="page-link" href="index.html">← Cursor Motion Library</a>
     </header>
-    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="光标依次滑到四角，朝向中心并点击，最后回到中心"></svg>
+    <div class="test-workspace">
+      <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="光标事件预览"></svg>
+      <aside class="event-library" aria-labelledby="event-library-title">
+        <h2 id="event-library-title">事件库</h2>
+        <p>拖到主轨，或点击插入到播放头。</p>
+        <div id="event-library"></div>
+      </aside>
+    </div>
     <section class="controls" aria-label="播放控制">
       <input id="frame" type="range" min="0" max="450" step="1" value="0" aria-label="预览帧">
       <div class="toolbar">
@@ -94,6 +59,7 @@
       <div id="event-popup" class="event-popup" role="dialog" aria-label="事件编辑" hidden>
         <header id="event-popup-heading">
           <strong id="event-name"></strong>
+          <button id="copy-event" type="button">复制</button>
           <div id="effect-actions" hidden>
             <button id="remove-effect" type="button">移除</button>
           </div>
@@ -101,6 +67,7 @@
         <div id="effect-choice" hidden>
           <div id="effect-categories" class="effect-categories"></div>
         </div>
+        <label id="event-preset-row" hidden>套用预设 <select id="event-preset" aria-label="为事件套用预设"></select></label>
         <div id="event-fields" class="event-fields">
         <div id="event-numbers">
           <label>时长（秒） <input id="event-duration" type="number" min="0.05" max="30" step="0.01" required></label>

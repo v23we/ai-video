@@ -4,6 +4,10 @@
 
 「wiggle」默认浮动幅度为 26 px、频率为 0.55 Hz、最大摆角为 6°。可在面板中调整，或调用 `createAction('wiggle', { wiggle: { amplitude: 20, frequency: 0.6, tilt: 4 } })`。
 
+数字可直接输入，也可按住右侧的 ↔ 横拖。wiggle 可保存多套命名预设，保存到当前浏览器。「恢复默认」将 wiggle 的编辑框恢复为库里的默认值。在 [Cursor Motion Test](test.html) 中，点开 wiggle 事件可套用已保存预设，更新该事件的时长和浮动参数。
+
+测试页右侧的事件库可拖入主轨，也可点击后在播放头附近的事件边界插入。两条轨道的事件编辑框均可复制当前事件。Wiggle 在叠加轨的空白位置添加。
+
 独立接口为 `require('ai-video-motion-libs/cursor-actions')` 或浏览器的 `IndependentCursorActions`。调用 `createAction('drag-short', { duration: 0.8, strength: 0.5 }).at(0.3)[0]` 可得到指针状态，再交给 `CursorGlyphs.createCursor(svg).update(state)` 绘制。预设从同一份参数生成，修改参数后可运行 `node ../cursor-drag-reference/build-presets.mjs` 更新。
 
 既有光标图鉴和源轨工具位于 [catalog.html](catalog.html)。下表记录这些既有工具和脚本。

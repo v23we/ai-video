@@ -42,6 +42,12 @@
   const strengthHelp = byId('strength-help');
   const wiggleInputs = [...parameters.querySelectorAll('[data-wiggle]')];
   const badgeDelay = byId('badge-delay');
+  const presetList = byId('preset-list');
+  const presetName = byId('preset-name');
+  const presetStatus = byId('preset-status');
+  const presets = window.CursorPresetStore;
+  const resetPreset = byId('reset-preset');
+  const savePreset = byId('save-preset');
   const sections = library.actionIndex?.clips ?? [];
   const actionIds = library.actionPresets.map(({ id }) => id);
   let firstFrame = 0;
@@ -100,24 +106,47 @@
     render(Math.floor(frame) + direction);
   }
 
-  function rebuildTemplate() {
+  function readOptions() {
     const inputs = [duration];
     if (preset.strengthControl) inputs.push(strength);
     if (preset.wiggle) inputs.push(...wiggleInputs);
-    if (badgeDelay) inputs.push(badgeDelay);
+    if (badgeDelay && !preset.wiggle) inputs.push(badgeDelay);
     if (!inputs.every(input => input.value !== '' && input.validity.valid)) return;
-    pause();
-    template = library.createAction(preset, {
+    return {
       duration: duration.valueAsNumber,
       strength: preset.strengthControl ? strength.valueAsNumber : 1,
-      badgeDelay: badgeDelay ? badgeDelay.valueAsNumber / 1000 : undefined,
+      badgeDelay: badgeDelay && !preset.wiggle ? badgeDelay.valueAsNumber / 1000 : undefined,
       wiggle: preset.wiggle && Object.fromEntries(wiggleInputs.map(input => [input.dataset.wiggle, input.valueAsNumber])),
-    });
+    };
+  }
+
+  function rebuildTemplate(keepFrame = false) {
+    const options = readOptions();
+    if (!options) return;
+    pause();
+    template = library.createAction(preset, options);
     firstFrame = 0;
     lastFrame = Math.ceil(template.duration * fps);
     slider.min = firstFrame;
     slider.max = lastFrame;
-    render(firstFrame);
+    render(keepFrame === true ? frame : firstFrame);
+  }
+
+  const numberFields = [duration, strength, badgeDelay, ...wiggleInputs].filter(Boolean);
+  const scrubbers = window.addNumberScrub ? numberFields.map(field => window.addNumberScrub(field, {
+    unitsPerPixel: field === duration ? 1 / 64 : undefined,
+    preview: () => rebuildTemplate(true),
+    commit: () => { render(firstFrame); play.click(); },
+  })) : [];
+
+  function writeOptions(options) {
+    duration.value = options.duration ?? preset.duration;
+    strength.value = options.strength ?? preset.strength ?? 1;
+    for (const field of wiggleInputs) {
+      if (preset.wiggle) field.value = options.wiggle?.[field.dataset.wiggle] ?? preset.wiggle[field.dataset.wiggle];
+    }
+    scrubbers.forEach(({ measure }) => measure());
+    rebuildTemplate();
   }
 
   function setClip() {
@@ -129,6 +158,14 @@
     previousAction.disabled = actionIndex <= 0;
     nextAction.disabled = !isTemplate || actionIndex === actionIds.length - 1;
     parameters.hidden = !isTemplate;
+    if (presetList) {
+      const isWiggle = id === 'wiggle';
+      presetList.hidden = resetPreset.hidden = savePreset.hidden = !isWiggle;
+      if (isWiggle) presets.fill(presetList, id);
+      presetList.value = '';
+      presetName.value = '';
+      presetStatus.textContent = '';
+    }
     if (markers) {
       markers.hidden = !clip;
       markers.replaceChildren(new Option('选择动作标记', ''));
@@ -146,8 +183,11 @@
       strengthHelp.textContent = preset.strengthControl === 'drag'
         ? '移动力度控制拖拽的前摇、路径弧度和指针倾斜。0 为直线拖动，1 为默认值。'
         : '移动力度控制指针倾斜。0 关闭倾斜，1 为默认值。';
-      if (badgeDelay) badgeDelay.value = Math.round((preset.badgeDelay ?? .045) * 1000);
-      rebuildTemplate();
+      if (badgeDelay) {
+        badgeDelay.closest('label').hidden = Boolean(preset.wiggle);
+        badgeDelay.value = Math.round((preset.badgeDelay ?? .045) * 1000);
+      }
+      writeOptions({});
       return;
     }
     template = undefined;
@@ -200,7 +240,46 @@
     if (button === play && event.repeat) return;
     button.click();
   });
-  for (const input of [duration, strength, badgeDelay, ...wiggleInputs]) input?.addEventListener('change', rebuildTemplate);
+  for (const input of numberFields) input.addEventListener('change', rebuildTemplate);
+  if (presetList) {
+    presetList.addEventListener('change', () => {
+      if (clips.value !== 'wiggle') return;
+      try {
+        const item = presets.get(preset.id, presetList.value);
+        if (!item) return;
+        presetName.value = item.name;
+        writeOptions(item.options);
+        presetStatus.textContent = '已载入';
+      } catch {
+        presetStatus.textContent = '无法读取本地预设';
+      }
+    });
+    resetPreset.addEventListener('click', () => {
+      if (clips.value !== 'wiggle') return;
+      writeOptions({});
+      presetList.value = '';
+      presetName.value = '';
+      presetStatus.textContent = '已恢复默认';
+    });
+    savePreset.addEventListener('submit', event => {
+      event.preventDefault();
+      if (clips.value !== 'wiggle') return;
+      const label = presetName.value.trim();
+      const options = readOptions();
+      if (!label || !options) {
+        presetStatus.textContent = '请填写名称并检查参数';
+        return;
+      }
+      try {
+        presets.save(preset.id, label, options);
+        presets.fill(presetList, preset.id);
+        presetList.value = label;
+        presetStatus.textContent = '已保存到此浏览器';
+      } catch {
+        presetStatus.textContent = '浏览器无法保存本地预设';
+      }
+    });
+  }
   markers?.addEventListener('change', () => {
     if (markers.value === '') return;
     pause();

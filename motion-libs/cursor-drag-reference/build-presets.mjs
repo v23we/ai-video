@@ -10,7 +10,7 @@ const [index, presets, localPresets] = await Promise.all([
 ]);
 
 const browserData = '// Generated from action-index.json and action-presets.json by build-presets.mjs.\n' +
-  `globalThis.CursorDragReferenceActions = ${JSON.stringify({ index, presets })};\n`;
+  `globalThis.CursorDragReferenceActions = ${JSON.stringify({ index, presets: { ...presets, clips: [...presets.clips, ...localPresets] } })};\n`;
 await write('./data/action-presets.js', browserData);
 const standalonePresets = {
   ...presets,

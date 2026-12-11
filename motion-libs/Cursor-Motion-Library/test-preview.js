@@ -5,8 +5,14 @@
   const slider = document.getElementById('frame');
   const play = document.getElementById('play');
   const time = document.getElementById('time');
-  const pointer = window.CursorGlyphs.createCursor(document.getElementById('stage'));
+  const dragShapes = window.CursorDragReferenceShapes;
+  const pointer = (dragShapes ?? window.CursorGlyphs).createCursor(document.getElementById('stage'),
+    dragShapes ? { alignBadgeToTail: true } : undefined);
+  const color = document.getElementById('timeline-color');
+  const pointerName = document.getElementById('pointer-name');
   const track = document.getElementById('events');
+  const eventLibrary = document.getElementById('event-library');
+  const copyEvent = document.getElementById('copy-event');
   const timeline = document.getElementById('timeline');
   const scroll = document.getElementById('timeline-scroll');
   const ruler = document.getElementById('ruler');
@@ -27,14 +33,18 @@
   const offset = document.getElementById('overlay-offset');
   const wigglePanel = document.getElementById('event-wiggle');
   const wiggleInputs = [...wigglePanel.querySelectorAll('[data-wiggle]')];
-  const wiggleOverrides = {};
+  const store = window.CursorPresetStore;
+  const presetList = document.getElementById('event-preset');
+  const presetRow = document.getElementById('event-preset-row');
+  const scrubbers = [];
   const overlays = {};
-  const wigglePreset = window.IndependentCursorActions.getActionPreset('wiggle');
+  const wigglePreset = (window.CursorDragReferenceActionsEngine ?? window.IndependentCursorActions).getActionPreset('wiggle');
   const wiggleButton = document.createElement('button');
   wiggleButton.type = 'button';
   wiggleButton.textContent = wigglePreset.title;
   effectCategories.append(wiggleButton);
   let durations = [...sequences.defaults];
+  const order = [...sequences.defaultOrder];
   let selected = -1;
   let overlaySelected = false;
   let choosingEffect = false;
@@ -45,17 +55,19 @@
   let startTime;
   let playUntil;
 
-  const blocks = sequence.events.map(({ label, wiggle }, index) => {
+  const blocks = [];
+  function buildMainBlock({ label }, index) {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('aria-haspopup', 'dialog');
-    const short = wiggle ? '浮' : label.endsWith('单击') ? '击' : label.endsWith('停驻') ? '停' : label.replace('并朝向中心', '').replace('并恢复默认朝向', '');
+    const short = label.endsWith('单击') ? '击' : label.endsWith('停驻') ? '停' : label.replace('并朝向中心', '').replace('并恢复默认朝向', '');
     button.textContent = short;
-    button.className = wiggle ? 'wiggle-event' : short === '击' ? 'click-event' : short === '停' ? 'hold-event' : '';
+    button.className = short === '击' ? 'click-event' : short === '停' ? 'hold-event' : '';
     button.addEventListener('click', () => openEvent(index));
-    track.append(button);
+    if (eventLibrary) bindCopyDrag(button, () => ({ template: order[index], duration: durations[index] }));
+    bindResize(button, index, false);
     return button;
-  });
+  }
   const overlayBlocks = [];
   const activeButton = () => (overlaySelected ? overlayBlocks : blocks)[selected];
   const activeEvent = () => overlaySelected ? sequence.effects[selected] : sequence.events[selected];
@@ -80,7 +92,10 @@
     effectChoice.hidden = !choosingEffect;
     popupHeading.hidden = choosingEffect;
     eventFields.hidden = choosingEffect || !event;
+    presetRow.hidden = choosingEffect || !event?.wiggle;
+    if (!presetRow.hidden) store.fill(presetList, 'wiggle');
     effectActions.hidden = !overlaySelected || !event;
+    if (copyEvent) copyEvent.hidden = choosingEffect || !event;
     popup.classList.toggle('compact-event', choosingEffect || (!overlaySelected && !event?.wiggle));
     eventNumbers.hidden = !event;
     effectOffset.hidden = !overlaySelected;
@@ -90,13 +105,14 @@
     if (event?.wiggle) {
       for (const field of wiggleInputs) field.value = event.wiggle[field.dataset.wiggle];
     }
-    for (const field of [input, offset, ...wiggleInputs]) resizeField(field);
+    for (const scrubber of scrubbers) scrubber.measure();
   }
 
   function openEvent(index, overlay = false) {
     pause();
     selected = index;
     overlaySelected = overlay;
+    presetList.value = '';
     choosingEffect = false;
     showFields();
     popup.hidden = false;
@@ -147,12 +163,96 @@
 
   function updateEvent(replay) {
     pause();
-    sequence = sequences.create(durations, wiggleOverrides, overlays);
+    rebuildSequence();
     updateSchedule();
     showFields();
     positionPopup();
     if (replay) replayEvent();
     else render(activeEvent()?.at ?? pendingTime);
+  }
+
+  function rebuildSequence() {
+    sequence = sequences.create(durations, overlays, order);
+  }
+
+  function rebuildMainBlocks() {
+    blocks.splice(0, blocks.length, ...sequence.events.map(buildMainBlock));
+    track.replaceChildren(...blocks);
+  }
+
+  function insertionIndex(at) {
+    const index = sequence.events.findIndex(event => at < event.at + event.duration / 2);
+    return index < 0 ? order.length : index;
+  }
+
+  function insertMain(index, { template, duration }) {
+    closeEvent();
+    order.splice(index, 0, template);
+    durations.splice(index, 0, duration);
+    rebuildSequence();
+    rebuildMainBlocks();
+    updateSchedule();
+    openEvent(index);
+  }
+
+  let draggedEvent;
+  function clearDropTarget() {
+    delete track.dataset.drop;
+  }
+
+  function bindCopyDrag(button, readEvent) {
+    button.draggable = true;
+    button.addEventListener('dragstart', event => {
+      draggedEvent = readEvent();
+      event.dataTransfer.setData('text/plain', button.textContent);
+      event.dataTransfer.effectAllowed = 'copy';
+      closeEvent();
+    });
+    button.addEventListener('dragend', () => {
+      draggedEvent = undefined;
+      clearDropTarget();
+    });
+  }
+
+  if (eventLibrary) {
+    let hasClick = false;
+    sequences.events.forEach((event, template) => {
+      const isClick = event.label.endsWith('单击');
+      if (isClick && hasClick) return;
+      hasClick ||= isClick;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = isClick ? '单击' : event.label;
+      const spec = { template, duration: event.duration };
+      bindCopyDrag(button, () => spec);
+      button.addEventListener('click', () => insertMain(insertionIndex(current), spec));
+      eventLibrary.append(button);
+    });
+    function indexAt(clientX) {
+      const { left, width } = track.getBoundingClientRect();
+      return insertionIndex((clientX - left) / width * sequence.duration);
+    }
+    track.addEventListener('dragover', event => {
+      if (!draggedEvent) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      const index = indexAt(event.clientX);
+      const last = sequence.events.at(-1);
+      const at = sequence.events[index]?.at ?? last.at + last.duration;
+      track.style.setProperty('--event-drop', `${at / sequence.duration * 100}%`);
+      track.dataset.drop = '';
+    });
+    track.addEventListener('dragleave', event => {
+      if (!track.contains(event.relatedTarget)) clearDropTarget();
+    });
+    track.addEventListener('drop', event => {
+      if (!draggedEvent) return;
+      event.preventDefault();
+      const spec = draggedEvent;
+      draggedEvent = undefined;
+      clearDropTarget();
+      insertMain(indexAt(event.clientX), spec);
+    });
   }
 
   function replayEvent() {
@@ -163,9 +263,24 @@
     start(Math.min(sequence.duration, event.at + event.duration));
   }
 
+  presetList.addEventListener('change', () => {
+    const event = activeEvent();
+    if (!overlaySelected || !event?.wiggle || !presetList.value) return;
+    const item = store.get('wiggle', presetList.value);
+    if (!item) return;
+    const { duration, wiggle } = item.options;
+    overlays[selected] = { at: event.at, duration, wiggle: { ...event.wiggle, ...wiggle } };
+    updateEvent(true);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === store.key && !popup.hidden) showFields();
+  });
+
   function render(seconds) {
     current = Math.max(0, Math.min(sequence.duration, seconds));
     const { label, ...state } = sequence.at(current);
+    if (color) state.color = dragShapes.variants[color.value];
+    if (pointerName) state.label = pointerName.value.trim();
     pointer.update(state, current);
     slider.value = Math.round(current * fps);
     playhead.style.left = track.offsetLeft + track.clientWidth * current / sequence.duration + 'px';
@@ -205,6 +320,8 @@
   }
 
   play.addEventListener('click', toggle);
+  color?.addEventListener('change', () => render(current));
+  pointerName?.addEventListener('input', () => render(current));
   document.addEventListener('click', event => {
     if (!popup.hidden && !popup.contains(event.target) && !event.target.closest('.event-track')) closeEvent();
   });
@@ -240,7 +357,10 @@
   });
   wiggleButton.addEventListener('click', () => {
     if (!choosingEffect) return;
-    const id = selected;
+    addOverlay(selected, { at: pendingTime, duration: wigglePreset.duration });
+  });
+
+  function addOverlay(id, spec) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'has-effect';
@@ -250,11 +370,22 @@
     overlayBlocks[id] = button;
     overlayTrack.append(button);
     bindResize(button, id, true);
-    overlays[id] = { at: pendingTime, duration: wigglePreset.duration };
+    overlays[id] = spec;
+    selected = id;
+    overlaySelected = true;
     choosingEffect = false;
     markSelection();
     updateEvent(true);
     input.focus();
+  }
+  copyEvent?.addEventListener('click', () => {
+    const event = activeEvent();
+    if (!event) return;
+    if (overlaySelected) {
+      addOverlay(overlayId++, { ...event, at: Number((event.at + event.duration).toFixed(2)) });
+    } else {
+      insertMain(selected + 1, { template: order[selected], duration: event.duration });
+    }
   });
   removeEffect.addEventListener('click', () => {
     if (selected < 0 || !overlaySelected) return;
@@ -264,7 +395,7 @@
     delete overlayBlocks[selected];
     closeEvent();
     button.remove();
-    sequence = sequences.create(durations, wiggleOverrides, overlays);
+    rebuildSequence();
     updateSchedule();
     overlayTrack.focus();
   });
@@ -288,6 +419,7 @@
           pixelsPerSecond: track.clientWidth / sequence.duration,
           item, changed: false,
         };
+        if (!overlay && eventLibrary) button.draggable = false;
         button.setPointerCapture(event.pointerId);
       });
       button.addEventListener('pointermove', event => {
@@ -328,13 +460,13 @@
       button.addEventListener('lostpointercapture', () => {
         if (resize?.changed) replayEvent();
         resize = undefined;
+        if (!overlay && eventLibrary) button.draggable = true;
         button.style.cursor = '';
       });
       button.addEventListener('click', event => {
         if (suppressClick) event.stopImmediatePropagation();
       }, true);
   }
-  blocks.forEach((button, index) => bindResize(button, index, false));
 
   function fieldValue(field) {
     const event = activeEvent();
@@ -353,48 +485,19 @@
       else spec.wiggle = { ...event.wiggle, [field.dataset.wiggle]: value };
       overlays[selected] = spec;
     } else if (field === input) durations[selected] = value;
-    else wiggleOverrides[selected] = { ...event.wiggle, [field.dataset.wiggle]: value };
     updateEvent(replay);
   }
 
-  function resizeField(field) {
-    field.style.setProperty('--number-ch', Math.max(3, field.value.length));
-  }
-
   for (const field of [input, offset, ...wiggleInputs]) {
-    const wrapper = document.createElement('span');
-    const grip = document.createElement('span');
-    wrapper.className = 'scrub-field';
-    grip.className = 'duration-grip';
-    grip.textContent = '↔';
-    grip.title = '按住左右拖动';
-    grip.setAttribute('aria-hidden', 'true');
-    if (field === input) grip.id = 'duration-grip';
-    field.before(wrapper);
-    wrapper.append(field, grip);
-    field.addEventListener('input', () => resizeField(field));
+    const scrubber = window.addNumberScrub(field, {
+      unitsPerPixel: field === input || field === offset ? 1 / 64 : undefined,
+      preview: value => changeField(field, value, false),
+      commit: replayEvent,
+    });
+    if (field === input) scrubber.grip.id = 'duration-grip';
+    scrubbers.push(scrubber);
     field.addEventListener('change', () => {
       if (selected >= 0 && field.reportValidity()) changeField(field, field.valueAsNumber, true);
-    });
-    grip.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || selected < 0) return;
-      event.preventDefault();
-      drag = { id: event.pointerId, index: selected, overlay: overlaySelected, x: event.clientX, value: fieldValue(field) };
-      grip.setPointerCapture(event.pointerId);
-    });
-    grip.addEventListener('pointermove', event => {
-      if (event.pointerId !== drag?.id || drag.index !== selected || drag.overlay !== overlaySelected) return;
-      const step = Number(field.step);
-      const sensitivity = field === input || field === offset ? 1 / 64 : step / 8;
-      const raw = drag.value + (event.clientX - drag.x) * sensitivity;
-      const value = Math.max(Number(field.min), Math.min(Number(field.max || Infinity), Math.round(raw / step) * step));
-      changeField(field, Number(value.toFixed(2)), false);
-    });
-    grip.addEventListener('lostpointercapture', event => {
-      if (event.pointerId !== drag?.id) return;
-      const changed = drag.index === selected && drag.overlay === overlaySelected && drag.value !== fieldValue(field);
-      drag = undefined;
-      if (changed) replayEvent();
     });
   }
   document.getElementById('restart').addEventListener('click', () => {
@@ -404,8 +507,8 @@
   });
   document.getElementById('reset-durations').addEventListener('click', () => {
     pause();
-    durations = [...sequences.defaults];
-    sequence = sequences.create(durations, wiggleOverrides, overlays);
+    durations = order.map(template => sequences.defaults[template]);
+    rebuildSequence();
     if (selected >= 0) showFields();
     updateSchedule();
   });
@@ -461,6 +564,7 @@
     pause();
     render(seconds);
   };
+  rebuildMainBlocks();
   markSelection();
   updateSchedule();
   window.animationReady = true;

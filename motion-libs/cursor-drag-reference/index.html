@@ -11,8 +11,11 @@
   <script src="../Cursor-Motion-Library/lib/motion.js" defer></script>
   <script src="../Cursor-Motion-Library/lib/parametric.js" defer></script>
   <script src="lib/actions.js" defer></script>
+  <script src="lib/badge-layout.js" defer></script>
   <script src="lib/shapes.js" defer></script>
   <script src="cursor-drag-reference.js" defer></script>
+  <script src="../Cursor-Motion-Library/lib/presets-store.js" defer></script>
+  <script src="../Cursor-Motion-Library/lib/number-scrub.js" defer></script>
   <script src="preview.js" defer></script>
 </head>
 <body>
@@ -22,10 +25,13 @@
       <div id="pointer-colors" class="colors" role="group" aria-label="指针颜色"></div>
       <label for="pointer-name">姓名</label>
       <input id="pointer-name" type="text" value="小明" maxlength="16" autocomplete="off">
+      <a class="page-link" href="test.html">Cursor Drag Test →</a>
     </header>
     <div class="navigation" aria-label="片段选择">
       <select id="clip" aria-label="动作片段"></select>
       <select id="marker" aria-label="跳到原片动作标记" hidden><option value="">选择动作标记</option></select>
+      <select id="preset-list" aria-label="已保存预设"></select>
+      <button id="reset-preset" type="button">恢复默认</button>
     </div>
     <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="带姓名框的单枚蓝色指针预览"></svg>
     <section class="controls" aria-label="播放控制">
@@ -33,8 +39,16 @@
         <label>时长（秒） <input id="duration" type="number" min="0.08" max="20" step="0.01"></label>
         <label>移动力度 <input id="strength" type="number" min="0" max="2" step="0.05" aria-describedby="strength-help"></label>
         <label>姓名框延迟（毫秒） <input id="badge-delay" type="number" min="0" max="1000" step="1"></label>
+        <label hidden>浮动幅度（px） <input data-wiggle="amplitude" type="number" min="0" max="160" step="1" required></label>
+        <label hidden>频率（Hz） <input data-wiggle="frequency" type="number" min="0.1" max="4" step="0.05" required></label>
+        <label hidden>最大摆角（°） <input data-wiggle="tilt" type="number" min="0" max="45" step="1" required></label>
         <p id="strength-help" class="parameter-help"></p>
       </div>
+      <form id="save-preset" class="toolbar preset-toolbar">
+        <input id="preset-name" type="text" aria-label="预设名称" placeholder="预设名称" maxlength="48" required>
+        <button type="submit">保存预设</button>
+        <span id="preset-status" role="status"></span>
+      </form>
       <input id="frame" type="range" min="0" step="1" aria-label="预览帧">
       <div class="toolbar">
         <button id="previous-action" type="button" aria-label="上一个动作" aria-keyshortcuts="ArrowLeft" title="上一个动作（←）">←</button>

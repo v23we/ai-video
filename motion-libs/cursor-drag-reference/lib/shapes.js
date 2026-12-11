@@ -7,7 +7,10 @@
   const labelHeight = 72;
   const defaultSize = 96;
   const anchor = [29, 53];
-  const labelOffset = [34, 25];
+  const { layout, behindPointer, atTail } = typeof module === 'object' && module.exports
+    ? require('./badge-layout.js')
+    : root.CursorDragBadgeLayout;
+  const labelOffset = layout.offset;
   const light = '#fffaf4';
   const font = 'system-ui, "Microsoft YaHei", sans-serif';
   const pointerPath = 'M5 13C4.5 5 11.5 1 17.5 6L71 52C78 58 76 67 68 68L48 69C39 69.5 34 73 29 80L18 94C13 100 5 97 5 90Z';
@@ -15,7 +18,7 @@
     blue: '#367fee', orange: '#cd6f58', violet: '#7954f0', red: '#e54f60',
   });
 
-  function createCursor(parent, { label = defaultLabel } = {}) {
+  function createCursor(parent, { label = defaultLabel, alignBadgeToTail = false } = {}) {
     const doc = parent.ownerDocument;
     const element = doc.createElementNS(svgNS, 'g');
     element.setAttribute('pointer-events', 'none');
@@ -46,7 +49,8 @@
 
     return {
       element,
-      update({ x, y, color = variants.blue, angle = 0, size = defaultSize, scale = 1, visible = true, label: name = label, badge: box }) {
+      update({ x, y, color = variants.blue, angle = 0, size = defaultSize, scale = 1, visible = true,
+        label: name = label, badge: box, badgeLagX, badgeLagY, badgeAngle = angle }) {
         const showBadge = Boolean(name && (box || (box === undefined && visible)));
         element.setAttribute('visibility', visible || showBadge ? 'visible' : 'hidden');
         pointer.setAttribute('display', visible ? 'inline' : 'none');
@@ -64,8 +68,16 @@
           text.setAttribute('x', width / 2);
         }
         background.setAttribute('fill', color);
-        const left = box ? box.x : x + labelOffset[0] * unit;
-        const top = box ? box.y : y + labelOffset[1] * unit;
+        const position = box ? [box.x, box.y] : [x + labelOffset[0] * unit, y + labelOffset[1] * unit];
+        const width = Number(background.getAttribute('width')) * unit;
+        const height = labelHeight * unit;
+        const pose = { x, y, angle: badgeAngle, unit, scale };
+        let [left, top] = position;
+        if (visible) {
+          [left, top] = alignBadgeToTail
+            ? atTail(pose, width, height, badgeLagX, badgeLagY)
+            : behindPointer(pose, position, width, height);
+        }
         badge.setAttribute('transform', `translate(${left} ${top}) scale(${unit})`);
       },
       remove() { element.remove(); },

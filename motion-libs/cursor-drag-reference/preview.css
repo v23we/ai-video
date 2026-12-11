@@ -59,6 +59,16 @@ svg {
 .parameters { margin-bottom: 10px; }
 .parameters label:not([hidden]) { display: flex; align-items: center; gap: 4px; }
 .parameter-help { flex-basis: 100%; margin: 0; color: #bcc0ca; font-size: 13px; }
+.preset-toolbar { margin: 0 0 10px; }
+.preset-toolbar[hidden] { display: none; }
+#preset-name { width: 145px; }
+#preset-status { color: #bcc0ca; font-size: 13px; }
+.scrub-field { display: inline-flex; position: relative; }
+.scrub-field input[type="number"] { width: calc(var(--number-ch, 4) * 1ch + 36px); min-height: 27px; padding: 2px 28px 2px 6px; appearance: textfield; font-variant-numeric: tabular-nums; }
+.scrub-field input::-webkit-inner-spin-button,
+.scrub-field input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.duration-grip { position: absolute; top: 1px; right: 1px; bottom: 1px; display: grid; place-items: center; width: 23px; cursor: ew-resize; touch-action: none; user-select: none; border-left: 1px solid #4b4e59; border-radius: 0 5px 5px 0; }
+.duration-grip:hover, .duration-grip:active { background: #343947; }
 input[type="range"] { width: 100%; margin: 0 0 10px; accent-color: #72a9fa; }
 
 button,

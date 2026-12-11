@@ -40,6 +40,17 @@
     };
   }
 
+  function badgeAt({ x, y }, unit) {
+    return { x: x + 34 * unit, y: y + 25 * unit, width: 140 * unit, height: 72 * unit };
+  }
+
+  function wiggleBadgeTime(time, duration) {
+    const t = clamp(Number.isFinite(time) ? time : 0, 0, duration);
+    const delay = Math.min(.14, duration / 4);
+    const u = Math.min(1, (duration - t) / (2 * delay));
+    return Math.max(0, t - delay * u * u * (3 - 2 * u));
+  }
+
   function createAction(action, options = {}) {
     const preset = typeof action === 'string' ? getActionPreset(action) : structuredClone(action);
     const {
@@ -59,7 +70,16 @@
       throw new TypeError('from and to must be finite [x, y] points.');
     }
     if (preset.wiggle) {
-      return createWiggle({ ...preset.wiggle, ...options.wiggle, from, duration, size, color });
+      const action = createWiggle({ ...preset.wiggle, ...options.wiggle, from, duration, size, color });
+      if (!nameBadge) return action;
+      return {
+        duration,
+        at(time) {
+          const [state] = action.at(time);
+          const [follow] = action.at(wiggleBadgeTime(time, duration));
+          return [{ ...state, badgeAngle: follow.angle, badge: badgeAt(follow, size / 100) }];
+        },
+      };
     }
     const to = options.to ?? [from[0] + target[0] - preset.from[0], from[1] + target[1] - preset.from[1]];
     if (!isPoint(to)) throw new TypeError('from and to must be finite [x, y] points.');
@@ -102,7 +122,7 @@
         const follow = sample(warmup + Math.max(0, t - badgeDelay) * speed);
         return [{
           ...state, id: 'blue',
-          badge: { x: follow.x + 34 * unit, y: follow.y + 25 * unit, width: 140 * unit, height: 72 * unit },
+          badge: badgeAt(follow, unit),
         }];
       },
     };
@@ -114,5 +134,5 @@
     return { duration: action.duration, at: time => action.at(time)[0] };
   }
 
-  return { actionPresets, getActionPreset, createAction, createDrag };
+  return { actionPresets, getActionPreset, createAction, createDrag, wiggleBadgeTime };
 });
