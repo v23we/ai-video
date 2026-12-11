@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typing Test</title>
+  <link rel="stylesheet" href="preview.css">
+  <style>
+    main { width: min(100%, 960px); }
+    #stage { background: #111216; }
+    .typing-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+    .typing-text { display: flex; flex: 1 1 250px; align-items: center; gap: 8px; }
+    .typing-text input[type="text"] { flex: 1; min-width: 0; }
+    .typing-color { display: flex; align-items: center; gap: 8px; }
+  </style>
+  <script src="../Cursor-Motion-Library/lib/motion.js" defer></script>
+  <script src="../Cursor-Motion-Library/lib/parametric.js" defer></script>
+  <script src="data/action-presets.js" defer></script>
+  <script src="lib/actions.js" defer></script>
+  <script src="lib/badge-layout.js" defer></script>
+  <script src="lib/shapes.js" defer></script>
+  <script src="data/typing-params.js" defer></script>
+  <script src="lib/typing.js" defer></script>
+  <script src="typing-test.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Typing Test</h1>
+      <a class="page-link" href="index.html">← 单指针动作参考</a>
+    </header>
+    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="指针滑入点击、闪烁的光标和渐变打字动画">
+      <defs>
+        <linearGradient id="typing-gradient" gradientUnits="userSpaceOnUse" x1="198" x2="199" y1="0" y2="0">
+          <stop id="base-stop" offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#518eff"/>
+        </linearGradient>
+      </defs>
+      <rect x="144" y="330" width="1152" height="212" rx="24" fill="#191b22" stroke="#363b48" stroke-width="2"/>
+      <g id="pointer-layer"></g>
+      <text id="typed-text" x="198" y="431" dominant-baseline="central" fill="url(#typing-gradient)"
+        font-family="system-ui, Microsoft YaHei, sans-serif" font-size="58" font-weight="550" xml:space="preserve"></text>
+      <rect id="typing-caret" x="198" y="394" width="5" height="74" rx="2" fill="#fff" visibility="hidden"/>
+    </svg>
+    <div class="typing-options">
+      <label class="typing-text">文字 <input id="typing-text" type="text" value="从这里开始，写下你的想法。" maxlength="64" autocomplete="off"></label>
+      <label class="typing-color">文字底色 <input id="typing-color" type="color" value="#ffffff"></label>
+    </div>
+    <section class="controls" aria-label="播放控制">
+      <input id="frame" type="range" min="0" max="0" value="0" step="0.01" aria-label="预览时间">
+      <div class="toolbar">
+        <button id="play" type="button" aria-keyshortcuts="Space">播放</button>
+        <button id="restart" type="button">重播</button>
+        <output id="time" for="frame" aria-label="播放进度"></output>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

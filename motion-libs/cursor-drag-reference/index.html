@@ -26,6 +26,7 @@
       <label for="pointer-name">姓名</label>
       <input id="pointer-name" type="text" value="小明" maxlength="16" autocomplete="off">
       <a class="page-link" href="test.html">Cursor Drag Test →</a>
+      <a class="page-link" href="typing-test.html">Typing Test →</a>
     </header>
     <div class="navigation" aria-label="片段选择">
       <select id="clip" aria-label="动作片段"></select>
@@ -33,7 +34,7 @@
       <select id="preset-list" aria-label="已保存预设"></select>
       <button id="reset-preset" type="button">恢复默认</button>
     </div>
-    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="带姓名框的单枚蓝色指针预览"></svg>
+    <svg id="stage" class="reference-stage" viewBox="0 0 1440 1080" role="img" aria-label="带姓名框的单枚蓝色指针预览"></svg>
     <section class="controls" aria-label="播放控制">
       <div id="parameters" class="parameters">
         <label>时长（秒） <input id="duration" type="number" min="0.08" max="20" step="0.01"></label>

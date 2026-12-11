@@ -55,6 +55,10 @@ svg {
   border-radius: 8px;
 }
 
+.reference-stage { background: linear-gradient(145deg, #fff 8%, #fff9e6 52%, #ffebad 100%); }
+.reference-stage > g > path { filter: drop-shadow(0 8px 12px rgb(53 39 17 / 24%)); }
+.reference-stage > g > g { filter: drop-shadow(0 9px 16px rgb(53 39 17 / 20%)); }
+
 .controls { margin-top: 12px; }
 .parameters { margin-bottom: 10px; }
 .parameters label:not([hidden]) { display: flex; align-items: center; gap: 4px; }
