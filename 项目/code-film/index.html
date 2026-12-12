@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Code Film · 镜头预览</title>
+  <link rel="stylesheet" href="Preview/style.css">
+  <script src="/lib/motion-core/motion-core.js"></script>
+  <script src="/lib/camera-motion/camera-motion.js"></script>
+  <script src="/lib/film-optics/film-optics.js"></script>
+  <script src="/lib/studio-grid-bg/studio-grid-bg.js"></script>
+  <script src="/lib/preview-player/beat-sheet.js"></script>
+  <script src="/lib/director/timeline.js"></script>
+  <script src="/lib/cursor-drag-reference/data/source-tracks.js"></script>
+  <script src="/lib/cursor-drag-reference/data/action-presets.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/motion.js"></script>
+  <script src="/lib/Cursor-Motion-Library/lib/motion.js"></script>
+  <script src="/lib/Cursor-Motion-Library/lib/parametric.js"></script>
+  <script src="/lib/cursor-drag-reference/data/typing-params.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/thinking-badge.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/actions.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/badge-layout.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/hand.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/badge.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/selection.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/shapes.js"></script>
+  <script src="/lib/cursor-drag-reference/lib/typing.js"></script>
+  <script src="/lib/cursor-drag-reference/cursor-drag-reference.js"></script>
+  <script type="module" src="Preview/app.js"></script>
+</head>
+<body>
+  <header>
+    <strong><i></i> Code Film</strong><span id="format"></span>
+    <nav>
+      <button id="grid" aria-pressed="true">校准网格</button>
+      <button id="god" aria-pressed="false" title="G">上帝视角</button>
+      <button id="clean" title="C 进入，Esc 返回">纯净画面</button>
+    </nav>
+  </header>
+  <main>
+    <section id="monitor"><div id="stage"></div></section>
+    <aside>
+      <h2>当前镜头</h2>
+      <select id="shot" aria-label="镜头切换"></select>
+      <div id="interval"></div>
+      <h2>相机起始参数 <button id="reset">还原本镜头</button></h2>
+      <div id="fields"></div>
+      <p id="save" role="status"></p>
+      <h2>实时取景</h2>
+      <output id="live"></output>
+    </aside>
+  </main>
+  <footer>
+    <div id="ruler"><div id="cuts"></div>
+      <input id="seek" type="range" value="0" min="0" step="1" aria-label="时间轴">
+    </div>
+    <div class="controls">
+      <button id="prev" title="上一帧 ←" aria-label="上一帧">❮</button>
+      <button id="play" title="空格">播放</button>
+      <button id="next" title="下一帧 →" aria-label="下一帧">❯</button>
+      <button id="loop" aria-pressed="true">循环</button>
+      <output id="time"></output>
+      <span class="hint">空格 播放　← → 逐帧　G 上帝视角　C 纯净画面</span>
+    </div>
+  </footer>
+  <div id="error" hidden></div>
+</body>
+</html>
