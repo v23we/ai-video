@@ -9,6 +9,7 @@
   const name = byId('pointer-name');
   const palette = window.CursorDragReferenceShapes?.variants;
   const colors = byId('pointer-colors');
+  let autosave;
   let selectedColor = 'blue';
   for (const [id, label] of Object.entries(colors ? { blue: '蓝色', orange: '橙色', violet: '紫色', red: '红色' } : {})) {
     const button = document.createElement('button');
@@ -23,6 +24,7 @@
       if (bench) {
         bench.settings.cursor.color=palette[id];
         bench.refresh('cursor');
+        autosave?.();
       }
       for (const choice of colors.children) {
         choice.setAttribute('aria-pressed', String(choice.dataset.color === id));
@@ -76,12 +78,6 @@
   if (library.actionIndex) clips.append(referenceGroup);
   const memory=new Map();
   const bench = window.createReferenceBench?.(componentChanged,{
-    read:()=>({id:clips.value,options:readOptions()}),
-    load:({id,options})=>{
-      if (!actionIds.includes(id)) return;
-      if (id!==clips.value) { clips.value=id; setClip(); }
-      if (options) writeOptions(options,true);
-    },
     reset:()=>writeOptions({wiggle:readOptions()?.wiggle},true),
   });
   clips.value = bench ? 'object-drag-short' : 'click';
@@ -91,23 +87,21 @@
     byId('reset-wiggle').onclick=e=>{
       e.preventDefault();e.stopPropagation();
       writeOptions({...readOptions(),wiggle:preset.wiggle},true);
-      presetList.value=presetName.value='';
-      presetStatus.textContent='已恢复默认';
     };
   }
   function componentChanged(group) {
     if(group==='all'){
       memory.clear();
-      presetList.value=presetName.value=presetStatus.textContent='';
-      bench.clearMotion();
       if(template)writeOptions({},true);
     }
     if(group==='cursor'||group==='all') for(const button of colors.children) {
       button.setAttribute('aria-pressed',String(palette[button.dataset.color]===bench.settings.cursor.color));
     }
-    if(bench&&template&&badgeDelay)badgeDelay.closest('label').hidden=Boolean(preset.wiggle)||!bench.settings.badge.visible||['selection','thinking-pop'].includes(preset.id)||bench.settings.badge.delay>=0;
     if (template && ['thinking','grab','selection','badge'].includes(group)) rebuildTemplate(true);
-    else render(frame);
+    else {
+      render(frame);
+      autosave?.();
+    }
   }
 
   function render(value) {
@@ -168,6 +162,7 @@
     if (keepFrame!==true) pause();
     if(bench){
       memory.set(preset.id,options);
+      autosave?.();
       const tips=[
         [duration,'片段总时长','s',preset.duration],
         [strength,'调节前摇、路径弧度与倾斜','',preset.strength??1],
@@ -214,11 +209,7 @@
     previousAction.disabled = actionIndex <= 0;
     nextAction.disabled = !isTemplate || actionIndex === actionIds.length - 1;
     parameters.hidden = !isTemplate;
-    if (bench) {
-      bench.context(id,!isTemplate);
-      byId('motion-panel').hidden=!isTemplate;
-      byId('wiggle-panel').hidden=id!=='wiggle';
-    }
+    if (bench) bench.context(id,!isTemplate);
     if (presetList) {
       const isWiggle = id === 'wiggle';
       presetList.hidden = savePreset.hidden = !isWiggle;
@@ -246,7 +237,7 @@
         ? '移动力度控制拖拽的前摇、路径弧度和指针倾斜。0 为直线拖动，1 为默认值。'
         : '移动力度控制指针倾斜。0 关闭倾斜，1 为默认值。';
       if (badgeDelay) {
-        badgeDelay.closest('label').hidden = Boolean(preset.wiggle)||id==='selection'||id==='thinking-pop'||!!(bench&&(!bench.settings.badge.visible||bench.settings.badge.delay>=0));
+        if(!bench) badgeDelay.closest('label').hidden=Boolean(preset.wiggle);
         badgeDelay.value = Math.round((preset.badgeDelay ?? .045) * 1000);
       }
       writeOptions(memory.get(id)??{});
@@ -261,6 +252,7 @@
       markers.add(new Option(`${(marker.frame / fps).toFixed(2)} s · ${marker.label}`, marker.frame));
     }
     render(firstFrame);
+    autosave?.();
   }
 
   function stepAction(direction) {
@@ -358,6 +350,44 @@
     pause();
     render(Number(markers.value));
   });
-  setClip();
+  if(bench) {
+    const subject=byId('object-type');
+    rate.addEventListener('change',()=>autosave());
+    const defaults=Object.fromEntries(actionIds.map(id=>{
+      const p=library.getActionPreset(id);
+      return [id,{duration:p.duration,strength:p.strength??1,
+        badgeDelay:p.wiggle?undefined:p.badgeDelay??.045,wiggle:p.wiggle}];
+    }));
+    autosave=createCursorWorkspace(bench,{
+      page:'main',
+      read:()=>({clip:clips.value, actions:{...defaults,...Object.fromEntries(memory)}, rate:rate.value, subject:subject.value}),
+      load(state){
+        memory.clear();
+        for (const [id,options] of Object.entries(state.actions??{})){
+          if(!actionIds.includes(id)||!options)continue;
+          const valid=(input,value)=>Number.isFinite(value)&&value>=+input.min&&value<=+input.max;
+          const values={};
+          if(valid(duration,options.duration))values.duration=options.duration;
+          if(valid(strength,options.strength))values.strength=options.strength;
+          if(valid(badgeDelay,options.badgeDelay*1000))values.badgeDelay=options.badgeDelay;
+          if(id==='wiggle'){
+            values.wiggle={};
+            for(const input of wiggleInputs){
+              const k=input.dataset.wiggle;
+              if(valid(input,options.wiggle?.[k]))values.wiggle[k]=options.wiggle[k];
+            }
+          }
+          memory.set(id,values);
+        }
+        clips.value=state.clip??'object-drag-short';
+        if(!clips.value)clips.value='object-drag-short';
+        rate.value=['0.5','0.25'].includes(state.rate)?state.rate:'1';
+        subject.value=state.subject==='art-text'?'art-text':'art';
+        setClip();
+        bench.content();
+        componentChanged('cursor');
+      },
+    });
+  } else setClip();
   if (bench && !matchMedia('(prefers-reduced-motion: reduce)').matches) play.click();
 })();

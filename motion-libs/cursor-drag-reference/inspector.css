@@ -1,6 +1,6 @@
 main.workbench {
   width: min(100%, 1440px); padding: 18px 24px 22px;
-  display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:16px 22px;
+  display:grid; grid-template-columns:minmax(0,1fr) 350px auto; gap:16px 12px;
   --line:#373a46; --muted:#9ca5b7; --accent:#94bbff;
 }
 .workbench header { grid-column:1/-1; margin:0; gap:18px; border-bottom:1px solid var(--line); padding:0 0 15px; }
@@ -8,31 +8,27 @@ main.workbench {
 .workbench a { text-decoration:none; }
 .workbench a:hover { text-decoration:underline; }
 .viewer { min-width:0; align-self:start; position:sticky; top:14px; }
-#stage.reference-stage { max-height:max(340px,calc(100svh - 232px)); border:0; background-color:#faf9f5;
+#stage.reference-stage { max-height:max(340px,calc(100svh - 275px)); border:0; background-color:#faf9f5;
   background-image: radial-gradient(#443a3018 1px,transparent 1px),linear-gradient(135deg,#fafaff,#f9f6ec);
   background-size:18px 18px,cover; border-radius:12px; }
 #stage #subject { filter:drop-shadow(0 14px 16px #2a20402b); }
 #stage #subject > * { filter:none; }
-#inspector { min-width:0; max-height:calc(100svh - 92px); overflow:auto; scrollbar-width:thin; scrollbar-color:#505464 transparent; }
+#inspector { min-width:0; max-height:calc(100svh - 138px); overflow:auto; scrollbar-width:thin; scrollbar-color:#505464 transparent; }
 #inspector details { border:1px solid var(--line); background:#1d1f26; border-radius:11px; margin-bottom:9px; padding:0 14px; }
 #inspector summary { padding:14px 0; cursor:pointer; font-size:14px; font-weight:600; list-style:none; }
 #inspector summary::-webkit-details-marker { display:none; }
 #inspector summary::after { content:'+'; float:right; color:var(--muted); }
 #inspector details[open] summary::after { content:'−'; }
 #inspector details[open] summary { color:var(--accent); }
-.field-grid,.look-store { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:12px 0 16px; }
+.field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:12px 0 16px; }
 .field-grid h3 { margin:4px 0 0; color:var(--accent); padding-top:14px; font-size:12px; border-top:1px solid var(--line); }
-.field-grid h3,.wide,.look-store small { grid-column:1/-1; }
+.field-grid h3,.wide {grid-column:1/-1}
 .field-grid label:not([hidden]) { display:flex; flex-direction:column; gap:6px; font-size:12px; justify-content:flex-end; }
 #inspector input:not([type=checkbox]),#inspector select { width:100%; min-width:0; }
 #inspector input[type=color] { height:34px; border:1px solid #484d5c; border-radius:6px; background:#272a34; padding:2px; }
 #inspector input[type=checkbox],.loop input { accent-color:#5799ff; margin:0; width:16px; height:16px; }
 #inspector .field-grid label:has(input[type=checkbox]) { flex-direction:row; align-items:center; justify-content:space-between; }
 .loop { display:flex; gap:6px; align-items:center; padding:0 5px; }
-.look-store { grid-template-columns:minmax(0,1fr) 92px; gap:7px; padding:10px 0; border-bottom:1px solid var(--line); }
-.look-store small { color:var(--accent); }
-.look-store small:empty { display:none; }
-#motion-panel .look-store { border:none; border-top:1px solid var(--line); }
 #motion-panel .parameters label { flex:1 0 135px; flex-wrap:wrap; }
 #motion-panel .parameters label[hidden] {display:none}
 #motion-panel .scrub-field { min-width:74px; }
@@ -53,20 +49,18 @@ main.workbench {
   .viewer:has(.typing-options) {position:static;}
 }
 @media(max-width:860px) {
-  main.workbench {grid-template-columns:1fr; padding:12px;}
-  #inspector {max-height:none;}
-  .viewer {position:static;}
+  main.workbench {grid-template-columns:minmax(0,1fr) auto; padding:12px;}
+  #inspector {max-height:70svh;}
+  .viewer {position:static;grid-column:1/-1;}
   .workbench header {gap:10px;}
   .navigation select {max-width:100%;}
 }
 
-#inspector [hidden],.viewer [hidden]{display:none!important}
 #inspector summary {display:flex;align-items:center;gap:6px}
 #inspector summary::after {order:3}
 #inspector .panel-reset {margin-left:auto;background:none;border:none;color:#b0bdd2;font-size:11px;padding:2px 6px;min-height:24px}
 #inspector .panel-reset:hover {background:#353c4a;color:white}
 .reset-all {width:100%;margin-bottom:10px}
-.look-store select {grid-column:1/-1}
 .field-grid .scrub-field {width:100%}
 .field-grid .duration-grip {width:26px}
 .field-grid input[type=number] {padding-right:30px}
@@ -88,3 +82,27 @@ main.workbench {
 .font-results span:last-child {flex:none;font-size:18px}
 .font-results button:hover,.font-results button:focus-visible {background:#343b4c}
 .font-results button[aria-pressed=true] {background:#294471;color:#fff}
+.workbench [hidden] {display:none!important}
+.workspace-presets {flex-basis:100%;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.workspace-presets input[type=text],.workspace-presets select {width:160px;max-width:100%}
+.workspace-presets small {color:var(--accent);font-size:12px}
+#workspace-name {margin-left:10px}
+#workspace-save {color:var(--accent)}
+.directory {width:48px;align-self:start;position:sticky;top:12px;max-height:calc(100svh - 138px);overflow:auto;scrollbar-width:thin}
+.directory div {display:grid;gap:4px;margin-top:8px}
+.directory button[aria-controls$="Shadow"] {font-size:11px;padding-inline:0}
+.directory button {width:100%;background:transparent;color:var(--muted);font-size:12px;min-height:30px;padding:4px 6px;border-color:transparent}
+.directory button[aria-current=true] {color:var(--accent);background:#28344a;border-color:#405574}
+#toggle-directory {border-color:var(--line)}
+.directory:has(div[hidden]) {width:26px}
+#toggle-directory[aria-expanded=false] {padding:6px 3px;writing-mode:vertical-rl;letter-spacing:2px}
+#inspector {scrollbar-gutter:stable;overflow-anchor:none}
+#inspector::after {content:'';display:block;height:var(--scroll-end,0)}
+@media(max-width:860px) {
+  #workspace-name {margin-left:0}
+  #inspector details {padding:0 9px}
+  #inspector summary {font-size:12px;flex-wrap:wrap}
+  .badge-gallery span {padding:6px 8px}
+  .field-grid {gap:8px}
+  #inspector .field-grid label:has(input[type=checkbox]) {flex-wrap:wrap}
+}

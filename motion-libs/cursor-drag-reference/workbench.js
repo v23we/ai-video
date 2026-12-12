@@ -39,7 +39,7 @@
       img.onerror=()=>{URL.revokeObjectURL(url); choose.textContent='重选图片';};
       img.src=url;
     };
-    const clearMotion=editor.presetBar($('motion-panel'),'motion',motion.read,motion.load,motion.reset);
+    editor.resetButton($('motion-panel'),motion.reset);
     function render(pose,template,local) {
       active=Boolean(pose.object);
       objectType.hidden=!active;
@@ -57,6 +57,6 @@
       if ($('clip').value==='thinking-glass') state.badgeStyle={...state.badgeStyle,visible:true};
       return state;
     }
-    return { ...editor, clearMotion, render };
+    return { ...editor, render, content };
   };
 })();

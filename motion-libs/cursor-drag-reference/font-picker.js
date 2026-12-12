@@ -37,7 +37,7 @@
     if(tag==='button')node.type='button';
     return node;
   }
-  function open(title,prop,current,apply){
+  function open(title,current,apply){
     if(!dialog){
       dialog=el('dialog');dialog.className='font-menu';
       dialog.onkeydown=e=>e.stopPropagation();
@@ -80,7 +80,7 @@
           row.style.fontFamily=font;
           row.title=font;
           row.setAttribute('aria-pressed',String(font===current));
-          row.append(family,el('span',prop==='zhFont'?'你好 字体 Aa':prop==='wordFont'?'Thinking':'Aa Bb 123'));
+          row.append(family,el('span','你好 Aa 123 Thinking'));
           row.onclick=()=>choose(font);
           list.append(row);
         }
@@ -116,7 +116,7 @@
     const field=inputs[prop], select=inputs[weight];
     field.readOnly=true;field.className='font-trigger';
     field.setAttribute('aria-haspopup','dialog');
-    field.onclick=()=>open(title,prop,model[prop],font=>{
+    field.onclick=()=>open(title,model[prop],font=>{
       const defaults=baseline();
       model[prop]=font??defaults[prop];
       model[weight]=font?options(font).reduce((a,b)=>Math.abs(b-model[weight])<Math.abs(a-model[weight])?b:a):defaults[weight];

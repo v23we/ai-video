@@ -26,19 +26,35 @@ test('all hand poses are continuous, bounded and match all eight exported assets
   }
 });
 
-test('three silhouettes keep measured text within both fixed and automatic frames', () => {
-  for(const preset of Object.keys(lib.badgePresets)) {
-    for (const autoWidth of [true,false]) for(const fontSize of [12,30,86]) {
-      const style = lib.badgeStyle({ preset,autoWidth,fontSize,width:111,height:64 });
-      for(const length of [28,184,912]) for(const expansion of [0,.2,.6,1]) {
-        const dims=lib.layoutBadge(style,length,166,expansion);
-        const usable=dims.width-style.strokeWidth-style.padX*2;
-        assert.ok(length*dims.nameFit<=usable+1e-6);
-        assert.ok(166*dims.wordFit<=usable+1e-6);
-        assert.ok(dims.height>=fontSize*1.2*dims.nameFit);
+test('both resting widths fit the ink and interpolate in either direction without squeezing it', () => {
+  for(const preset of Object.keys(lib.badgePresets)) for(const autoLayout of [true,false]) {
+    for(const fontSize of [8,30,160]) for(const length of [28,184,912]) {
+      const style=lib.badgeStyle({preset,autoLayout,autoWidth:false,fontSize,width:111,height:64});
+      const layout=t=>lib.layoutBadge(style,length,166,t);
+      const a=layout(0), b=layout(1);
+      const margin=2*a.padX+style.strokeWidth;
+      assert.ok(a.width+1e-6>=length+margin && b.width+1e-6>=166+margin);
+      assert.ok(a.height>=a.lineHeight+2*a.padY);
+      if(!autoLayout)assert.ok(a.width>=111&&a.height>=64);
+      for(const t of [0,.2,.6,1]){
+        const d=layout(t);
+        close(d.width,a.width+(b.width-a.width)*t);
+        close(d.height,a.height);
+        assert.equal(d.nameFit,1);
+        assert.equal(d.wordFit,1);
       }
     }
   }
+});
+
+test('padding, line height and geometry scale with measured ink',()=>{
+  const size=(ink,paddingRatio=1)=>lib.layoutBadge(lib.badgeStyle({paddingRatio}),100,30,0,false,ink);
+  const a=size(12),b=size(24),c=size(24,1.5);
+  for(const k of ['padX','padY','lineHeight'])close(a[k]*2,b[k]);
+  close(c.padY,1.5*b.padY);
+  close(c.padX,1.5*b.padX);
+  close(c.lineHeight,b.lineHeight);
+  assert.ok(c.width>b.width && b.width>a.width && c.height>b.height && b.height>a.height);
 });
 
 test('auto Thinking responds to the initial badge, independent of color and silhouette', () => {
@@ -138,7 +154,7 @@ test('Typing settles before click and stays still through both badge transitions
   }
 });
 
-test('mixed labels inherit English settings and apply Chinese overrides without resizing single-language labels',()=>{
+test('mixed labels use one face, size and weight with fallback and ignore legacy overrides',()=>{
   const doc={createElementNS:()=>({
     ownerDocument:doc,style:{},children:[],
     append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},
@@ -149,12 +165,12 @@ test('mixed labels inherit English settings and apply Chinese overrides without 
   const style={zhFont:'SimSun',zhSize:90,zhWeight:800,font:'Arial',fontSize:22,weight:300};
   const mixed=badge.update({style,label:'Leo你好，12'});
   const name=badge.element.children[1];
-  assert.deepEqual(name.children.map(n=>n.textContent),['Leo','你好，','12']);
-  for(const [key,en,zh] of [['font-family','Arial','SimSun'],['font-size',22,90],['font-weight',300,800]]){
-    assert.equal(name[key],en);assert.equal(name.children[1][key],zh);
-  }
+  assert.equal(name.textContent,'Leo你好，12');
+  assert.match(name['font-family'],/^Arial, .*Microsoft YaHei/);
+  assert.equal(name['font-size'],22);
+  assert.equal(name['font-weight'],300);
   const latin=badge.update({style,label:'Leo'});
-  assert.ok(mixed.height>latin.height);
+  assert.equal(mixed.height,latin.height);
   assert.equal(latin.height,badge.update({style:{...style,zhSize:150},label:'Leo'}).height);
 });
 
@@ -170,6 +186,6 @@ test('independent shadows, hand extent and arrow clearance',()=>{
   close(dist(32)-dist(6),26);
   for(const grip of [0,.25,.5,.75,1]){
     const coords=lib.handPath(grip).match(/-?\d*\.?\d+/g).map(Number);
-    close(Math.max(...coords),20.2);
+    close(Math.max(...coords),20.2-1.9*grip);
   }
 });

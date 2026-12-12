@@ -4,8 +4,7 @@
   const base = {
     visible: true, scale: 1, width: 148, height: 0, autoWidth: true, minWidth: 64,
     font: 'Inter, system-ui, Microsoft YaHei, sans-serif', fontSize: 30, weight: 500,
-    zhFont:'Microsoft YaHei, PingFang SC, sans-serif', zhSize:30, zhWeight:500,
-    wordFont:'Iowan Old Style, Baskerville, Times New Roman, serif', wordSize:38, wordWeight:600,
+    autoLayout:true, paddingRatio:1,
     spacing: 0, lineHeight: 44, textColor: '#ffffff',
     followColor: true, background: '#367fee', opacity: 1,
     radius: 36, separateCorners: false, tl: 4, tr: 36, br: 36, bl: 36,
@@ -21,30 +20,36 @@
   };
   function badgeStyle(options = {}) {
     const preset = options.preset ?? 'asymmetric';
-    return { ...(presets[preset] ?? presets.asymmetric), preset, ...options };
+    const style={ ...(presets[preset] ?? presets.asymmetric), preset, ...options };
+    // Keep existing standalone calls with explicit manual dimensions useful.
+    if (options.autoLayout == null && ['width','height','autoWidth','minWidth','padX','padY','lineHeight']
+      .some(k=>options[k]!=null && options[k]!==base[k])) style.autoLayout=false;
+    return style;
   }
 
   function roundedBox(x, y, w, h, s) {
     const limit = Math.min(w, h) / 2;
+    const factor = s.autoLayout ? h / 72 : 1;
     const [a,b,c,d] = (s.separateCorners ? [s.tl,s.tr,s.br,s.bl] : Array(4).fill(s.radius))
-      .map(v => Math.max(0, Math.min(v,limit)));
+      .map(v => Math.max(0, Math.min(v * factor,limit)));
     const r = x + w, t = y + h;
     return `M${x+a} ${y}H${r-b}A${b} ${b} 0 0 1 ${r} ${y+b}V${t-c}A${c} ${c} 0 0 1 ${r-c} ${t}H${x+d}A${d} ${d} 0 0 1 ${x} ${t-d}V${y+a}A${a} ${a} 0 0 1 ${x+a} ${y}Z`;
   }
 
-  function layoutBadge(s, nameWidth, wordWidth = 0, expansion = 0, pop = false) {
-    const [l,r,t,b] = [s.padX,s.padX,s.padY,s.padY];
-    const margin = l + r + s.strokeWidth;
-    const regular = Math.max(s.minWidth, margin + 4, s.autoWidth ? nameWidth + margin : s.width);
-    const expanded = Math.max(s.minWidth, wordWidth + margin, pop ? 0 : regular);
-    const width = Math.min(Math.max(margin+4,s.maxWidth ?? Infinity),regular + (expanded - regular) * expansion);
-    const line = Math.max(s.lineHeight, s.fontSize * 1.2, s.zhSize*1.2, s.wordSize*1.16*expansion);
-    const height = Math.max(t+b+s.strokeWidth+4, s.height || (line+t+b));
-    const usableHeight = height - t - b - s.strokeWidth;
-    const available = width - margin;
-    return { width, height, cx: (width+l-r)/2, cy: (height+t-b)/2,
-      nameFit: Math.min(1, usableHeight/(Math.max(1,s.fontSize,s.zhSize)*1.2), available / Math.max(1,nameWidth)),
-      wordFit: Math.min(1, usableHeight/(s.wordSize*1.06), available / Math.max(1,wordWidth)) };
+  function layoutBadge(s, nameWidth, wordWidth = 0, expansion = 0, pop = false, ink = s.fontSize*.85) {
+    // Measure the two resting widths independently, even when the name is longer.
+    const auto = s.autoLayout;
+    const em = ink / .85;
+    const padX = auto ? em * 29/30 * s.paddingRatio : s.padX;
+    const padY = auto ? em * 14/30 * s.paddingRatio : s.padY;
+    const lineHeight = auto ? em * 44/30 : Math.max(ink, s.lineHeight);
+    const margin = 2 * padX + s.strokeWidth;
+    const min = auto ? 0 : Math.max(s.minWidth, s.autoWidth ? 0 : s.width);
+    const regular = Math.max(min, nameWidth + margin);
+    const expanded = Math.max(min, wordWidth + margin);
+    const width = pop ? expanded : regular + (expanded - regular) * expansion;
+    const height = Math.max(auto ? 0 : s.height, lineHeight + 2*padY + s.strokeWidth);
+    return { width, height, cx:width/2, cy:height/2, padX, padY, lineHeight, nameFit:1, wordFit:1 };
   }
 
   function attributes(node, values) {
@@ -57,20 +62,29 @@
   function runs(label) {
     return label.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]+|[^\p{Script=Han}\u3000-\u303f\uff00-\uffef]+/gu) ?? [];
   }
-  function typeset(node,label,s) {
-    node.replaceChildren();
-    for (const part of runs(label)) {
-      const span=node.ownerDocument.createElementNS(ns,'tspan');
-      if (/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u.test(part))
-        attributes(span,{'font-family':s.zhFont,'font-size':s.zhSize,'font-weight':s.zhWeight});
-      span.textContent=part;
-      node.append(span);
+  // SVG getBBox includes the font's line box. Canvas ink bounds exclude that
+  // leading and account for fallback glyphs, including mixed-script labels.
+  function measure(node, ctx, type) {
+    if (!ctx) {
+      const box=node.getBBox();
+      return {width:Math.max(node.getComputedTextLength(),box.width),height:box.height,
+        x:-box.x-box.width/2,y:-box.y-box.height/2};
     }
+    const size=type['font-size'];
+    const unit=size/240;
+    ctx.font=type['font-weight']+' 240px '+type['font-family'];
+    ctx.letterSpacing=type['letter-spacing']/unit+'px';
+    const m=ctx.measureText(node.textContent);
+    const ascent=m.actualBoundingBoxAscent, descent=m.actualBoundingBoxDescent;
+    const width=Math.max(m.width, m.actualBoundingBoxRight+m.actualBoundingBoxLeft);
+    return {width:width*unit, height:(ascent+descent)*unit,
+      x:(m.width+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)*unit/2, y:(ascent-descent)*unit/2};
   }
-  function measure(node) {
-    const box=node.getBBox();
-    return {width:Math.ceil(Math.max(node.getComputedTextLength(),box.width))+4,
-      height:box.height,x:-box.x-box.width/2,y:-box.y-box.height/2};
+  function typography(style) {
+    return {
+      'font-family':style.font+', "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif',
+      'font-size':style.fontSize, 'font-weight':style.weight, 'letter-spacing':style.spacing,
+    };
   }
   function createBadge(parent, defaults = {}) {
     const doc = parent.ownerDocument;
@@ -81,7 +95,8 @@
     parent.append(element);
     element.style.filter = 'none';
     element.setAttribute('pointer-events','none');
-    attributes(name, { 'dominant-baseline':'central', 'text-anchor':'middle' });
+    const ctx=doc.createElement?.('canvas').getContext('2d');
+    attributes(name, { 'text-anchor':'middle' });
     let thinking, metrics, measured;
     function update({ style = {}, label = style.label ?? defaults.label ?? '小明', color = '#367fee', thinkingBadge, glass,
       x = 0, y = 0, unit = 1 } = {}) {
@@ -92,8 +107,10 @@
       if (!shown) return {width:0,height:0};
       const fill = s.followColor ? color : s.background;
 
-      const type = { 'font-family':s.font, 'font-size':s.fontSize, 'font-weight':s.weight,
-        'letter-spacing':s.spacing, fill:s.textColor };
+      const type={...typography(s),fill:s.textColor};
+      const wordStyle={...s,...s.thinkingText};
+      const wordType=typography(wordStyle);
+      const pop=thinkingBadge?.scale!=null;
       attributes(name,type);
       name.setAttribute('visibility',thinkingBadge ? 'hidden' : 'visible');
       if (thinkingBadge && !thinking) {
@@ -102,30 +119,32 @@
         element.append(thinking.element);
       }
       if (thinking) thinking.element.setAttribute('display',thinkingBadge ? 'inline' : 'none');
-      const key = JSON.stringify([label,s.font,s.fontSize,s.weight,s.spacing,s.zhFont,s.zhSize,s.zhWeight,s.wordFont,s.wordSize,s.wordWeight,!!thinkingBadge,doc.fonts?.status]);
+      const key = JSON.stringify([label,type,wordType,pop,!!thinkingBadge,doc.fonts?.status]);
       if (key !== metrics) {
-        typeset(name,label,s);
+        name.textContent=label;
+        const normal=measure(name,ctx,type);
+        // Punctuation or an empty label is not a useful size reference.
+        const ink=normal.height >= s.fontSize*.5 ? normal.height : s.fontSize*.85;
+        measured={normal,ink};
         if (thinkingBadge) {
-          typeset(thinking.name,label,s);
-          attributes(thinking.word,{'font-family':s.wordFont,'font-size':s.wordSize,'font-weight':s.wordWeight});
+          thinking.name.textContent=label;
+          attributes(thinking.word,wordType);
+          const word=measure(thinking.word,ctx,wordType);
+          measured.word=word;
+          // Preserve optical matching for standalone shared styles. Independent settings
+          // use their own ink bounds, including in the name-free pop mode.
+          const match=!pop && !s.thinkingText;
+          measured.compensation=match && word.height ? ink/word.height : 1;
         }
-        measured = { normal:measure(name), word:thinkingBadge ? measure(thinking.word) : null };
-        metrics = key;
+        metrics=key;
       }
-      const {normal,word}=measured;
-      const nameWidth=normal.width, wordWidth=word?.width ?? 0;
-      const pop = thinkingBadge?.scale != null;
-      const parts = pop ? [] : runs(label);
-      const chinese = /[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u;
-      if (!parts.some(part=>chinese.test(part))) s.zhSize=0;
-      if (!parts.some(part=>!chinese.test(part))) s.fontSize=0;
-      const actualHeight = Math.max(s.lineHeight,pop ? 0 : normal.height,(word?.height??0)*(thinkingBadge?.expansion??0));
-      s.lineHeight=actualHeight;
-      const dims = layoutBadge(s,nameWidth,wordWidth,thinkingBadge?.expansion,thinkingBadge?.scale != null);
-      const safeHeight=dims.height-s.padY*2-s.strokeWidth;
-      dims.nameFit=Math.min(dims.nameFit,safeHeight/Math.max(1,normal.height));
-      dims.wordFit=Math.min(dims.wordFit,safeHeight/Math.max(1,word?.height??0));
-      Object.assign(dims,{normal,word});
+      const {normal,word,ink,compensation=1}=measured;
+      const progress=pop ? 1 : thinkingBadge?.expansion??0;
+      const wordInk=word?.height ? word.height*compensation : ink;
+      const activeInk=ink+(wordInk-ink)*progress;
+      const dims=layoutBadge(s,normal.width,(word?.width??0)*compensation,progress,pop,activeInk);
+      dims.wordColor=wordStyle.textColor;
+      Object.assign(dims,{normal,word,wordFit:compensation});
       const {width,height,cx,cy,nameFit} = dims;
       const d = roundedBox(0,0,width,height,s);
       attributes(background,{ d,fill,'fill-opacity':s.opacity,stroke:s.tintStroke ? fill : s.stroke,

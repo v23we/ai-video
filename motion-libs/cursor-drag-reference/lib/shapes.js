@@ -81,13 +81,6 @@
           styled ??= badges.createBadge(element);
           if (styled.element.previousSibling !== badge) badge.after(styled.element);
           const style = badges.badgeStyle(badgeStyle);
-          if (style.fitStage && visible) {
-            const view = parent.ownerSVGElement?.viewBox?.baseVal ?? parent.viewBox?.baseVal;
-            if (view?.width) {
-              const room = view.x + view.width - x - Math.max(58,style.offsetX)*unit - 12;
-              style.maxWidth = Math.max(120,room / (unit * style.scale));
-            }
-          }
           const dims = styled.update({ style, label:name, color, thinkingBadge, glass, unit });
           const dx = (style.offsetX - labelOffset[0])*unit, dy = (style.offsetY - labelOffset[1])*unit;
           let pos = box ? [box.x + dx,box.y + dy] : [x + style.offsetX*unit,y + style.offsetY*unit];
@@ -96,6 +89,14 @@
             pos = alignBadgeToTail
               ? atTail(pose,dims.width,dims.height,(badgeLagX ?? 0)+dx,(badgeLagY ?? 0)+dy)
               : behindPointer(pose,pos,dims.width,dims.height);
+          }
+          if (style.fitStage && visible) {
+            const view = parent.ownerSVGElement?.viewBox?.baseVal ?? parent.viewBox?.baseVal;
+            if (view?.width) {
+              // Slide along the edge, never resize the text or flip sides mid-transition.
+              pos[0]=Math.max(view.x+12,Math.min(pos[0],view.x+view.width-12-dims.width));
+              pos[1]=Math.max(view.y+12,Math.min(pos[1],view.y+view.height-12-dims.height));
+            }
           }
           styled.element.setAttribute('transform',`translate(${pos[0]} ${pos[1]}) scale(${dims.zoom ?? 0})`);
           return;

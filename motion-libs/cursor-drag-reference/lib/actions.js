@@ -108,7 +108,7 @@
     const motion = engine.createAction(preset, options);
     if (preset.initialBadge === undefined) return motion;
     const initialBadge = preset.initialBadge === 'auto'
-      ? options.badgeStyle?.visible !== false && options.badgeStyle?.label !== ''
+      ? options.badgeStyle?.visible !== false && options.badgeStyle?.label?.trim() !== ''
       : preset.initialBadge;
     const badge = thinking.create({ initialBadge, pop: options.pop ?? preset.pop });
     const click = engine.createAction('click');

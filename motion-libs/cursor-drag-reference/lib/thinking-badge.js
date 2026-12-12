@@ -136,13 +136,10 @@
           </feMerge>
         </filter>
       </defs>
-      <g id="${prefix}badge-content" clip-path="url(#${prefix}badge-clip)" fill="#fffaf4" text-anchor="middle"
-          font-family="system-ui, Microsoft YaHei, sans-serif" font-size="39" font-weight="700">
+      <g id="${prefix}badge-content" clip-path="url(#${prefix}badge-clip)" text-anchor="middle">
           <g id="${prefix}glass-labels">
-            <text id="${prefix}badge-name" dominant-baseline="central">小明</text>
-            <text id="${prefix}badge-thinking" fill="url(#${prefix}thinking-shine)" dominant-baseline="central"
-              font-family="Iowan Old Style, Baskerville, Times New Roman, serif"
-              font-size="38" font-weight="600" letter-spacing=".2">Thinking</text>
+            <text id="${prefix}badge-name"></text>
+            <text id="${prefix}badge-thinking" fill="url(#${prefix}thinking-shine)">Thinking</text>
           </g>
           <use id="${prefix}glass-haze" href="#${prefix}badge-bounds" fill="url(#${prefix}glass-light)" stroke="white" stroke-width="3" opacity="0"/>
         </g>`;
@@ -178,6 +175,15 @@
 
       const { width, height, cx, cy, nameFit, wordFit } = dims;
       for (const [key,value] of Object.entries(type)) name.setAttribute(key,value);
+      const wordColor=dims.wordColor??type.fill;
+      if (shine.dataset.ink !== wordColor) {
+        shine.dataset.ink=wordColor;
+        for (const stop of shine.children) {
+          const distance=Math.abs(stop.offset.baseVal-.5);
+          const tint=distance>.25 ? 34 : distance>.1 ? 25 : distance>.01 ? 3 : 0;
+          stop.style.stopColor='color-mix(in srgb, '+wordColor+', #006fff '+tint+'%)';
+        }
+      }
       badgeBounds.setAttribute('d', path);
       const filter = byId('frosted-glass');
       filter.setAttribute('x', -cx-64);

@@ -3,7 +3,6 @@
   const actions = window.CursorDragReferenceActionsEngine;
   const shapes = window.CursorDragReferenceShapes;
   const pointer = shapes.createCursor(byId('pointer-layer'));
-  const params = window.CursorTypingParams;
   const initialBadge = byId('initial-badge');
   const input = byId('typing-text');
   const color = byId('typing-color');
@@ -23,15 +22,10 @@
   let textWidth = 0;
   let displaySize = 58;
 
-  const editor = createCursorInspector(group=>{
+  let autosave;
+  function changed(group){
     initialBadge.checked=editor.settings.badge.visible;
     updateGlow();
-    for (const [id,values] of Object.entries({pop,glass,glow})) {
-      if(group==='all'||group===(id==='pop'?'thinking':id)){
-        const data=Object.fromEntries(Object.keys(id==='pop'?params.badge.pop:values).map(k=>[k,values[k]]));
-        try {localStorage.setItem('cursor-typing.'+id+'.v1',JSON.stringify(data));} catch { /* session only */ }
-      }
-    }
     caret.setAttribute('fill',editor.settings.cursor.color);
     if(group==='all'||group==='typing'){
       input.value=editor.settings.typing.phrase;
@@ -39,7 +33,9 @@
       byId('base-stop').setAttribute('stop-color',color.value);
       rebuild();
     } else updateBadge();
-  }, true);
+    autosave?.();
+  }
+  const editor = createCursorInspector(changed, true);
   const {thinking:pop,glass,glow,typing}=editor.settings;
   byId('panel-typing').append(input.closest('label'),color.closest('label'));
   for(const [key,panel] of [['pop','thinking'],['exit','thinking'],['glass','glass'],['glow','glow']]){
@@ -136,14 +132,12 @@
     render(0);
     start();
   });
-  input.addEventListener('input', rebuild);
-  initialBadge.checked = params.badge.initialBadge;
-  editor.settings.badge.visible=initialBadge.checked;
-  editor.refresh('badge');
+  input.addEventListener('input', ()=>{rebuild();autosave();});
   initialBadge.addEventListener('change', ()=>{
     editor.settings.badge.visible=initialBadge.checked;
     editor.refresh('badge');
     updateBadge();
+    autosave();
   });
   for(const [id,dir] of [['prev-frame',-1],['next-frame',1]]) {
     byId(id).onclick=()=>{pause(); render(current+dir/30);};
@@ -152,6 +146,7 @@
   color.addEventListener('input',()=>{
     byId('base-stop').setAttribute('stop-color',typing.baseColor=color.value);
     color.title='已输入文字的底色 · 当前 '+color.value+' · 默认 '+color.defaultValue;
+    autosave();
   });
   slider.addEventListener('input', () => {
     pause();
@@ -163,6 +158,6 @@
     if (!event.repeat) play.click();
   });
 
-  rebuild();
+  autosave=createCursorWorkspace(editor,{page:'typing',load:()=>changed('all')});
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) start();
 })();

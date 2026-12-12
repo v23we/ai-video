@@ -20,9 +20,9 @@
   <script src="lib/selection.js" defer></script>
   <script src="font-picker.js" defer></script>
   <script src="inspector.js" defer></script>
+  <script src="workspace.js" defer></script>
   <script src="lib/shapes.js" defer></script>
   <script src="cursor-drag-reference.js" defer></script>
-  <script src="../Cursor-Motion-Library/lib/presets-store.js" defer></script>
   <script src="../Cursor-Motion-Library/lib/number-scrub.js" defer></script>
   <script src="workbench.js" defer></script>
   <script src="preview.js" defer></script>
@@ -43,8 +43,6 @@
       <input hidden type="file" accept="image/*" id="image-file">
       <button hidden id="choose-image">选择图片</button>
       <select id="marker" aria-label="跳到原片动作标记" hidden><option value="">选择动作标记</option></select>
-      <select id="preset-list" aria-label="已保存预设"></select>
-      <button id="reset-preset" type="button">恢复默认</button>
     </div>
     <svg id="stage" class="reference-stage" viewBox="0 0 1440 1080" role="img" aria-label="指针动作预览">
       <defs>
@@ -97,11 +95,6 @@
       </details>
       <details id="wiggle-panel" hidden open><summary>Wiggle · 摇曳<button type="button" id="reset-wiggle" class="panel-reset">恢复默认</button></summary>
       <div class="parameters" id="wiggle-fields"></div>
-      <form id="save-preset" class="toolbar preset-toolbar">
-        <input id="preset-name" type="text" aria-label="预设名称" placeholder="预设名称" maxlength="48" required>
-        <button type="submit">保存预设</button>
-        <span id="preset-status" role="status"></span>
-      </form>
       </details>
     </aside>
   </main>
