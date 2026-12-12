@@ -39,18 +39,24 @@
   <script src="lib/thinking-badge.js" defer></script>
   <script src="lib/actions.js" defer></script>
   <script src="lib/badge-layout.js" defer></script>
+  <link rel="stylesheet" href="inspector.css">
+  <script src="lib/hand.js" defer></script>
+  <script src="lib/badge.js" defer></script>
+  <script src="lib/selection.js" defer></script>
+  <script src="inspector.js" defer></script>
   <script src="lib/shapes.js" defer></script>
   <script src="lib/typing.js" defer></script>
   <script src="typing-test.js" defer></script>
 </head>
 <body>
-  <main>
+  <main class="workbench">
     <header>
       <h1>Typing Test</h1>
       <label class="badge-switch"><input id="initial-badge" type="checkbox" role="switch" checked>初始文字框</label>
       <span id="badge-mode">B · 姓名框切换</span>
       <a class="page-link" href="index.html">← 单指针动作参考</a>
     </header>
+    <div class="viewer">
     <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="指针滑入输入框，打字期间显示 Thinking，输入完成后恢复初始状态">
       <defs>
         <linearGradient id="typing-gradient" gradientUnits="userSpaceOnUse" x1="198" x2="199" y1="0" y2="0">
@@ -99,11 +105,15 @@
     <section class="controls" aria-label="播放控制">
       <input id="frame" type="range" min="0" max="0" value="0" step="0.01" aria-label="预览时间">
       <div class="toolbar">
+        <label class="loop"><input id="loop" type="checkbox">循环</label>
         <button id="play" type="button" aria-keyshortcuts="Space">播放</button>
+        <button id="prev-frame">上一帧</button><button id="next-frame">下一帧</button>
         <button id="restart" type="button">重播</button>
         <output id="time" for="frame" aria-label="播放进度"></output>
       </div>
     </section>
+    </div>
+    <aside id="inspector" aria-label="外观和动作参数"></aside>
   </main>
 </body>
 </html>

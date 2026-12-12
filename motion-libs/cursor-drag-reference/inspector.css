@@ -1,0 +1,61 @@
+main.workbench {
+  width: min(100%, 1440px); padding: 18px 24px 22px;
+  display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:16px 22px;
+  --line:#373a46; --muted:#9ca5b7; --accent:#94bbff;
+}
+.workbench header { grid-column:1/-1; margin:0; gap:18px; border-bottom:1px solid var(--line); padding:0 0 15px; }
+.workbench h1 { font-size:18px; letter-spacing:.02em; }
+.workbench a { text-decoration:none; }
+.workbench a:hover { text-decoration:underline; }
+.viewer { min-width:0; align-self:start; position:sticky; top:14px; }
+#stage.reference-stage { max-height:max(340px,calc(100svh - 232px)); border:0; background-color:#faf9f5;
+  background-image: radial-gradient(#443a3018 1px,transparent 1px),linear-gradient(135deg,#fafaff,#f9f6ec);
+  background-size:18px 18px,cover; border-radius:12px; }
+#stage #subject { filter:drop-shadow(0 14px 16px #2a20402b); }
+#stage #subject > * { filter:none; }
+#inspector { min-width:0; max-height:calc(100svh - 92px); overflow:auto; scrollbar-width:thin; scrollbar-color:#505464 transparent; }
+#inspector details { border:1px solid var(--line); background:#1d1f26; border-radius:11px; margin-bottom:9px; padding:0 14px; }
+#inspector summary { padding:14px 0; cursor:pointer; font-size:14px; font-weight:600; list-style:none; }
+#inspector summary::-webkit-details-marker { display:none; }
+#inspector summary::after { content:'+'; float:right; color:var(--muted); }
+#inspector details[open] summary::after { content:'−'; }
+#inspector details[open] summary { color:var(--accent); }
+.field-grid,.look-store { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:12px 0 16px; }
+.field-grid h3 { margin:4px 0 0; color:var(--accent); padding-top:14px; font-size:12px; border-top:1px solid var(--line); }
+.field-grid h3,.wide,.look-store small { grid-column:1/-1; }
+.field-grid label:not([hidden]) { display:flex; flex-direction:column; gap:6px; font-size:12px; justify-content:flex-end; }
+#inspector input:not([type=checkbox]),#inspector select { width:100%; min-width:0; }
+#inspector input[type=color] { height:34px; border:1px solid #484d5c; border-radius:6px; background:#272a34; padding:2px; }
+#inspector input[type=checkbox],.loop input { accent-color:#5799ff; margin:0; width:16px; height:16px; }
+#inspector .field-grid label:has(input[type=checkbox]) { flex-direction:row; align-items:center; justify-content:space-between; }
+.loop { display:flex; gap:6px; align-items:center; padding:0 5px; }
+.look-store { grid-template-columns:minmax(0,1fr) 92px; gap:7px; padding:10px 0; border-bottom:1px solid var(--line); }
+.look-store small { color:var(--accent); }
+.look-store small:empty { display:none; }
+#motion-panel .look-store { border:none; border-top:1px solid var(--line); }
+#motion-panel .parameters label { flex:1 0 135px; flex-wrap:wrap; }
+#motion-panel .parameters label[hidden] {display:none}
+#motion-panel .scrub-field { min-width:74px; }
+#motion-panel .parameter-help { font-size:12px; color:var(--muted); }
+.badge-gallery { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.badge-gallery button { padding:12px 2px 7px; display:grid; justify-items:center; gap:9px; border-color:transparent; }
+.badge-gallery button[aria-pressed=true] { border-color:#79adff; background:#2a3449; }
+.badge-gallery span { padding:6px 13px; background:var(--sample); font:500 12px/1.4 Inter,system-ui; color:white; }
+.badge-gallery [data-preset=asymmetric] span { border-radius:2px 18px 18px; box-shadow:inset 0 0 0 1.5px #0002,3px 3px 6px #0002; }
+.badge-gallery [data-preset=capsule] span { border-radius:30px; }
+.badge-gallery small { font-size:11px; color:#c4cbd9; }
+#play { min-width:65px; background:#367fee; border-color:#4788f1; color:white; }
+#play:hover { background:#508ff2; }
+@media(max-width:1250px) {
+  .viewer .effect-options:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .viewer .effect-options label {grid-column:1/-1;}
+  .viewer #pop-options > button {grid-area:auto;}
+  .viewer:has(.typing-options) {position:static;}
+}
+@media(max-width:860px) {
+  main.workbench {grid-template-columns:1fr; padding:12px;}
+  #inspector {max-height:none;}
+  .viewer {position:static;}
+  .workbench header {gap:10px;}
+  .navigation select {max-width:100%;}
+}

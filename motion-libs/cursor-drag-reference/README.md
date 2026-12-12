@@ -1,18 +1,90 @@
-# 单指针动作库
+# Cursor Drag Reference · 单指针动作库
 
-双击 [index.html](index.html) 打开单击模板。下拉菜单可选停驻、短拖、长拖、松手回弹等独立动作。面板可调整时长和「小明」姓名框的跟随延迟。
+双击 [index.html](index.html) 打开「物体 · 短拖拽」。下拉菜单可切换完整拖拽、独立组件、原始动作和原片对照。选择风景卡片、文字或本地图片，按空格播放或暂停，左右方向键切换动作。勾选「循环」可反复看。暂停后拖动进度条，或点「上一帧」「下一帧」按 30 fps 检查。
 
-滑入减速、短拖拽和长拖拽提供「移动力度」。拖拽的移动力度控制前摇、路径弧度和倾斜，抓取缩小和松手回弹使用模板自身的幅度。
+[Typing Test](typing-test.html) 提供完整输入演示。[Cursor Drag Test](test.html) 保留原有时间轴、事件编排和摇曳叠加轨。原片对照沿用采样轨迹和原来的姓名框。
 
-点顶部色块可切换蓝、橙、紫和红色，姓名框同步换色。蓝、橙、紫取自原片 19.10 秒的一帧，红色为搭配色。四种颜色的独立 SVG 位于 `svg/`。
+## 预览与保存
 
-在同一指针尺寸和姓名下，姓名框及文字在播放中保持固定大小。姓名框保持水平，随指针转向自动放到箭尾后方。原片对照以采样到的姓名框位置和可见状态为起点，再应用箭尾避让。
+首页右侧每一组可以单独命名并保存。用相同名称保存会覆盖该组的旧预设。「恢复默认」只重置当前组，已保存的预设仍可选用。预设保存在当前浏览器，打开方式和浏览器的本地文件存储策略会影响不同页面间的共享。图片仅供本次预览。
+
+| 面板 | 可调整的内容 |
+| --- | --- |
+| Motion | 时长、移动力度、模板跟随延迟和摇曳。移动力度控制前摇、弧度与倾斜，按压与回弹沿用原模板 |
+| Cursor | 蓝、橙、紫、红或自定义颜色，尺寸，自动手势或固定箭头、张手、握手 |
+| Badge | 显示、姓名、三种外观、文字排版、间距、圆角、描边、阴影、跟随与避让 |
+| Thinking | 无框弹出的弹簧、延迟和时长，以及有框切换的模糊、颗粒与雾度 |
+| Selection Box | 显示、放下后保留、跟色、描边、控制点、圆角、外围间距、不透明度与淡入淡出 |
+| Grab | 箭头转手掌、抓取、松手和恢复箭头的时长，握紧程度、物体倾斜比例与大小 |
+
+## Badge 外观
+
+点击缩略图切换外观。三种预设按参考设计的比例适配指针尺寸。默认跟随指针颜色，指定背景色后可独立配色。姓名框始终保持水平。切换外观不改变当前播放时间和指针轨迹。
+
+| 预设 | 外观 |
+| --- | --- |
+| [Asymmetric](https://www.figma.com/design/BC8WO1QOmgHGg4faaf9Idv/Figma-Cursors--Community-?node-id=4-97) · `asymmetric` | 默认。左上小圆角，其余三角为大圆角，深色描边与轻投影 |
+| [Capsule](https://www.figma.com/design/BC8WO1QOmgHGg4faaf9Idv/Figma-Cursors--Community-?node-id=4-5) · `capsule` | 全圆端点，纯色，无阴影 |
+| [Rectangle](https://www.figma.com/design/BC8WO1QOmgHGg4faaf9Idv/Figma-Cursors--Community-?node-id=4-65) · `rectangle` | 四角为直角，纯色，无阴影 |
+
+- 尺寸由 `scale`、`autoWidth`、`width`、`height`、`minWidth` 控制。高度 0 表示依行高和内边距计算。关闭自适应后可设置固定宽度，长姓名自动缩小。Thinking 保留专用字体和扫光，按实际字宽展开。
+- 姓名使用 `label`、`font`、`fontSize`、`weight`、`spacing`、`lineHeight` 和 `textColor`。字体框可以直接输入本机字体名称。框体使用 `background`、`followColor` 和 `opacity`。
+- `radius` 控制统一圆角。打开 `separateCorners` 后使用 `tl / tr / br / bl`。水平和垂直内边距用 `padX / padY`，打开 `separatePadding` 后使用 `left / right / top / bottom`。
+- `stroke / strokeWidth / tintStroke` 控制描边。阴影用 `shadow / shadowDistance / shadowBlur / shadowOpacity`。不透明度范围为 0 到 1。
+- `offsetX / offsetY` 设置水平与垂直位置。打开 `avoid` 会自动给箭尾留空。外观里的 `delay` 单位为毫秒，默认 -1 沿用动作原有跟随方式，0 表示同步。原动作调用参数 `badgeDelay` 的单位仍为秒。
+
+## 在其他项目中使用
+
+浏览器按首页的顺序加载库脚本，加载到 `cursor-drag-reference.js` 即可。无需加载面板、播放器和预设存储脚本。以下示例假设已准备一个 SVG 舞台，时间单位为秒。Node 可用 `require('ai-video-motion-libs/cursor-drag-reference')` 获取同一套接口。
+
+### 独立文字框和手势
+
+```js
+const lib = window.CursorDragReference;
+const stage = document.querySelector('svg');
+const style = lib.badgeStyle({ preset: 'capsule', label: 'Leo', fontSize: 32 });
+const badge = lib.createBadge(stage, style);
+badge.update({ x: 100, y: 120, color: '#7954f0' });
+
+const hand = lib.createHand(stage);
+hand.update({ transform: 'translate(280 180)', grip: 0.65, color: '#7954f0' });
+```
+
+`grip` 由 0 到 1 表示从张手到握紧。单独播放时可以选 `createAction('grab')` 或 `createAction('ungrab')`，将 `clip.at(t)[0]` 交给指针绘制。也可以直接指定 `kind` 为 `arrow`、`open-hand` 或 `closed-hand`。[张手参考](https://www.figma.com/design/BC8WO1QOmgHGg4faaf9Idv/Figma-Cursors--Community-?node-id=8-36) 的原始轮廓保存在 [hand-reference.svg](svg/hand-reference.svg)。`svg/` 下有四种颜色的张手和闭手文件，运行 `node export-hands.mjs` 可更新。
+
+### 拖拽物体与选中框
+
+以物体的抓取点作为 SVG 外层组的局部原点。图片、卡片、文字、窗口可放进该组，原有布局留在组内。选中框是目标旁边的独立图层，随物体尺寸、缩放和旋转更新。形状参考 [Figma 选中框](https://www.figma.com/design/0dfRzXy7D9raEfvVIyYS5Y/Figma-Cursor-Label--Community-?node-id=6-1664)。
+
+```js
+const target = document.querySelector('#subject');
+const selection = { keep: true, gap: 10, handleSize: 18, strokeWidth: 3 };
+const outline = lib.createSelectionBox(target, { ...selection, auto: false });
+const cursor = lib.createCursor(stage);
+const clip = lib.createObjectDrag('drag-long', {
+  from: [320, 690], to: [1080, 355], color: '#367fee', badgeStyle: style,
+  grab: { close: 0.18, release: 0.2, tilt: 0.45, zoom: 1 }, selection,
+});
+function render(t) {
+  const [pose] = clip.at(t);
+  const { x, y, angle, scale, selection: progress } = pose.object;
+  target.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${scale})`);
+  outline.update({ color: pose.color, progress });
+  cursor.update(pose);
+}
+render(clip.grabAt);
+```
+
+- `createObjectDrag` 支持 `drag-short`、`drag-long`、`press-nudge`。选 `createAction('object-drag-short')` 等价于短拖拽的完整版本。保留的 `createAction('drag-short')` 等原模板可以只播放指针。
+- 完整动作先张手、显示选中框、握紧，再播放原有前摇和拖动，松手后恢复箭头。默认在原动作前增加 0.58 秒、后增加 0.42 秒。指定总时长会整体变速。`motionAt`、`grabAt`、`releaseAt` 分别给出原片段开始、抓牢和松手起点。
+- 手势时间可用 `open / close / release / returnArrow` 调节，`curl` 调节握紧程度。选中框可用 `followColor / stroke / strokeWidth / handleSize / handleColor / radius / gap / opacity / fade` 调节。`keep` 默认关闭。
+- 独立选中框可直接调用 `lib.createSelectionBox(target)`，支持 SVG 图形和普通 HTML 元素。默认自动跟随，使用 `show()`、`hide()` 或 `update({ progress: 0.5 })` 控制可见程度。已有逐帧播放时可像示例一样设置 `auto: false`。结束使用后调用 `remove()`。
 
 在 [Cursor Drag Test](test.html) 中，姓名框和指针共用同一次 `wiggle` 位移。要改姓名框的默认偏移或箭尾间距，编辑 [lib/badge-layout.js](lib/badge-layout.js) 的 `offset` 和 `tailPadding`，保存后刷新页面。
 
 ## Thinking 文字框
 
-在 [单指针动作参考](index.html) 的「独立动作模板」中，选「Thinking · 无框弹出」或「Thinking · 姓名框切换」即可单独播放。两个模板都会先单击，再显示 Thinking。可调整时长、浮动幅度、频率和摆角，也可以逐帧看。
+在 [单指针动作参考](index.html) 的「独立动作模板」中，选「Thinking · 跟随姓名框」会依据 Badge 的显示状态自动选择模式。也可以用「Thinking · 无框弹出」或「Thinking · 姓名框切换」强制预览一种状态。两个模板都会先单击，再显示 Thinking。可调整时长、浮动幅度、频率和摆角，也可以逐帧看。
 
 在 [Typing Test](typing-test.html) 切换「初始文字框」可以对照同一时刻的两种效果。默认开启。指针抵达输入框后停稳 0.5 秒，完成单击后再显示 Thinking。等框体和文字入场完成，保持 1 秒再打出第一个字。可在 [data/typing-params.js](data/typing-params.js) 调整 `thinkingHold`。两种模式共用移动、点击、打字、摇曳和光晕。最后一个字显示满一个打字间隔后开始退场。清空输入时保持初始状态。
 
@@ -39,7 +111,7 @@
 
 ### 调用两种模式
 
-按 [Typing Test](typing-test.html) 的脚本顺序加载后，用 `initialBadge` 切换。省略时默认使用模式 B。
+按 [Typing Test](typing-test.html) 的脚本顺序加载后，用 `initialBadge` 切换。也可传入 `badgeStyle` 自动选择，`visible: false` 或空姓名会进入模式 A。都省略时默认使用模式 B。
 
 ```js
 const actions = window.CursorDragReferenceActionsEngine;
@@ -113,3 +185,7 @@ pointer.update(drag.at(localTime));
 ```
 
 `getActionPreset(id)` 返回可修改的参数副本，也可直接传给 `createAction()`。原片中的按下和松手标记根据可见动作推断，属于原片对照数据。
+
+## 验证
+
+在本目录运行 `node components.test.cjs` 和 `node thinking-badge.test.cjs`，检查文字框尺寸、三种外观、颜色、手指轮廓、选中框跟随、原始运动轨迹与 Thinking 时序。

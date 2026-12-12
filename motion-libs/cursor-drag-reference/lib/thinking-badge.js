@@ -67,7 +67,8 @@
     };
   }
 
-  function create({ initialBadge = defaults.initialBadge, pop: overrides } = {}) {
+  function create({ badgeStyle, initialBadge = badgeStyle
+    ? badgeStyle.visible !== false && badgeStyle.label !== '' : defaults.initialBadge, pop: overrides } = {}) {
     const pop = { ...defaults.pop, ...overrides };
     if (!initialBadge && (![pop.enterDuration, pop.exitDuration, pop.spring, pop.damping]
       .every(value => Number.isFinite(value) && value > 0) || pop.damping > 1 ||
@@ -113,7 +114,7 @@
           <stop offset=".82" stop-color="#a7ceff"/>
         </linearGradient>
         <clipPath id="${prefix}badge-clip">
-          <rect id="${prefix}badge-bounds" y="-36" height="72" rx="16"/>
+          <path id="${prefix}badge-bounds"/>
         </clipPath>
         <linearGradient id="${prefix}glass-light" x1="0" y1="0" x2=".35" y2="1">
           <stop stop-color="#ffffff"/>
@@ -173,17 +174,23 @@
       glassLabels.setAttribute('filter', 'url(#' + prefix + 'frosted-glass)');
     }
 
-    function update(badge, badgeWidth, label, glass = defaults.glass) {
+    function update(badge, label, glass = defaults.glass, type, dims, path) {
       if (name.textContent !== label) name.textContent = label;
-      badgeBounds.setAttribute('x', -badgeWidth / 2);
-      badgeBounds.setAttribute('width', badgeWidth);
-      renderLabel(name, badge.name);
-      renderLabel(thinking, badge.thinking);
+      const { width, height, cx, cy, nameFit, wordFit } = dims;
+      for (const [key,value] of Object.entries(type)) name.setAttribute(key,value);
+      badgeBounds.setAttribute('d', path);
+      const filter = byId('frosted-glass');
+      filter.setAttribute('x', -cx-64);
+      filter.setAttribute('y', -cy-64);
+      filter.setAttribute('width', width+128);
+      filter.setAttribute('height', height+128);
+      renderLabel(name, { ...badge.name, scale: badge.name.scale * nameFit });
+      renderLabel(thinking, { ...badge.thinking, scale: badge.thinking.scale * wordFit });
       renderGlass(badge.frost, glass);
       // Wrap only once the highlight has cleared the entire word.
       shine.setAttribute('gradientTransform', `translate(${1.7 * badge.shine - .85} 0)`);
     }
-    return { element, update };
+    return { element, update, wordWidth: () => thinking.getComputedTextLength() };
   }
 
   const api = { create, createContent };

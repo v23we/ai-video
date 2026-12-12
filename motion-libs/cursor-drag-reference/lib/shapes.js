@@ -18,7 +18,7 @@
     blue: '#367fee', orange: '#cd6f58', violet: '#7954f0', red: '#e54f60',
   });
 
-  function createCursor(parent, { label = defaultLabel, alignBadgeToTail = false, badgeContent } = {}) {
+  function createCursor(parent, { badgeStyle: defaultStyle, label = defaultStyle?.label ?? defaultLabel, alignBadgeToTail = false, badgeContent } = {}) {
     const doc = parent.ownerDocument;
     const element = doc.createElementNS(svgNS, 'g');
     element.setAttribute('pointer-events', 'none');
@@ -38,7 +38,7 @@
     text.setAttribute('font-size', '39');
     text.setAttribute('font-weight', '700');
     badge.append(background, badgeContent ?? text);
-    let thinking;
+    let styled, hand;
 
     const pointer = doc.createElementNS(svgNS, 'path');
     pointer.setAttribute('d', pointerPath);
@@ -51,10 +51,10 @@
     return {
       element,
       update({ x, y, color = variants.blue, angle = 0, size = defaultSize, scale = 1, visible = true,
-        label: name = label, badge: box, badgeWidth = labelWidth, thinkingBadge, glass,
+        label: name = label, badge: box, badgeWidth = labelWidth, thinkingBadge, glass, badgeStyle = defaultStyle, kind, grip, handMix,
         badgeLagX, badgeLagY, badgeAngle = angle }) {
-        const badgeScale = thinkingBadge?.scale ?? 1;
-        const showBadge = Boolean(badgeScale > 0 && (name || thinkingBadge) && (box || (box === undefined && visible)));
+        const styledBadge = badgeStyle || thinkingBadge;
+        const showBadge = Boolean((name || thinkingBadge) && (box || (box === undefined && visible)));
         element.setAttribute('visibility', visible || showBadge ? 'visible' : 'hidden');
         pointer.setAttribute('display', visible ? 'inline' : 'none');
         const unit = size / 100;
@@ -62,29 +62,51 @@
           pointer.setAttribute('fill', color);
           pointer.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${unit * scale}) translate(${-anchor[0]} ${-anchor[1]})`);
         }
-        badge.setAttribute('display', showBadge ? 'inline' : 'none');
+        const mix = handMix ?? (kind === 'open-hand' || kind === 'closed-hand' ? 1 : 0);
+        pointer.setAttribute('opacity', 1 - mix);
+        if (mix && visible) {
+          const hands = typeof module === 'object' && module.exports ? require('./hand.js') : root.CursorHand;
+          hand ??= hands.createHand(element);
+          hand.update({ grip: grip ?? (kind === 'closed-hand' ? 1 : 0), color, opacity: mix,
+            transform: `translate(${x} ${y}) rotate(${angle}) scale(${unit * scale})` });
+        } else if (hand) hand.element.setAttribute('opacity',0);
+        badge.setAttribute('display', showBadge && !styledBadge ? 'inline' : 'none');
+        if (styled && (!showBadge || !styledBadge)) styled.element.setAttribute('display','none');
         if (!showBadge) return;
-        let content = badgeContent;
-        if (thinkingBadge) {
-          const component = typeof module === 'object' && module.exports
-            ? require('./thinking-badge.js') : root.CursorThinkingBadge;
-          thinking ??= component.createContent(doc);
-          content = thinking.element;
-          badgeWidth = labelWidth + 64 * thinkingBadge.expansion;
-          thinking.update(thinkingBadge, badgeWidth, name || defaultLabel, glass);
+        if (styledBadge) {
+          const badges = typeof module === 'object' && module.exports ? require('./badge.js') : root.CursorBadge;
+          styled ??= badges.createBadge(element);
+          if (styled.element.previousSibling !== badge) badge.after(styled.element);
+          const style = badges.badgeStyle(badgeStyle);
+          if (style.fitStage && visible) {
+            const view = parent.ownerSVGElement?.viewBox?.baseVal ?? parent.viewBox?.baseVal;
+            if (view?.width) {
+              const room = view.x + view.width - x - Math.max(58,style.offsetX)*unit - 12;
+              style.maxWidth = Math.max(120,room / (unit * style.scale));
+            }
+          }
+          const dims = styled.update({ style, label:name, color, thinkingBadge, glass, unit });
+          const dx = (style.offsetX - labelOffset[0])*unit, dy = (style.offsetY - labelOffset[1])*unit;
+          let pos = box ? [box.x + dx,box.y + dy] : [x + style.offsetX*unit,y + style.offsetY*unit];
+          if (visible && style.avoid) {
+            const pose = { x,y,angle:badgeAngle,unit,scale };
+            pos = alignBadgeToTail
+              ? atTail(pose,dims.width,dims.height,(badgeLagX ?? 0)+dx,(badgeLagY ?? 0)+dy)
+              : behindPointer(pose,pos,dims.width,dims.height);
+          }
+          styled.element.setAttribute('transform',`translate(${pos[0]} ${pos[1]}) scale(${dims.zoom ?? 0})`);
+          return;
         }
-        const changed = badge.lastChild !== (content ?? text);
-        if (changed) badge.replaceChildren(background, content ?? text);
-        if (content) {
+        if (badgeContent) {
           background.setAttribute('width', badgeWidth);
-          content.setAttribute('transform', `translate(${badgeWidth / 2} ${labelHeight / 2})`);
-        } else if (changed || text.textContent !== name) {
+          badgeContent.setAttribute('transform', `translate(${badgeWidth/2} ${labelHeight/2})`);
+        } else if (text.textContent !== name) {
           text.textContent = name;
           const width = Math.max(labelWidth, Math.ceil(text.getComputedTextLength()) + 40);
           background.setAttribute('width', width);
-          text.setAttribute('x', width / 2);
+          text.setAttribute('x',width/2);
         }
-        background.setAttribute('fill', color);
+        background.setAttribute('fill',color);
         const position = box ? [box.x, box.y] : [x + labelOffset[0] * unit, y + labelOffset[1] * unit];
         const width = Number(background.getAttribute('width')) * unit;
         const height = labelHeight * unit;
@@ -95,7 +117,7 @@
             ? atTail(pose, width, height, badgeLagX, badgeLagY)
             : behindPointer(pose, position, width, height);
         }
-        badge.setAttribute('transform', `translate(${left} ${top}) scale(${unit * badgeScale})`);
+        badge.setAttribute('transform', `translate(${left} ${top}) scale(${unit})`);
       },
       remove() { element.remove(); },
     };

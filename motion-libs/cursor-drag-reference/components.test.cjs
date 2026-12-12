@@ -1,0 +1,114 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const lib = require('./cursor-drag-reference.js');
+const { variants } = require('./lib/shapes.js');
+const close = (a,b) => assert.ok(Math.abs(a-b)<1e-6, a+' != '+b);
+
+test('all hand poses are continuous, bounded and match all eight exported assets', () => {
+  const points = grip => lib.handPath(grip).match(/-?\d*\.?\d+/g).map(Number);
+  let last = points(0);
+  for (let i=1; i<=120; i++) {
+    const values = points(i/120);
+    assert.equal(values.length,last.length);
+    values.forEach((n,k)=>{
+      assert.ok(n>=-.1 && n<=20.3);
+      assert.ok(Math.abs(n-last[k])<.1);
+    });
+    last = values;
+  }
+  for(const [id,color] of Object.entries(variants)) {
+    for(const state of ['open','closed']) {
+      const file=path.join(__dirname,'svg',id+'-'+state+'-hand.svg');
+      assert.equal(fs.readFileSync(file,'utf8').trim(),lib.handSVG(color,state==='closed'));
+    }
+  }
+});
+
+test('three silhouettes keep measured text within both fixed and automatic frames', () => {
+  for(const preset of Object.keys(lib.badgePresets)) {
+    for (const autoWidth of [true,false]) for(const fontSize of [12,30,86]) {
+      const style = lib.badgeStyle({ preset,autoWidth,fontSize,width:111,height:64 });
+      for(const length of [28,184,912]) for(const expansion of [0,.2,.6,1]) {
+        const dims=lib.layoutBadge(style,length,166,expansion);
+        const usable=dims.width-style.strokeWidth-(style.separatePadding ? style.left+style.right : style.padX*2);
+        assert.ok(length*dims.nameFit<=usable+1e-6);
+        assert.ok(166*dims.wordFit<=usable+1e-6);
+        assert.ok(dims.height>=fontSize*1.2*dims.nameFit);
+      }
+    }
+  }
+});
+
+test('auto Thinking responds to the initial badge, independent of color and silhouette', () => {
+  for(const preset of Object.keys(lib.badgePresets)) for(const color of [...Object.values(variants),'#2e9a72']) {
+    for (const visible of [true,false]) {
+      const badgeStyle=lib.badgeStyle({preset,visible});
+      const clip=lib.createAction('thinking',{badgeStyle,color});
+      const first=clip.at(0)[0], mid=clip.at(1.3)[0], last=clip.at(clip.duration)[0];
+      assert.equal(first.thinkingBadge.name.opacity,Number(visible));
+      assert.equal(last.thinkingBadge.name.opacity,Number(visible));
+      assert.equal(mid.thinkingBadge.thinking.opacity,1);
+      assert.equal(mid.color,color);
+      assert.equal(mid.badgeStyle.preset,preset);
+      assert.equal(clip.at(.6)[0].thinkingBadge.frost>0,visible);
+    }
+  }
+});
+
+for(const id of ['drag-short','drag-long','press-nudge']) {
+  test(id+' keeps the original path, tilt, scale and pivot throughout the drag',()=>{
+    for (const strength of [0,.7,1,1.7]) {
+      const original=lib.createAction(id,{strength});
+      const clip=lib.createObjectDrag(id,{strength});
+      assert.equal(clip.at(0)[0].kind,'arrow');
+      assert.equal(clip.at(.19)[0].kind,'open-hand');
+      assert.equal(clip.at(.34)[0].object.selection,1);
+      assert.equal(clip.at(clip.grabAt)[0].grip,1);
+      assert.equal(clip.at(clip.releaseAt+.21)[0].kind,'open-hand');
+      assert.equal(clip.at(clip.duration)[0].kind,'arrow');
+      assert.equal(clip.at(clip.duration)[0].object.selection,0);
+      const other=lib.createObjectDrag(id,{strength,badgeStyle:{preset:'rectangle',delay:75},selection:{keep:true}});
+      assert.equal(other.at(other.duration)[0].object.selection,1);
+      for(let i=0;i<=200;i++) {
+        const t=original.duration*i/200;
+        const [base]=original.at(t);
+        const [state]=clip.at(t+clip.motionAt);
+        const [changed]=other.at(t+clip.motionAt);
+        assert.equal(base.object,undefined);
+        for(const key of ['x','y','angle','scale']) {
+          close(state[key],base[key]);
+          close(state[key],changed[key]);
+        }
+        close(state.object.x,state.x);
+        close(state.object.y,state.y);
+        if(base.held) close(state.grip,1);
+      }
+    }
+  });
+}
+
+test('selection tracks resized and transformed targets without changing the target',()=>{
+  const doc={createElementNS:()=>({
+    style:{},children:[],append(...nodes){this.children.push(...nodes)},
+    setAttribute(k,v){this[k]=v},remove(){this.removed=true},
+  })};
+  let overlay, width=140, pose='rotate(22)';
+  const target=Object.freeze({ownerDocument:doc,namespaceURI:'http://www.w3.org/2000/svg',
+    parentNode:{},getBBox:()=>({x:-10,y:0,width,height:92}),getAttribute:()=>pose,
+    after(node){overlay=node}});
+  const box=lib.createSelectionBox(target,{auto:false,gap:6,color:'#ff7700'});
+  assert.equal(overlay.children.length,5);
+  assert.equal(overlay.children[0].width,152);
+  assert.equal(overlay.stroke,'#ff7700');
+  pose='translate(100 30) rotate(36) scale(.82)';
+  width=260;
+  box.update({followColor:false,stroke:'#447766'});
+  assert.equal(overlay.transform,pose);
+  assert.equal(overlay.children[4].cx,256);
+  assert.equal(overlay.stroke,'#447766');
+  box.hide();assert.equal(overlay.style.opacity,0);
+  box.show();assert.equal(overlay.style.opacity,1);
+  box.remove();assert.ok(overlay.removed);
+});

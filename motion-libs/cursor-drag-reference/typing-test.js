@@ -26,6 +26,12 @@
   let textWidth = 0;
   let displaySize = 58;
 
+  const editor = createCursorInspector(group=>{
+    initialBadge.checked=editor.settings.badge.visible;
+    if(group==='cursor') caret.setAttribute('fill',editor.settings.cursor.color);
+    updateBadge();
+  }, true);
+
   function updateGlow() {
     const { radius, inner, outer } = glow;
     // Widen the source with the blur so even a broad halo has a smooth falloff.
@@ -42,7 +48,8 @@
   function render(seconds) {
     current = Math.min(take.duration, Math.max(0, seconds));
     const frame = take.at(current);
-    pointer.update({ ...frame.pointer, color: shapes.variants.blue, thinkingBadge: frame.badge, glass });
+    const pose = editor.styleState(frame.pointer,t=>take.at(t).pointer,current);
+    pointer.update({ ...pose, thinkingBadge: frame.badge, glass });
     if (text.textContent !== frame.text) {
       text.textContent = frame.text;
       textWidth = text.getComputedTextLength();
@@ -67,7 +74,11 @@
   function tick(now) {
     startedAt ??= now - current * 1000;
     render((now - startedAt) / 1000);
-    if (current >= take.duration) pause();
+    if (current >= take.duration && byId('loop').checked) {
+      startedAt=now;
+      render(0);
+      request=requestAnimationFrame(tick);
+    } else if (current >= take.duration) pause();
     else request = requestAnimationFrame(tick);
   }
 
@@ -78,7 +89,7 @@
   }
 
   function updateBadge() {
-    const showName = initialBadge.checked;
+    const showName = initialBadge.checked && !!editor.settings.badge.label.trim();
     byId('badge-mode').textContent = showName ? 'B · 姓名框切换' : 'A · 无框弹出';
     byId('glass-options').hidden = !showName;
     byId('pop-options').hidden = showName;
@@ -114,7 +125,16 @@
   });
   input.addEventListener('input', rebuild);
   initialBadge.checked = params.badge.initialBadge;
-  initialBadge.addEventListener('change', updateBadge);
+  editor.settings.badge.visible=initialBadge.checked;
+  editor.refresh('badge');
+  initialBadge.addEventListener('change', ()=>{
+    editor.settings.badge.visible=initialBadge.checked;
+    editor.refresh('badge');
+    updateBadge();
+  });
+  for(const [id,dir] of [['prev-frame',-1],['next-frame',1]]) {
+    byId(id).onclick=()=>{pause(); render(current+dir/30);};
+  }
   byId('preview-exit').addEventListener('click', () => {
     pause();
     render(take.exitPreviewAt);
@@ -156,6 +176,21 @@
   bindEffect('pop', params.badge.pop, pop, updateBadge);
   bindEffect('glass', params.badge.glass, glass, () => render(current));
   bindEffect('glow', params.glow, glow, updateGlow);
+  const savedThinking = document.createElement('details');
+  const title = document.createElement('summary');
+  title.textContent = 'Thinking · 思考预设';
+  savedThinking.append(title);
+  byId('inspector').append(savedThinking);
+  function loadThinking(settings) {
+    for (const key of [...Object.keys(pop),...Object.keys(glass)]) {
+      const input = byId(key);
+      input.value = settings[key];
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+    }
+  }
+  editor.presetBar(savedThinking,'thinking',()=>({...pop,...glass}),loadThinking,
+    ()=>loadThinking({...params.badge.pop,...params.badge.glass}));
   updateGlow();
   color.addEventListener('input', () => byId('base-stop').setAttribute('stop-color', color.value));
   slider.addEventListener('input', () => {

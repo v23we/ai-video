@@ -20,6 +20,10 @@
     button.title = label;
     button.addEventListener('click', () => {
       selectedColor = id;
+      if (bench) {
+        bench.settings.cursor.color=palette[id];
+        bench.refresh('cursor');
+      }
       for (const choice of colors.children) {
         choice.setAttribute('aria-pressed', String(choice.dataset.color === id));
       }
@@ -70,14 +74,32 @@
   }
   clips.append(templatesGroup);
   if (library.actionIndex) clips.append(referenceGroup);
-  clips.value = 'click';
+  const bench = window.createReferenceBench?.(componentChanged,{
+    read:()=>({id:clips.value,options:readOptions()}),
+    load:({id,options})=>{
+      if (!actionIds.includes(id)) return;
+      if (id!==clips.value) { clips.value=id; setClip(); }
+      if (options) writeOptions(options,true);
+    },
+    reset:()=>writeOptions({},true),
+  });
+  clips.value = bench ? 'object-drag-short' : 'click';
+
+  function componentChanged(group) {
+    if(group==='cursor') for(const button of colors.children) {
+      button.setAttribute('aria-pressed',String(palette[button.dataset.color]===bench.settings.cursor.color));
+    }
+    if (template && ['thinking','grab','selection','badge'].includes(group)) rebuildTemplate(true);
+    else render(frame);
+  }
 
   function render(value) {
     frame = Math.max(firstFrame, Math.min(value, lastFrame));
     const integerFrame = Math.floor(frame);
     const local = template ? Math.min(frame / fps, template.duration) : frame / fps;
     const states = template ? template.at(local) : library.referenceAt(local);
-    pointer.update({ ...states[0], color: palette?.[selectedColor], label: name?.value.trim() }, local);
+    if (bench) pointer.update(bench.render(states[0],template,local));
+    else pointer.update({ ...states[0], color: palette?.[selectedColor], label: name?.value.trim() }, local);
     slider.value = integerFrame;
     time.value = template ? `模板 ${local.toFixed(2)} s` : `原片 ${(integerFrame / fps).toFixed(2)} s`;
     slider.setAttribute('aria-valuetext', time.value);
@@ -97,7 +119,10 @@
     const elapsed = previousTime === undefined ? 0 : now - previousTime;
     previousTime = now;
     render(frame + elapsed * Number(rate.value) * fps / 1000);
-    if (frame >= lastFrame) pause();
+    if (frame >= lastFrame && byId('loop')?.checked) {
+      render(firstFrame);
+      request=requestAnimationFrame(tick);
+    } else if (frame >= lastFrame) pause();
     else request = requestAnimationFrame(tick);
   }
 
@@ -123,8 +148,10 @@
   function rebuildTemplate(keepFrame = false) {
     const options = readOptions();
     if (!options) return;
-    pause();
-    template = library.createAction(preset, options);
+    if (keepFrame!==true) pause();
+    const cfg = bench?.settings;
+    template = library.createAction(preset, cfg ? { ...options, grab:cfg.grab, selection:cfg.selection,
+      badgeStyle:cfg.badge,pop:cfg.thinking } : options);
     firstFrame = 0;
     lastFrame = Math.ceil(template.duration * fps);
     slider.min = firstFrame;
@@ -136,17 +163,18 @@
   const scrubbers = window.addNumberScrub ? numberFields.map(field => window.addNumberScrub(field, {
     unitsPerPixel: field === duration ? 1 / 64 : undefined,
     preview: () => rebuildTemplate(true),
-    commit: () => { render(firstFrame); play.click(); },
+    commit: () => { if (!playing) { render(firstFrame); play.click(); } },
   })) : [];
 
-  function writeOptions(options) {
+  function writeOptions(options,keep=false) {
+    if (badgeDelay) badgeDelay.value = Math.round((options.badgeDelay ?? preset.badgeDelay ?? .045)*1000);
     duration.value = options.duration ?? preset.duration;
     strength.value = options.strength ?? preset.strength ?? 1;
     for (const field of wiggleInputs) {
       if (preset.wiggle) field.value = options.wiggle?.[field.dataset.wiggle] ?? preset.wiggle[field.dataset.wiggle];
     }
     scrubbers.forEach(({ measure }) => measure());
-    rebuildTemplate();
+    rebuildTemplate(keep);
   }
 
   function setClip() {
@@ -158,6 +186,7 @@
     previousAction.disabled = actionIndex <= 0;
     nextAction.disabled = !isTemplate || actionIndex === actionIds.length - 1;
     parameters.hidden = !isTemplate;
+    if (bench) byId('motion-panel').hidden=!isTemplate;
     if (presetList) {
       const isWiggle = id === 'wiggle';
       presetList.hidden = resetPreset.hidden = savePreset.hidden = !isWiggle;
@@ -240,7 +269,10 @@
     if (button === play && event.repeat) return;
     button.click();
   });
-  for (const input of numberFields) input.addEventListener('change', rebuildTemplate);
+  for (const input of numberFields) {
+    if (bench) input.addEventListener('input',()=>rebuildTemplate(true));
+    else input.addEventListener('change', rebuildTemplate);
+  }
   if (presetList) {
     presetList.addEventListener('change', () => {
       if (clips.value !== 'wiggle') return;
@@ -286,4 +318,5 @@
     render(Number(markers.value));
   });
   setClip();
+  if (bench && !matchMedia('(prefers-reduced-motion: reduce)').matches) play.click();
 })();

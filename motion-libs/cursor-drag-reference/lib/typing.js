@@ -22,6 +22,7 @@
 
   function create(actions, text, options = {}) {
     const badge = thinking.create(options);
+    const style = options.badgeStyle;
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
     const letters = Array.from(segmenter.segment(text), item => item.segment);
     const glidePreset = actions.getActionPreset('glide');
@@ -72,7 +73,7 @@
           : Math.min(letters.length, Math.floor((time - firstLetterAt) / letterInterval + 1e-8) + 1);
         const typing = count > 0 && time <= finished;
         return {
-          pointer,
+          pointer: style ? { ...pointer, badgeStyle:style, label:style.label } : pointer,
           badge: badge.at(letters.length ? time : 0, thinkingAt, finished),
           text: letters.slice(0, count).join(''),
           caretVisible: time >= pressAt && (typing || (time - pressAt) % .9 < .52),
