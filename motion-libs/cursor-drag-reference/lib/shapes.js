@@ -38,6 +38,7 @@
     text.setAttribute('font-size', '39');
     text.setAttribute('font-weight', '700');
     badge.append(background, badgeContent ?? text);
+    let thinking;
 
     const pointer = doc.createElementNS(svgNS, 'path');
     pointer.setAttribute('d', pointerPath);
@@ -50,8 +51,10 @@
     return {
       element,
       update({ x, y, color = variants.blue, angle = 0, size = defaultSize, scale = 1, visible = true,
-        label: name = label, badge: box, badgeWidth = labelWidth, badgeLagX, badgeLagY, badgeAngle = angle }) {
-        const showBadge = Boolean(name && (box || (box === undefined && visible)));
+        label: name = label, badge: box, badgeWidth = labelWidth, thinkingBadge, glass,
+        badgeLagX, badgeLagY, badgeAngle = angle }) {
+        const badgeScale = thinkingBadge?.scale ?? 1;
+        const showBadge = Boolean(badgeScale > 0 && (name || thinkingBadge) && (box || (box === undefined && visible)));
         element.setAttribute('visibility', visible || showBadge ? 'visible' : 'hidden');
         pointer.setAttribute('display', visible ? 'inline' : 'none');
         const unit = size / 100;
@@ -61,10 +64,21 @@
         }
         badge.setAttribute('display', showBadge ? 'inline' : 'none');
         if (!showBadge) return;
-        if (badgeContent) {
+        let content = badgeContent;
+        if (thinkingBadge) {
+          const component = typeof module === 'object' && module.exports
+            ? require('./thinking-badge.js') : root.CursorThinkingBadge;
+          thinking ??= component.createContent(doc);
+          content = thinking.element;
+          badgeWidth = labelWidth + 64 * thinkingBadge.expansion;
+          thinking.update(thinkingBadge, badgeWidth, name || defaultLabel, glass);
+        }
+        const changed = badge.lastChild !== (content ?? text);
+        if (changed) badge.replaceChildren(background, content ?? text);
+        if (content) {
           background.setAttribute('width', badgeWidth);
-          badgeContent.setAttribute('transform', `translate(${badgeWidth / 2} ${labelHeight / 2})`);
-        } else if (text.textContent !== name) {
+          content.setAttribute('transform', `translate(${badgeWidth / 2} ${labelHeight / 2})`);
+        } else if (changed || text.textContent !== name) {
           text.textContent = name;
           const width = Math.max(labelWidth, Math.ceil(text.getComputedTextLength()) + 40);
           background.setAttribute('width', width);
@@ -81,7 +95,7 @@
             ? atTail(pose, width, height, badgeLagX, badgeLagY)
             : behindPointer(pose, position, width, height);
         }
-        badge.setAttribute('transform', `translate(${left} ${top}) scale(${unit})`);
+        badge.setAttribute('transform', `translate(${left} ${top}) scale(${unit * badgeScale})`);
       },
       remove() { element.remove(); },
     };

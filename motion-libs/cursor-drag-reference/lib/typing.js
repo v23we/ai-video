@@ -4,6 +4,9 @@
   const params = typeof module === 'object' && module.exports
     ? require('../data/typing-params.js')
     : root.CursorTypingParams;
+  const thinking = typeof module === 'object' && module.exports
+    ? require('./thinking-badge.js')
+    : root.CursorThinkingBadge;
   const start = [1140, 535];
   const target = [222, 526];
   const glideStart = .65;
@@ -17,34 +20,8 @@
     return u * u * (3 - 2 * u);
   }
 
-  // Critically damped step, normalized to land exactly on the last frame.
-  function settle(t) {
-    const u = 7 * Math.max(0, Math.min(1, t));
-    return (1 - (1 + u) * Math.exp(-u)) / (1 - 8 * Math.exp(-7));
-  }
-
-  function badgeAt(time, arrival, finished) {
-    const { switchDuration, shinePeriod } = params.badge;
-    const returning = time >= finished;
-    const t = (time - (returning ? finished : arrival)) / switchDuration;
-    const exit = t / .48;
-    const enter = (t - .2) / .8;
-    const growth = settle(enter);
-    const outgoing = { y: -46 * settle(exit), scale: 1, opacity: 1 - smooth(exit) };
-    const incoming = { y: 36 * (1 - growth), scale: .76 + .24 * growth,
-      opacity: smooth(enter * 1.6) };
-    const elapsed = Math.max(0, time - arrival - switchDuration * .55);
-    return {
-      name: returning ? incoming : outgoing,
-      thinking: returning ? outgoing : incoming,
-      expansion: returning ? 1 - settle(t) : settle(t),
-      // Both labels pass behind the same pane as they cross.
-      frost: smooth(t / .25) * (1 - smooth((t - .25) / .67)),
-      shine: (elapsed % shinePeriod) / shinePeriod,
-    };
-  }
-
-  function create(actions, text) {
+  function create(actions, text, options = {}) {
+    const badge = thinking.create(options);
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
     const letters = Array.from(segmenter.segment(text), item => item.segment);
     const glidePreset = actions.getActionPreset('glide');
@@ -58,22 +35,26 @@
     const click = actions.createAction(clickPreset, { origin: target, size: pointerSize });
     const pressAt = arrival + params.pauseAtInput;
     const clickStart = pressAt - clickPreset.events.find(event => event.type === 'click').at * click.duration;
-    const firstLetterAt = pressAt + .4;
+    const thinkingAt = clickStart + click.duration;
+    const firstLetterAt = thinkingAt + badge.enterDuration + params.thinkingHold;
     const lastLetterAt = firstLetterAt + Math.max(0, letters.length - 1) * letterInterval;
     const finished = lastLetterAt + letterInterval;
-    const duration = lastLetterAt + finalHold;
+    const motionEnd = lastLetterAt + finalHold;
+    const duration = Math.max(motionEnd, finished + badge.exitDuration);
     const beforeGlide = actions.createAction('wiggle', {
       origin: start, duration: glideStart, size: pointerSize,
       wiggle: params.wiggle.beforeGlide,
     });
     const typingWiggle = actions.createAction('wiggle', {
-      origin: target, duration: duration - pressAt, size: pointerSize,
+      origin: target, duration: motionEnd - pressAt, size: pointerSize,
       wiggle: params.wiggle.duringTyping,
     });
 
     return {
-      duration,
-      glassPreviewAt: arrival + params.badge.switchDuration * .51,
+      duration, pressAt, thinkingAt, firstLetterAt,
+      popPreviewAt: thinkingAt + (options.pop?.enterDuration ?? params.badge.pop.enterDuration) * .22,
+      exitPreviewAt: finished + badge.exitDuration - (options.pop?.exitDuration ?? params.badge.pop.exitDuration) / 2,
+      glassPreviewAt: thinkingAt + params.badge.switchDuration * .51,
       glowPreviewAt: (firstLetterAt + lastLetterAt) / 2 + letterInterval / 2,
       at(seconds) {
         const time = Math.min(duration, Math.max(0, Number.isFinite(seconds) ? seconds : 0));
@@ -92,7 +73,7 @@
         const typing = count > 0 && time <= finished;
         return {
           pointer,
-          badge: badgeAt(letters.length ? time : 0, arrival, finished),
+          badge: badge.at(letters.length ? time : 0, thinkingAt, finished),
           text: letters.slice(0, count).join(''),
           caretVisible: time >= pressAt && (typing || (time - pressAt) % .9 < .52),
         };

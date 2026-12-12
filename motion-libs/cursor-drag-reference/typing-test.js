@@ -2,17 +2,10 @@
   const byId = id => document.getElementById(id);
   const actions = window.CursorDragReferenceActionsEngine;
   const shapes = window.CursorDragReferenceShapes;
-  const pointer = shapes.createCursor(byId('pointer-layer'), { badgeContent: byId('badge-content') });
-  const badgeBounds = byId('badge-bounds');
-  const name = byId('badge-name');
-  const thinking = byId('badge-thinking');
-  const shine = byId('thinking-shine');
-  const glassLabels = byId('glass-labels');
-  const glassBlur = byId('glass-blur');
-  const glassRefraction = byId('glass-refraction');
-  const glassGrain = byId('glass-grain');
-  const glassHaze = byId('glass-haze');
+  const pointer = shapes.createCursor(byId('pointer-layer'));
   const params = window.CursorTypingParams;
+  const initialBadge = byId('initial-badge');
+  const pop = { ...params.badge.pop };
   const glass = { ...params.badge.glass };
   const glow = { ...params.glow };
   const input = byId('typing-text');
@@ -46,37 +39,10 @@
     }
   }
 
-  function renderLabel(node, { y, scale, opacity }) {
-    node.setAttribute('transform', `translate(0 ${y}) scale(${scale})`);
-    node.setAttribute('opacity', opacity);
-  }
-
-  function renderGlass(frost) {
-    glassHaze.setAttribute('opacity', frost * glass.haze / 100);
-    if (!frost || !(glass.blur || glass.grain)) {
-      glassLabels.removeAttribute('filter');
-      return;
-    }
-    const grain = frost * glass.grain / 100;
-    glassBlur.setAttribute('stdDeviation', frost * glass.blur);
-    glassRefraction.setAttribute('scale', 22 * grain);
-    glassGrain.setAttribute('slope', grain);
-    glassLabels.setAttribute('filter', 'url(#frosted-glass)');
-  }
-
   function render(seconds) {
     current = Math.min(take.duration, Math.max(0, seconds));
     const frame = take.at(current);
-    const { badge } = frame;
-    const badgeWidth = 140 + 64 * badge.expansion;
-    pointer.update({ ...frame.pointer, color: shapes.variants.blue, badgeWidth });
-    badgeBounds.setAttribute('x', -badgeWidth / 2);
-    badgeBounds.setAttribute('width', badgeWidth);
-    renderLabel(name, badge.name);
-    renderLabel(thinking, badge.thinking);
-    renderGlass(badge.frost);
-    // Wrap only once the highlight has cleared the entire word.
-    shine.setAttribute('gradientTransform', `translate(${1.7 * badge.shine - .85} 0)`);
+    pointer.update({ ...frame.pointer, color: shapes.variants.blue, thinkingBadge: frame.badge, glass });
     if (text.textContent !== frame.text) {
       text.textContent = frame.text;
       textWidth = text.getComputedTextLength();
@@ -111,11 +77,21 @@
     request = requestAnimationFrame(tick);
   }
 
+  function updateBadge() {
+    const showName = initialBadge.checked;
+    byId('badge-mode').textContent = showName ? 'B · 姓名框切换' : 'A · 无框弹出';
+    byId('glass-options').hidden = !showName;
+    byId('pop-options').hidden = showName;
+    take = window.CursorTyping.create(actions, input.value, { initialBadge: showName, pop });
+    // Allow the range to reach the final frame without rounding short of its duration.
+    slider.max = Math.ceil(take.duration * 100) / 100;
+    render(current);
+  }
+
   function rebuild() {
     pause();
     const phrase = input.value;
-    take = window.CursorTyping.create(actions, phrase);
-    byId('preview-glass').disabled = !phrase;
+    for (const id of ['preview-glass', 'preview-pop', 'preview-exit']) byId(id).disabled = !phrase;
     text.textContent = phrase;
     text.setAttribute('font-size', 58);
     const width = text.getComputedTextLength();
@@ -123,9 +99,8 @@
     text.setAttribute('font-size', displaySize);
     text.textContent = '';
     textWidth = 0;
-    // Allow the range to reach the final frame without rounding short of its duration.
-    slider.max = Math.ceil(take.duration * 100) / 100;
-    render(0);
+    current = 0;
+    updateBadge();
   }
 
   play.addEventListener('click', () => {
@@ -138,6 +113,12 @@
     start();
   });
   input.addEventListener('input', rebuild);
+  initialBadge.checked = params.badge.initialBadge;
+  initialBadge.addEventListener('change', updateBadge);
+  byId('preview-exit').addEventListener('click', () => {
+    pause();
+    render(take.exitPreviewAt);
+  });
 
   function bindEffect(id, defaults, settings, update) {
     const storageKey = `cursor-typing.${id}.v1`;
@@ -147,7 +128,7 @@
       const control = byId(key);
       control.value = value;
       settings[key] = control.valueAsNumber;
-      const unit = key === 'blur' || key === 'radius' ? ' px' : '%';
+      const unit = control.dataset.unit ?? (key === 'blur' || key === 'radius' ? ' px' : '%');
       const display = control.value + unit;
       control.nextElementSibling.value = display;
       control.setAttribute('aria-valuetext', display);
@@ -172,6 +153,7 @@
       update();
     });
   }
+  bindEffect('pop', params.badge.pop, pop, updateBadge);
   bindEffect('glass', params.badge.glass, glass, () => render(current));
   bindEffect('glow', params.glow, glow, updateGlow);
   updateGlow();
