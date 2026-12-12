@@ -12,6 +12,15 @@
     .typing-text { display: flex; flex: 1 1 250px; align-items: center; gap: 8px; }
     .typing-text input[type="text"] { flex: 1; min-width: 0; }
     .typing-color { display: flex; align-items: center; gap: 8px; }
+    .effect-options { display: grid; grid-template-columns: repeat(3, 1fr) 100px auto; align-items: center; gap: 10px 16px; margin-top: 12px; }
+    .effect-options label { display: grid; align-items: center; gap: 8px; grid-template-columns: 54px 1fr 46px; white-space: nowrap; }
+    .effect-options input[type="range"] { min-width: 0; margin: 0; }
+    .effect-options output { text-align: right; color: #d9e6ff; }
+    .effect-options button { min-height: 30px; }
+    @media (max-width: 820px) {
+      .effect-options { grid-template-columns: 1fr 1fr; }
+      .effect-options label { grid-column: 1 / -1; }
+    }
   </style>
   <script src="../Cursor-Motion-Library/lib/motion.js" defer></script>
   <script src="../Cursor-Motion-Library/lib/parametric.js" defer></script>
@@ -29,22 +38,81 @@
       <h1>Typing Test</h1>
       <a class="page-link" href="index.html">← 单指针动作参考</a>
     </header>
-    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="指针滑入点击、闪烁的光标和渐变打字动画">
+    <svg id="stage" viewBox="0 0 1440 1080" role="img" aria-label="小明的指针滑入输入框，打字期间显示 Thinking，输入完成后恢复姓名">
       <defs>
         <linearGradient id="typing-gradient" gradientUnits="userSpaceOnUse" x1="198" x2="199" y1="0" y2="0">
           <stop id="base-stop" offset="0" stop-color="#ffffff"/>
           <stop offset="1" stop-color="#518eff"/>
         </linearGradient>
+        <linearGradient id="thinking-shine" x1="0" x2="1" y1="0" y2="0">
+          <stop offset=".18" stop-color="#a7ceff"/>
+          <stop offset=".32" stop-color="#bddcff"/>
+          <stop offset=".46" stop-color="#f9fcff"/>
+          <stop offset=".5" stop-color="#ffffff"/>
+          <stop offset=".54" stop-color="#f9fcff"/>
+          <stop offset=".68" stop-color="#bddcff"/>
+          <stop offset=".82" stop-color="#a7ceff"/>
+        </linearGradient>
+        <clipPath id="badge-clip">
+          <rect id="badge-bounds" y="-36" height="72" rx="16"/>
+        </clipPath>
+        <linearGradient id="glass-light" x1="0" y1="0" x2=".35" y2="1">
+          <stop stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#c2e2ff" stop-opacity=".35"/>
+        </linearGradient>
+        <filter id="frosted-glass" filterUnits="userSpaceOnUse" x="-156" y="-92" width="312" height="184"
+          color-interpolation-filters="sRGB">
+          <feGaussianBlur id="glass-blur" in="SourceGraphic" stdDeviation="0" result="soft"/>
+          <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="2" seed="17" result="noise"/>
+          <feDisplacementMap id="glass-refraction" in="soft" in2="noise" xChannelSelector="R"
+            yChannelSelector="G" scale="0" result="refracted"/>
+          <feColorMatrix in="noise" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 -.42"/>
+          <feComponentTransfer result="grain">
+            <feFuncA id="glass-grain" type="linear" slope="0"/>
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="refracted"/>
+            <feMergeNode in="grain"/>
+          </feMerge>
+        </filter>
+        <g id="badge-content" clip-path="url(#badge-clip)" fill="#fffaf4" text-anchor="middle"
+          font-family="system-ui, Microsoft YaHei, sans-serif" font-size="39" font-weight="700">
+          <g id="glass-labels">
+            <text id="badge-name" dominant-baseline="central">小明</text>
+            <text id="badge-thinking" fill="url(#thinking-shine)" dominant-baseline="central"
+              font-family="Iowan Old Style, Baskerville, Times New Roman, serif"
+              font-size="38" font-weight="600" letter-spacing=".2">Thinking</text>
+          </g>
+          <use id="glass-haze" href="#badge-bounds" fill="url(#glass-light)" stroke="white" stroke-width="3" opacity="0"/>
+        </g>
       </defs>
       <rect x="144" y="330" width="1152" height="212" rx="24" fill="#191b22" stroke="#363b48" stroke-width="2"/>
       <g id="pointer-layer"></g>
+      <g id="typing-caret" visibility="hidden">
+        <rect id="outer-glow" height="74" rx="10"/>
+        <rect id="inner-glow" height="74" rx="3"/>
+        <rect width="5" height="74" rx="2"/>
+      </g>
       <text id="typed-text" x="198" y="431" dominant-baseline="central" fill="url(#typing-gradient)"
         font-family="system-ui, Microsoft YaHei, sans-serif" font-size="58" font-weight="550" xml:space="preserve"></text>
-      <rect id="typing-caret" x="198" y="394" width="5" height="74" rx="2" fill="#fff" visibility="hidden"/>
     </svg>
     <div class="typing-options">
       <label class="typing-text">文字 <input id="typing-text" type="text" value="从这里开始，写下你的想法。" maxlength="64" autocomplete="off"></label>
       <label class="typing-color">文字底色 <input id="typing-color" type="color" value="#ffffff"></label>
+    </div>
+    <div class="effect-options" role="group" aria-label="姓名框毛玻璃效果">
+      <label>模糊半径 <input id="blur" type="range" min="0" max="20" step=".5"><output for="blur"></output></label>
+      <label>颗粒 <input id="grain" type="range" min="0" max="100"><output for="grain"></output></label>
+      <label>雾度 <input id="haze" type="range" min="0" max="60"><output for="haze"></output></label>
+      <button id="preview-glass" type="button">查看毛玻璃帧</button>
+      <button id="reset-glass" type="button" aria-label="恢复默认毛玻璃">恢复默认</button>
+    </div>
+    <div class="effect-options" role="group" aria-label="打字光标光晕">
+      <label>光晕半径 <input id="radius" type="range" min="0" max="24" step=".5"><output for="radius"></output></label>
+      <label>内光强度 <input id="inner" type="range" min="0" max="100"><output for="inner"></output></label>
+      <label>外光强度 <input id="outer" type="range" min="0" max="100"><output for="outer"></output></label>
+      <button id="preview-glow" type="button">查看光晕帧</button>
+      <button id="reset-glow" type="button" aria-label="恢复默认光晕">恢复默认</button>
     </div>
     <section class="controls" aria-label="播放控制">
       <input id="frame" type="range" min="0" max="0" value="0" step="0.01" aria-label="预览时间">

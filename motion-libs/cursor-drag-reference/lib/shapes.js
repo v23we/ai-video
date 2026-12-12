@@ -18,7 +18,7 @@
     blue: '#367fee', orange: '#cd6f58', violet: '#7954f0', red: '#e54f60',
   });
 
-  function createCursor(parent, { label = defaultLabel, alignBadgeToTail = false } = {}) {
+  function createCursor(parent, { label = defaultLabel, alignBadgeToTail = false, badgeContent } = {}) {
     const doc = parent.ownerDocument;
     const element = doc.createElementNS(svgNS, 'g');
     element.setAttribute('pointer-events', 'none');
@@ -37,7 +37,7 @@
     text.setAttribute('font-family', font);
     text.setAttribute('font-size', '39');
     text.setAttribute('font-weight', '700');
-    badge.append(background, text);
+    badge.append(background, badgeContent ?? text);
 
     const pointer = doc.createElementNS(svgNS, 'path');
     pointer.setAttribute('d', pointerPath);
@@ -50,7 +50,7 @@
     return {
       element,
       update({ x, y, color = variants.blue, angle = 0, size = defaultSize, scale = 1, visible = true,
-        label: name = label, badge: box, badgeLagX, badgeLagY, badgeAngle = angle }) {
+        label: name = label, badge: box, badgeWidth = labelWidth, badgeLagX, badgeLagY, badgeAngle = angle }) {
         const showBadge = Boolean(name && (box || (box === undefined && visible)));
         element.setAttribute('visibility', visible || showBadge ? 'visible' : 'hidden');
         pointer.setAttribute('display', visible ? 'inline' : 'none');
@@ -61,7 +61,10 @@
         }
         badge.setAttribute('display', showBadge ? 'inline' : 'none');
         if (!showBadge) return;
-        if (text.textContent !== name) {
+        if (badgeContent) {
+          background.setAttribute('width', badgeWidth);
+          badgeContent.setAttribute('transform', `translate(${badgeWidth / 2} ${labelHeight / 2})`);
+        } else if (text.textContent !== name) {
           text.textContent = name;
           const width = Math.max(labelWidth, Math.ceil(text.getComputedTextLength()) + 40);
           background.setAttribute('width', width);
