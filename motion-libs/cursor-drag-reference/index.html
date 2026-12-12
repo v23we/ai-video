@@ -18,6 +18,7 @@
   <script src="lib/hand.js" defer></script>
   <script src="lib/badge.js" defer></script>
   <script src="lib/selection.js" defer></script>
+  <script src="font-picker.js" defer></script>
   <script src="inspector.js" defer></script>
   <script src="lib/shapes.js" defer></script>
   <script src="cursor-drag-reference.js" defer></script>
@@ -87,12 +88,15 @@
       <div id="parameters" class="parameters">
         <label>时长（秒） <input id="duration" type="number" min="0.08" max="20" step="0.01"></label>
         <label>移动力度 <input id="strength" type="number" min="0" max="2" step="0.05" aria-describedby="strength-help"></label>
-        <label>姓名框延迟（毫秒） <input id="badge-delay" type="number" min="0" max="1000" step="1"></label>
+        <label>姓名框延迟（毫秒） <input id="badge-delay" type="number" min="0" max="300" step="1"></label>
         <label hidden>浮动幅度（px） <input data-wiggle="amplitude" type="number" min="0" max="160" step="1" required></label>
         <label hidden>频率（Hz） <input data-wiggle="frequency" type="number" min="0.1" max="4" step="0.05" required></label>
         <label hidden>最大摆角（°） <input data-wiggle="tilt" type="number" min="0" max="45" step="1" required></label>
         <p id="strength-help" class="parameter-help"></p>
       </div>
+      </details>
+      <details id="wiggle-panel" hidden open><summary>Wiggle · 摇曳<button type="button" id="reset-wiggle" class="panel-reset">恢复默认</button></summary>
+      <div class="parameters" id="wiggle-fields"></div>
       <form id="save-preset" class="toolbar preset-toolbar">
         <input id="preset-name" type="text" aria-label="预设名称" placeholder="预设名称" maxlength="48" required>
         <button type="submit">保存预设</button>

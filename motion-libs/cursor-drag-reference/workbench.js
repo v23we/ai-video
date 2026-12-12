@@ -39,7 +39,7 @@
       img.onerror=()=>{URL.revokeObjectURL(url); choose.textContent='重选图片';};
       img.src=url;
     };
-    editor.presetBar($('motion-panel'),'motion',motion.read,motion.load,motion.reset);
+    const clearMotion=editor.presetBar($('motion-panel'),'motion',motion.read,motion.load,motion.reset);
     function render(pose,template,local) {
       active=Boolean(pose.object);
       objectType.hidden=!active;
@@ -51,12 +51,12 @@
         target.setAttribute('transform',`translate(${x} ${y}) rotate(${angle}) scale(${scale})`);
         box.update({...selection,color:cursor.color,progress});
       } else box.hide();
-      if (!template) return {...pose,color:cursor.color,label:settings.badge.label};
+      if (!template) return {...pose,color:cursor.color,cursorShadow:settings.cursorShadow,label:settings.badge.visible?settings.badge.label:""};
       const state = editor.styleState(pose,t=>template.at(t)[0],local);
       if ($('clip').value==='thinking-pop') state.badgeStyle={...state.badgeStyle,visible:false};
       if ($('clip').value==='thinking-glass') state.badgeStyle={...state.badgeStyle,visible:true};
       return state;
     }
-    return { ...editor, render };
+    return { ...editor, clearMotion, render };
   };
 })();

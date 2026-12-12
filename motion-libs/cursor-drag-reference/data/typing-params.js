@@ -12,10 +12,6 @@
       glass: { blur: 7, grain: 36, haze: 16 },
       shinePeriod: 1.45,
     },
-    wiggle: {
-      beforeGlide: { amplitude: 11, frequency: 1.3, tilt: 4 },
-      duringTyping: { amplitude: 10, frequency: .8, tilt: 3 },
-    },
   };
 
   if (typeof module === 'object' && module.exports) module.exports = params;

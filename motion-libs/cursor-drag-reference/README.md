@@ -6,14 +6,21 @@
 
 ## 预览与保存
 
-首页右侧每一组可以单独命名并保存。用相同名称保存会覆盖该组的旧预设。「恢复默认」只重置当前组，已保存的预设仍可选用。预设保存在当前浏览器，打开方式和浏览器的本地文件存储策略会影响不同页面间的共享。图片仅供本次预览。
+首页和 Typing Test 的右侧面板会根据动作、指针形态和姓名框状态显示相关设置。切换动作时保留本次调整。点击标题折叠分组，悬停查看用途、当前值、范围和默认值。可左右拖动 ↔ 或输入精确数值。调整和重置都保留当前时间，缩短片段时最多保留到末帧。
+
+每一组可以单独命名并保存。「全部恢复默认」重置当前页面各组和动作参数，保留所选动作。用相同名称保存会覆盖该组的旧预设。「恢复默认」只重置当前组。Badge 会恢复当前选中的内置或自定义外观，其他组保持不变。已保存的预设仍可选用。预设保存在当前浏览器，打开方式和浏览器的本地文件存储策略会影响不同页面间的共享。图片仅供本次预览。
 
 | 面板 | 可调整的内容 |
 | --- | --- |
-| Motion | 时长、移动力度、模板跟随延迟和摇曳。移动力度控制前摇、弧度与倾斜，按压与回弹沿用原模板 |
+| Motion | 时长、移动力度、模板跟随延迟。移动力度控制前摇、弧度与倾斜，按压与回弹沿用原模板 |
 | Cursor | 蓝、橙、紫、红或自定义颜色，尺寸，自动手势或固定箭头、张手、握手 |
-| Badge | 显示、姓名、三种外观、文字排版、间距、圆角、描边、阴影、跟随与避让 |
-| Thinking | 无框弹出的弹簧、延迟和时长，以及有框切换的模糊、颗粒与雾度 |
+| Badge | 显示、姓名、三种外观、文字排版、间距、圆角、描边、跟随与避让 |
+| Thinking | 专属字体、字号和字重，无框弹出的弹簧、阻尼、延迟和时长 |
+| Glass | 有框切换的模糊、颗粒与雾度 |
+| Cursor Shadow / Badge Shadow | 分别调整指针和框体投影的开关、颜色、不透明度、水平与垂直偏移和模糊半径 |
+| Hand | 手掌大小与轮廓粗细，张开与闭合共用同一抓取中心 |
+| Wiggle | 独立的浮动幅度、频率和最大摆角 |
+| Typing / Glow | 输入内容、颜色、点击前停留、思考停留和打字间隔，光晕半径与内外亮度分别调节 |
 | Selection Box | 显示、放下后保留、跟色、描边、控制点、圆角、外围间距、不透明度与淡入淡出 |
 | Grab | 箭头转手掌、抓取、松手和恢复箭头的时长，握紧程度、物体倾斜比例与大小 |
 
@@ -28,9 +35,9 @@
 | [Rectangle](https://www.figma.com/design/BC8WO1QOmgHGg4faaf9Idv/Figma-Cursors--Community-?node-id=4-65) · `rectangle` | 四角为直角，纯色，无阴影 |
 
 - 尺寸由 `scale`、`autoWidth`、`width`、`height`、`minWidth` 控制。高度 0 表示依行高和内边距计算。关闭自适应后可设置固定宽度，长姓名自动缩小。Thinking 保留专用字体和扫光，按实际字宽展开。
-- 姓名使用 `label`、`font`、`fontSize`、`weight`、`spacing`、`lineHeight` 和 `textColor`。字体框可以直接输入本机字体名称。框体使用 `background`、`followColor` 和 `opacity`。
-- `radius` 控制统一圆角。打开 `separateCorners` 后使用 `tl / tr / br / bl`。水平和垂直内边距用 `padX / padY`，打开 `separatePadding` 后使用 `left / right / top / bottom`。
-- `stroke / strokeWidth / tintStroke` 控制描边。阴影用 `shadow / shadowDistance / shadowBlur / shadowOpacity`。不透明度范围为 0 到 1。
+- 姓名使用 `label`、`font`、`fontSize`、`weight`、`spacing`、`lineHeight` 和 `textColor`。英文沿用上述字体设置。中文和全角标点用 `zhFont / zhSize / zhWeight`，混排时自动区分。Thinking 用 `wordFont / wordSize / wordWeight`。字体框可以直接输入本机字体名称。框体使用 `background`、`followColor` 和 `opacity`。
+- `radius` 控制统一圆角。打开 `separateCorners` 后使用 `tl / tr / br / bl`。水平和垂直内边距用 `padX / padY`，偏移用 `offsetX / offsetY`，启用避让时用 `gap` 设置最小间距。
+- `stroke / strokeWidth / tintStroke` 控制描边。框体阴影用 `shadowEnabled / shadow / shadowX / shadowY / shadowBlur / shadowOpacity`，指针在 `cursorShadow` 中单独设置同名参数。不透明度范围为 0 到 1。
 - `offsetX / offsetY` 设置水平与垂直位置。打开 `avoid` 会自动给箭尾留空。外观里的 `delay` 单位为毫秒，默认 -1 沿用动作原有跟随方式，0 表示同步。原动作调用参数 `badgeDelay` 的单位仍为秒。
 
 ## 在其他项目中使用
@@ -86,7 +93,7 @@ render(clip.grabAt);
 
 在 [单指针动作参考](index.html) 的「独立动作模板」中，选「Thinking · 跟随姓名框」会依据 Badge 的显示状态自动选择模式。也可以用「Thinking · 无框弹出」或「Thinking · 姓名框切换」强制预览一种状态。两个模板都会先单击，再显示 Thinking。可调整时长、浮动幅度、频率和摆角，也可以逐帧看。
 
-在 [Typing Test](typing-test.html) 切换「初始文字框」可以对照同一时刻的两种效果。默认开启。指针抵达输入框后停稳 0.5 秒，完成单击后再显示 Thinking。等框体和文字入场完成，保持 1 秒再打出第一个字。可在 [data/typing-params.js](data/typing-params.js) 调整 `thinkingHold`。两种模式共用移动、点击、打字、摇曳和光晕。最后一个字显示满一个打字间隔后开始退场。清空输入时保持初始状态。
+在 [Typing Test](typing-test.html) 切换「初始文字框」可以对照同一时刻的两种效果。默认开启。指针抵达输入框后停稳 0.5 秒，完成单击后再显示 Thinking。等框体和文字入场完成，保持 1 秒再打出第一个字。可在 [data/typing-params.js](data/typing-params.js) 调整 `thinkingHold`。两种模式共用移动、点击、打字和光晕。Thinking 和 Typing 均不自动摇曳，停稳后只执行单击和文字框动效。需要摇曳时可单独选用 Wiggle。最后一个字显示满一个打字间隔后开始退场。清空输入时保持初始状态。
 
 | 初始文字框 | 入场 | 打字结束 |
 | --- | --- | --- |
@@ -105,9 +112,9 @@ render(clip.grabAt);
 | 阻尼比 | `pop.damping` | 0.62 | 越大，回弹越弱，设为 1 时无过冲 |
 | 文字延迟 | `pop.textDelay` | 0.16 秒 | 从框体开始弹出到文字开始淡入 |
 
-模式 B 点击「查看毛玻璃帧」可暂停在文字切换途中，拖动滑杆实时调整模糊半径、颗粒和雾度。三项都调到零可关闭毛玻璃。浏览器允许本地存储时，Typing Test 会分组记住滑杆设置。「恢复默认」只重置所在组。
+模式 B 点击「查看毛玻璃帧」可暂停在文字切换途中，拖动数值实时调整模糊半径、颗粒和雾度。三项都调到零可关闭毛玻璃。浏览器允许本地存储时，Typing Test 会自动记住弹出、毛玻璃和光晕数值。「恢复默认」只重置所在组。
 
-打字光标与箭头共用蓝色。点「查看光晕帧」可暂停在光标亮起时，调整光晕半径、内光强度和外光强度。半径设为 0 可单独关闭光晕。光晕设置独立保存，同行的「恢复默认」会恢复 `glow` 中的参数。
+打字光标跟随指针颜色，默认蓝色。点「查看光晕帧」可暂停在光标亮起时，调整光晕半径、内光强度和外光强度。半径设为 0 可单独关闭光晕。光晕设置独立保存，Glow 标题右侧的「恢复默认」会恢复 `glow` 中的参数。
 
 ### 调用两种模式
 
@@ -189,3 +196,7 @@ pointer.update(drag.at(localTime));
 ## 验证
 
 在本目录运行 `node components.test.cjs` 和 `node thinking-badge.test.cjs`，检查文字框尺寸、三种外观、颜色、手指轮廓、选中框跟随、原始运动轨迹与 Thinking 时序。
+
+## 字体选择
+
+在 Badge 的中文、英文或 Thinking 的字体栏打开搜索。点击「读取本机字体」后按浏览器提示授权，字体清单只在当前页面使用。最近使用的 6 个名称保存在当前浏览器。未授权也可选择常用字体或输入名称后点击「使用输入的字体名」。缺少字体时浏览器会使用替代字体。字重按本机提供的样式名称匹配，切换时优先保留原值，否则取最近的可用值。可变字体和手动输入的字体可能只显示部分或常用字重。菜单中的「恢复默认」只恢复这一栏的字体与字重。

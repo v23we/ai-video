@@ -156,8 +156,8 @@
     const glassRefraction = byId('glass-refraction');
     const glassGrain = byId('glass-grain');
     const glassHaze = byId('glass-haze');
-    function renderLabel(node, { y, scale, opacity }) {
-      node.setAttribute('transform', `translate(0 ${y}) scale(${scale})`);
+    function renderLabel(node, { y, scale, opacity }, center) {
+      node.setAttribute('transform', `translate(0 ${y}) scale(${scale}) translate(${center.x} ${center.y})`);
       node.setAttribute('opacity', opacity);
     }
 
@@ -175,7 +175,7 @@
     }
 
     function update(badge, label, glass = defaults.glass, type, dims, path) {
-      if (name.textContent !== label) name.textContent = label;
+
       const { width, height, cx, cy, nameFit, wordFit } = dims;
       for (const [key,value] of Object.entries(type)) name.setAttribute(key,value);
       badgeBounds.setAttribute('d', path);
@@ -184,13 +184,13 @@
       filter.setAttribute('y', -cy-64);
       filter.setAttribute('width', width+128);
       filter.setAttribute('height', height+128);
-      renderLabel(name, { ...badge.name, scale: badge.name.scale * nameFit });
-      renderLabel(thinking, { ...badge.thinking, scale: badge.thinking.scale * wordFit });
+      renderLabel(name, { ...badge.name, scale: badge.name.scale * nameFit }, dims.normal);
+      renderLabel(thinking, { ...badge.thinking, scale: badge.thinking.scale * wordFit }, dims.word);
       renderGlass(badge.frost, glass);
       // Wrap only once the highlight has cleared the entire word.
       shine.setAttribute('gradientTransform', `translate(${1.7 * badge.shine - .85} 0)`);
     }
-    return { element, update, wordWidth: () => thinking.getComputedTextLength() };
+    return { element, update, name, word:thinking };
   }
 
   const api = { create, createContent };

@@ -59,3 +59,32 @@ main.workbench {
   .workbench header {gap:10px;}
   .navigation select {max-width:100%;}
 }
+
+#inspector [hidden],.viewer [hidden]{display:none!important}
+#inspector summary {display:flex;align-items:center;gap:6px}
+#inspector summary::after {order:3}
+#inspector .panel-reset {margin-left:auto;background:none;border:none;color:#b0bdd2;font-size:11px;padding:2px 6px;min-height:24px}
+#inspector .panel-reset:hover {background:#353c4a;color:white}
+.reset-all {width:100%;margin-bottom:10px}
+.look-store select {grid-column:1/-1}
+.field-grid .scrub-field {width:100%}
+.field-grid .duration-grip {width:26px}
+.field-grid input[type=number] {padding-right:30px}
+#inspector details>button {margin:0 6px 12px 0}
+#inspector .typing-text {margin-bottom:8px}
+#inspector .typing-color {margin-bottom:10px}
+
+#inspector .font-trigger {cursor:pointer;text-overflow:ellipsis;padding-right:25px;background-image:linear-gradient(45deg,transparent 50%,#adb8cd 50%),linear-gradient(135deg,#adb8cd 50%,transparent 50%);background-position:right 14px center,right 9px center;background-size:5px 5px;background-repeat:no-repeat}
+.font-menu {color-scheme:dark;width:min(430px,92vw);padding:16px;border:1px solid #474c59;border-radius:14px;background:#1d1f26;color:#eef1fa;box-shadow:0 22px 65px #0007}
+.font-menu::backdrop {background:#080a103d}
+.font-menu header,.font-menu footer {display:flex;gap:8px;align-items:center;margin:0}
+.font-menu strong {margin-right:auto}
+.font-menu input {box-sizing:border-box;width:100%;padding:10px;margin:12px 0 6px;border-radius:7px;border:1px solid #50586b;background:#12151c;color:inherit}
+.font-menu small,.font-menu h4 {color:#abb7ce;font:12px system-ui}
+.font-menu h4 {margin:14px 6px 6px}
+.font-results {height:min(46vh,420px);overflow:auto;margin:8px 0 14px;scrollbar-width:thin}
+.font-results button {display:flex;justify-content:space-between;width:100%;align-items:center;gap:12px;padding:9px;background:transparent;border:0;text-align:left;font-size:15px;font-weight:400;content-visibility:auto;contain-intrinsic-size:auto 40px}
+.font-results span:first-child {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.font-results span:last-child {flex:none;font-size:18px}
+.font-results button:hover,.font-results button:focus-visible {background:#343b4c}
+.font-results button[aria-pressed=true] {background:#294471;color:#fff}

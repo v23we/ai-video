@@ -5,9 +5,6 @@
   const pointer = shapes.createCursor(byId('pointer-layer'));
   const params = window.CursorTypingParams;
   const initialBadge = byId('initial-badge');
-  const pop = { ...params.badge.pop };
-  const glass = { ...params.badge.glass };
-  const glow = { ...params.glow };
   const input = byId('typing-text');
   const color = byId('typing-color');
   const slider = byId('frame');
@@ -28,10 +25,28 @@
 
   const editor = createCursorInspector(group=>{
     initialBadge.checked=editor.settings.badge.visible;
-    if(group==='cursor') caret.setAttribute('fill',editor.settings.cursor.color);
-    updateBadge();
+    updateGlow();
+    for (const [id,values] of Object.entries({pop,glass,glow})) {
+      if(group==='all'||group===(id==='pop'?'thinking':id)){
+        const data=Object.fromEntries(Object.keys(id==='pop'?params.badge.pop:values).map(k=>[k,values[k]]));
+        try {localStorage.setItem('cursor-typing.'+id+'.v1',JSON.stringify(data));} catch { /* session only */ }
+      }
+    }
+    caret.setAttribute('fill',editor.settings.cursor.color);
+    if(group==='all'||group==='typing'){
+      input.value=editor.settings.typing.phrase;
+      color.value=editor.settings.typing.baseColor;
+      byId('base-stop').setAttribute('stop-color',color.value);
+      rebuild();
+    } else updateBadge();
   }, true);
-
+  const {thinking:pop,glass,glow,typing}=editor.settings;
+  byId('panel-typing').append(input.closest('label'),color.closest('label'));
+  for(const [key,panel] of [['pop','thinking'],['exit','thinking'],['glass','glass'],['glow','glow']]){
+    const button=byId('preview-'+key);
+    byId('panel-'+panel).append(button);
+    button.onclick=()=>{pause();render(take[key+'PreviewAt']);};
+  }
   function updateGlow() {
     const { radius, inner, outer } = glow;
     // Widen the source with the blur so even a broad halo has a smooth falloff.
@@ -91,17 +106,16 @@
   function updateBadge() {
     const showName = initialBadge.checked && !!editor.settings.badge.label.trim();
     byId('badge-mode').textContent = showName ? 'B · 姓名框切换' : 'A · 无框弹出';
-    byId('glass-options').hidden = !showName;
-    byId('pop-options').hidden = showName;
-    take = window.CursorTyping.create(actions, input.value, { initialBadge: showName, pop });
+    take = window.CursorTyping.create(actions, input.value, { ...typing, initialBadge: showName, pop });
     // Allow the range to reach the final frame without rounding short of its duration.
     slider.max = Math.ceil(take.duration * 100) / 100;
     render(current);
   }
 
   function rebuild() {
-    pause();
-    const phrase = input.value;
+    const phrase = typing.phrase = input.value;
+    input.title='打字内容 · 当前 '+phrase+' · 0–64 个字符 · 默认 '+input.defaultValue;
+    color.title='已输入文字的底色 · 当前 '+color.value+' · 默认 '+color.defaultValue;
     for (const id of ['preview-glass', 'preview-pop', 'preview-exit']) byId(id).disabled = !phrase;
     text.textContent = phrase;
     text.setAttribute('font-size', 58);
@@ -110,7 +124,6 @@
     text.setAttribute('font-size', displaySize);
     text.textContent = '';
     textWidth = 0;
-    current = 0;
     updateBadge();
   }
 
@@ -135,70 +148,17 @@
   for(const [id,dir] of [['prev-frame',-1],['next-frame',1]]) {
     byId(id).onclick=()=>{pause(); render(current+dir/30);};
   }
-  byId('preview-exit').addEventListener('click', () => {
-    pause();
-    render(take.exitPreviewAt);
-  });
-
-  function bindEffect(id, defaults, settings, update) {
-    const storageKey = `cursor-typing.${id}.v1`;
-    let saved;
-    try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional on file URLs. */ }
-    function setValue(key, value) {
-      const control = byId(key);
-      control.value = value;
-      settings[key] = control.valueAsNumber;
-      const unit = control.dataset.unit ?? (key === 'blur' || key === 'radius' ? ' px' : '%');
-      const display = control.value + unit;
-      control.nextElementSibling.value = display;
-      control.setAttribute('aria-valuetext', display);
-    }
-    for (const [key, value] of Object.entries(defaults)) {
-      setValue(key, Number.isFinite(saved?.[key]) ? saved[key] : value);
-      byId(key).addEventListener('input', event => {
-        setValue(key, event.target.valueAsNumber);
-        update();
-      });
-      byId(key).addEventListener('change', () => {
-        try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session only. */ }
-      });
-    }
-    byId(`preview-${id}`).addEventListener('click', () => {
-      pause();
-      render(take[`${id}PreviewAt`]);
-    });
-    byId(`reset-${id}`).addEventListener('click', () => {
-      for (const [key, value] of Object.entries(defaults)) setValue(key, value);
-      try { localStorage.removeItem(storageKey); } catch { /* Session only. */ }
-      update();
-    });
-  }
-  bindEffect('pop', params.badge.pop, pop, updateBadge);
-  bindEffect('glass', params.badge.glass, glass, () => render(current));
-  bindEffect('glow', params.glow, glow, updateGlow);
-  const savedThinking = document.createElement('details');
-  const title = document.createElement('summary');
-  title.textContent = 'Thinking · 思考预设';
-  savedThinking.append(title);
-  byId('inspector').append(savedThinking);
-  function loadThinking(settings) {
-    for (const key of [...Object.keys(pop),...Object.keys(glass)]) {
-      const input = byId(key);
-      input.value = settings[key];
-      input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new Event('change'));
-    }
-  }
-  editor.presetBar(savedThinking,'thinking',()=>({...pop,...glass}),loadThinking,
-    ()=>loadThinking({...params.badge.pop,...params.badge.glass}));
   updateGlow();
-  color.addEventListener('input', () => byId('base-stop').setAttribute('stop-color', color.value));
+  color.addEventListener('input',()=>{
+    byId('base-stop').setAttribute('stop-color',typing.baseColor=color.value);
+    color.title='已输入文字的底色 · 当前 '+color.value+' · 默认 '+color.defaultValue;
+  });
   slider.addEventListener('input', () => {
     pause();
     render(slider.valueAsNumber);
   });
   document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.code !== 'Space' || event.target.closest('input, button, a')) return;
+    if (event.defaultPrevented || event.code !== 'Space' || event.target.closest('input, button, a, select, summary')) return;
     event.preventDefault();
     if (!event.repeat) play.click();
   });

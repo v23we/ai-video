@@ -32,7 +32,7 @@ test('three silhouettes keep measured text within both fixed and automatic frame
       const style = lib.badgeStyle({ preset,autoWidth,fontSize,width:111,height:64 });
       for(const length of [28,184,912]) for(const expansion of [0,.2,.6,1]) {
         const dims=lib.layoutBadge(style,length,166,expansion);
-        const usable=dims.width-style.strokeWidth-(style.separatePadding ? style.left+style.right : style.padX*2);
+        const usable=dims.width-style.strokeWidth-style.padX*2;
         assert.ok(length*dims.nameFit<=usable+1e-6);
         assert.ok(166*dims.wordFit<=usable+1e-6);
         assert.ok(dims.height>=fontSize*1.2*dims.nameFit);
@@ -111,4 +111,65 @@ test('selection tracks resized and transformed targets without changing the targ
   box.hide();assert.equal(overlay.style.opacity,0);
   box.show();assert.equal(overlay.style.opacity,1);
   box.remove();assert.ok(overlay.removed);
+});
+
+test('Thinking stays anchored and the standalone Wiggle still moves',()=>{
+  for(const id of ['thinking','thinking-pop','thinking-glass','wiggle']){
+    const clip=lib.createAction(id);
+    const positions=new Set();
+    for(let frame=0;frame<=120;frame++){
+      const [{x,y,angle}]=clip.at(clip.duration*frame/120);
+      positions.add([x,y,angle].join(','));
+    }
+    assert.equal(positions.size===1,id!=='wiggle');
+  }
+});
+
+test('Typing settles before click and stays still through both badge transitions',()=>{
+  for(const initialBadge of [true,false]){
+    const clip=require('./lib/typing.js').create(lib,'Leo你好',{initialBadge});
+    for(let t=clip.pressAt-.45;t<clip.duration;t+=1/60){
+      const {x,y,angle}=clip.at(t).pointer;
+      close(x,222); close(y,526); close(angle,0);
+    }
+    assert.equal(clip.at(clip.firstLetterAt-.01).text,'');
+    assert.equal(clip.at(clip.firstLetterAt).text,'L');
+    assert.equal(clip.at(clip.duration).text,'Leo你好');
+  }
+});
+
+test('mixed labels inherit English settings and apply Chinese overrides without resizing single-language labels',()=>{
+  const doc={createElementNS:()=>({
+    ownerDocument:doc,style:{},children:[],
+    append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},
+    setAttribute(k,v){this[k]=v},getComputedTextLength(){return 70},
+    getBBox(){return {x:-35,y:-15,width:70,height:30}}
+  })};
+  const badge=lib.createBadge(doc.createElementNS());
+  const style={zhFont:'SimSun',zhSize:90,zhWeight:800,font:'Arial',fontSize:22,weight:300};
+  const mixed=badge.update({style,label:'Leo你好，12'});
+  const name=badge.element.children[1];
+  assert.deepEqual(name.children.map(n=>n.textContent),['Leo','你好，','12']);
+  for(const [key,en,zh] of [['font-family','Arial','SimSun'],['font-size',22,90],['font-weight',300,800]]){
+    assert.equal(name[key],en);assert.equal(name.children[1][key],zh);
+  }
+  const latin=badge.update({style,label:'Leo'});
+  assert.ok(mixed.height>latin.height);
+  assert.equal(latin.height,badge.update({style:{...style,zhSize:150},label:'Leo'}).height);
+});
+
+test('independent shadows, hand extent and arrow clearance',()=>{
+  const badge=lib.badgeStyle(),cursor={...badge,shadowX:-12,shadowY:3};
+  const original=lib.shadowFilter(badge);
+  assert.match(lib.shadowFilter(cursor),/-12px 3px/);
+  cursor.shadowEnabled=false;
+  assert.equal(lib.shadowFilter(cursor),'none');
+  assert.equal(lib.shadowFilter(badge),original);
+  const {behindPointer}=require('./lib/badge-layout.js');
+  const dist=gap=>Math.hypot(...behindPointer({x:0,y:0,angle:0,unit:1,scale:1,gap},[0,0],120,70));
+  close(dist(32)-dist(6),26);
+  for(const grip of [0,.25,.5,.75,1]){
+    const coords=lib.handPath(grip).match(/-?\d*\.?\d+/g).map(Number);
+    close(Math.max(...coords),20.2);
+  }
 });

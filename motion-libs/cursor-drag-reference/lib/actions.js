@@ -17,7 +17,7 @@
     { id: 'thinking-pop', title: 'Thinking · 无框弹出', initialBadge: false },
     { id: 'thinking-glass', title: 'Thinking · 姓名框切换', initialBadge: true },
   ].map(item => ({
-    ...item, from: [620, 510], duration: 3.6, wiggle: params.wiggle.duringTyping, color: '#367fee',
+    ...item, from: [620, 510], duration: 3.6, events:[], color: '#367fee',
   }));
 
   const grabDefaults = { open:.16, close:.18, release:.2, returnArrow:.16, curl:1, tilt:.45, zoom:1 };

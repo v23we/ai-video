@@ -18,19 +18,6 @@
     .typing-text { display: flex; flex: 1 1 250px; align-items: center; gap: 8px; }
     .typing-text input[type="text"] { flex: 1; min-width: 0; }
     .typing-color { display: flex; align-items: center; gap: 8px; }
-    .effect-options:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 108px 86px; align-items: center; gap: 10px 16px; margin-top: 12px; }
-    #preview-pop { grid-column: 4; grid-row: 1; }
-    #reset-pop { grid-column: 5; grid-row: 1; }
-    #preview-exit { grid-column: 4; grid-row: 2; }
-    .effect-options label { display: grid; align-items: center; gap: 8px; grid-template-columns: 54px 1fr 46px; white-space: nowrap; }
-    .effect-options input[type="range"] { min-width: 0; margin: 0; }
-    .effect-options output { text-align: right; color: #d9e6ff; }
-    .effect-options button { min-height: 30px; }
-    @media (max-width: 840px) {
-      .effect-options:not([hidden]) { grid-template-columns: 1fr 1fr; }
-      .effect-options label { grid-column: 1 / -1; }
-      #pop-options > button { grid-area: auto; }
-    }
   </style>
   <script src="../Cursor-Motion-Library/lib/motion.js" defer></script>
   <script src="../Cursor-Motion-Library/lib/parametric.js" defer></script>
@@ -43,6 +30,8 @@
   <script src="lib/hand.js" defer></script>
   <script src="lib/badge.js" defer></script>
   <script src="lib/selection.js" defer></script>
+  <script src="../Cursor-Motion-Library/lib/number-scrub.js" defer></script>
+  <script src="font-picker.js" defer></script>
   <script src="inspector.js" defer></script>
   <script src="lib/shapes.js" defer></script>
   <script src="lib/typing.js" defer></script>
@@ -78,30 +67,10 @@
       <label class="typing-text">文字 <input id="typing-text" type="text" value="从这里开始，写下你的想法。" maxlength="64" autocomplete="off"></label>
       <label class="typing-color">文字底色 <input id="typing-color" type="color" value="#ffffff"></label>
     </div>
-    <div id="pop-options" class="effect-options" role="group" aria-label="Thinking 弹出效果" hidden>
-      <label>弹出时长 <input id="enterDuration" type="range" min=".15" max=".85" step=".01" data-unit=" s"><output for="enterDuration"></output></label>
-      <label>收回时长 <input id="exitDuration" type="range" min=".1" max="1" step=".01" data-unit=" s"><output for="exitDuration"></output></label>
-      <label>文字延迟 <input id="textDelay" type="range" min="0" max=".6" step=".01" data-unit=" s"><output for="textDelay"></output></label>
-      <label>弹簧刚度 <input id="spring" type="range" min="64" max="400" data-unit=""><output for="spring"></output></label>
-      <label>阻尼比 <input id="damping" type="range" min=".3" max="1" step=".01" data-unit=""><output for="damping"></output></label>
-      <button id="preview-pop" type="button">查看弹出帧</button>
-      <button id="preview-exit" type="button">查看收回帧</button>
-      <button id="reset-pop" type="button" aria-label="恢复默认弹出效果">恢复默认</button>
-    </div>
-    <div id="glass-options" class="effect-options" role="group" aria-label="姓名框毛玻璃效果">
-      <label>模糊半径 <input id="blur" type="range" min="0" max="20" step=".5"><output for="blur"></output></label>
-      <label>颗粒 <input id="grain" type="range" min="0" max="100"><output for="grain"></output></label>
-      <label>雾度 <input id="haze" type="range" min="0" max="60"><output for="haze"></output></label>
-      <button id="preview-glass" type="button">查看毛玻璃帧</button>
-      <button id="reset-glass" type="button" aria-label="恢复默认毛玻璃">恢复默认</button>
-    </div>
-    <div class="effect-options" role="group" aria-label="打字光标光晕">
-      <label>光晕半径 <input id="radius" type="range" min="0" max="24" step=".5"><output for="radius"></output></label>
-      <label>内光强度 <input id="inner" type="range" min="0" max="100"><output for="inner"></output></label>
-      <label>外光强度 <input id="outer" type="range" min="0" max="100"><output for="outer"></output></label>
-      <button id="preview-glow" type="button">查看光晕帧</button>
-      <button id="reset-glow" type="button" aria-label="恢复默认光晕">恢复默认</button>
-    </div>
+    <button id="preview-pop" type="button">查看弹出帧</button>
+    <button id="preview-exit" type="button">查看收回帧</button>
+    <button id="preview-glass" type="button">查看毛玻璃帧</button>
+    <button id="preview-glow" type="button">查看光晕帧</button>
     <section class="controls" aria-label="播放控制">
       <input id="frame" type="range" min="0" max="0" value="0" step="0.01" aria-label="预览时间">
       <div class="toolbar">

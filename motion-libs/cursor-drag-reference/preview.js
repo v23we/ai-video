@@ -74,6 +74,7 @@
   }
   clips.append(templatesGroup);
   if (library.actionIndex) clips.append(referenceGroup);
+  const memory=new Map();
   const bench = window.createReferenceBench?.(componentChanged,{
     read:()=>({id:clips.value,options:readOptions()}),
     load:({id,options})=>{
@@ -81,14 +82,30 @@
       if (id!==clips.value) { clips.value=id; setClip(); }
       if (options) writeOptions(options,true);
     },
-    reset:()=>writeOptions({},true),
+    reset:()=>writeOptions({wiggle:readOptions()?.wiggle},true),
   });
   clips.value = bench ? 'object-drag-short' : 'click';
 
+  if(bench){
+    for(const input of wiggleInputs)byId('wiggle-fields').append(input.closest('label'));
+    byId('reset-wiggle').onclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      writeOptions({...readOptions(),wiggle:preset.wiggle},true);
+      presetList.value=presetName.value='';
+      presetStatus.textContent='已恢复默认';
+    };
+  }
   function componentChanged(group) {
-    if(group==='cursor') for(const button of colors.children) {
+    if(group==='all'){
+      memory.clear();
+      presetList.value=presetName.value=presetStatus.textContent='';
+      bench.clearMotion();
+      if(template)writeOptions({},true);
+    }
+    if(group==='cursor'||group==='all') for(const button of colors.children) {
       button.setAttribute('aria-pressed',String(palette[button.dataset.color]===bench.settings.cursor.color));
     }
+    if(bench&&template&&badgeDelay)badgeDelay.closest('label').hidden=Boolean(preset.wiggle)||!bench.settings.badge.visible||['selection','thinking-pop'].includes(preset.id)||bench.settings.badge.delay>=0;
     if (template && ['thinking','grab','selection','badge'].includes(group)) rebuildTemplate(true);
     else render(frame);
   }
@@ -149,6 +166,17 @@
     const options = readOptions();
     if (!options) return;
     if (keepFrame!==true) pause();
+    if(bench){
+      memory.set(preset.id,options);
+      const tips=[
+        [duration,'片段总时长','s',preset.duration],
+        [strength,'调节前摇、路径弧度与倾斜','',preset.strength??1],
+        [badgeDelay,'模板姓名框跟随延迟','ms',Math.round((preset.badgeDelay??.045)*1000)],
+        ...wiggleInputs.map(n=>[n,({amplitude:'浮动范围',frequency:'每秒摇曳次数',tilt:'最大倾斜角度'})[n.dataset.wiggle],
+          ({amplitude:'px',frequency:'Hz',tilt:'°'})[n.dataset.wiggle],preset.wiggle?.[n.dataset.wiggle]])
+      ];
+      for(const [n,help,unit,def] of tips)if(n)n.closest('label').title=help+' · 当前 '+n.value+unit+' · 范围 '+n.min+'–'+n.max+unit+' · 默认 '+def+unit;
+    }
     const cfg = bench?.settings;
     template = library.createAction(preset, cfg ? { ...options, grab:cfg.grab, selection:cfg.selection,
       badgeStyle:cfg.badge,pop:cfg.thinking } : options);
@@ -163,7 +191,7 @@
   const scrubbers = window.addNumberScrub ? numberFields.map(field => window.addNumberScrub(field, {
     unitsPerPixel: field === duration ? 1 / 64 : undefined,
     preview: () => rebuildTemplate(true),
-    commit: () => { if (!playing) { render(firstFrame); play.click(); } },
+    commit: () => { if (!bench && !playing) { render(firstFrame); play.click(); } },
   })) : [];
 
   function writeOptions(options,keep=false) {
@@ -186,10 +214,15 @@
     previousAction.disabled = actionIndex <= 0;
     nextAction.disabled = !isTemplate || actionIndex === actionIds.length - 1;
     parameters.hidden = !isTemplate;
-    if (bench) byId('motion-panel').hidden=!isTemplate;
+    if (bench) {
+      bench.context(id,!isTemplate);
+      byId('motion-panel').hidden=!isTemplate;
+      byId('wiggle-panel').hidden=id!=='wiggle';
+    }
     if (presetList) {
       const isWiggle = id === 'wiggle';
-      presetList.hidden = resetPreset.hidden = savePreset.hidden = !isWiggle;
+      presetList.hidden = savePreset.hidden = !isWiggle;
+      resetPreset.hidden = Boolean(bench) || !isWiggle;
       if (isWiggle) presets.fill(presetList, id);
       presetList.value = '';
       presetName.value = '';
@@ -213,10 +246,10 @@
         ? '移动力度控制拖拽的前摇、路径弧度和指针倾斜。0 为直线拖动，1 为默认值。'
         : '移动力度控制指针倾斜。0 关闭倾斜，1 为默认值。';
       if (badgeDelay) {
-        badgeDelay.closest('label').hidden = Boolean(preset.wiggle);
+        badgeDelay.closest('label').hidden = Boolean(preset.wiggle)||id==='selection'||id==='thinking-pop'||!!(bench&&(!bench.settings.badge.visible||bench.settings.badge.delay>=0));
         badgeDelay.value = Math.round((preset.badgeDelay ?? .045) * 1000);
       }
-      writeOptions({});
+      writeOptions(memory.get(id)??{});
       return;
     }
     template = undefined;
@@ -261,7 +294,7 @@
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target;
-    if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, select, textarea'))) return;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, select, textarea, summary'))) return;
     const shortcuts = { ArrowLeft: previousAction, ArrowRight: nextAction, ' ': play };
     const button = Object.hasOwn(shortcuts, event.key) ? shortcuts[event.key] : null;
     if (!button || button.disabled) return;
@@ -270,7 +303,15 @@
     button.click();
   });
   for (const input of numberFields) {
-    if (bench) input.addEventListener('input',()=>rebuildTemplate(true));
+    if (bench) {
+      input.addEventListener('input',()=>rebuildTemplate(true));
+      input.addEventListener('change',()=>{
+        const min=+input.min, step=+input.step;
+        const value=input.value===''?min:input.valueAsNumber;
+        input.value=Math.max(min,Math.min(+input.max,min+Math.round((value-min)/step)*step)).toFixed(4)*1;
+        rebuildTemplate(true);
+      });
+    }
     else input.addEventListener('change', rebuildTemplate);
   }
   if (presetList) {
@@ -280,7 +321,7 @@
         const item = presets.get(preset.id, presetList.value);
         if (!item) return;
         presetName.value = item.name;
-        writeOptions(item.options);
+        writeOptions(item.options,!!bench);
         presetStatus.textContent = '已载入';
       } catch {
         presetStatus.textContent = '无法读取本地预设';
@@ -288,7 +329,7 @@
     });
     resetPreset.addEventListener('click', () => {
       if (clips.value !== 'wiggle') return;
-      writeOptions({});
+      writeOptions({},!!bench);
       presetList.value = '';
       presetName.value = '';
       presetStatus.textContent = '已恢复默认';

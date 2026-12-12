@@ -51,7 +51,7 @@
     return {
       element,
       update({ x, y, color = variants.blue, angle = 0, size = defaultSize, scale = 1, visible = true,
-        label: name = label, badge: box, badgeWidth = labelWidth, thinkingBadge, glass, badgeStyle = defaultStyle, kind, grip, handMix,
+        label: name = label, badge: box, badgeWidth = labelWidth, thinkingBadge, glass, badgeStyle = defaultStyle, kind, grip, handMix, handStyle, cursorShadow,
         badgeLagX, badgeLagY, badgeAngle = angle }) {
         const styledBadge = badgeStyle || thinkingBadge;
         const showBadge = Boolean((name || thinkingBadge) && (box || (box === undefined && visible)));
@@ -62,12 +62,15 @@
           pointer.setAttribute('fill', color);
           pointer.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${unit * scale}) translate(${-anchor[0]} ${-anchor[1]})`);
         }
+        const shadow = cursorShadow && (typeof module === 'object' && module.exports ? require('./badge.js') : root.CursorBadge).shadowFilter(cursorShadow);
+        if (shadow) pointer.style.filter=shadow;
         const mix = handMix ?? (kind === 'open-hand' || kind === 'closed-hand' ? 1 : 0);
         pointer.setAttribute('opacity', 1 - mix);
         if (mix && visible) {
           const hands = typeof module === 'object' && module.exports ? require('./hand.js') : root.CursorHand;
           hand ??= hands.createHand(element);
-          hand.update({ grip: grip ?? (kind === 'closed-hand' ? 1 : 0), color, opacity: mix,
+          if (shadow) hand.element.style.filter=shadow;
+          hand.update({ ...handStyle, grip: grip ?? (kind === 'closed-hand' ? 1 : 0), color, opacity: mix,
             transform: `translate(${x} ${y}) rotate(${angle}) scale(${unit * scale})` });
         } else if (hand) hand.element.setAttribute('opacity',0);
         badge.setAttribute('display', showBadge && !styledBadge ? 'inline' : 'none');
@@ -89,7 +92,7 @@
           const dx = (style.offsetX - labelOffset[0])*unit, dy = (style.offsetY - labelOffset[1])*unit;
           let pos = box ? [box.x + dx,box.y + dy] : [x + style.offsetX*unit,y + style.offsetY*unit];
           if (visible && style.avoid) {
-            const pose = { x,y,angle:badgeAngle,unit,scale };
+            const pose = { x,y,angle:badgeAngle,unit,scale,gap:style.gap };
             pos = alignBadgeToTail
               ? atTail(pose,dims.width,dims.height,(badgeLagX ?? 0)+dx,(badgeLagY ?? 0)+dy)
               : behindPointer(pose,pos,dims.width,dims.height);
