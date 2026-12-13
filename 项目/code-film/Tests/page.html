@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>iframe{position:fixed;inset:0;width:100%;height:100%;border:none}</style>
+<iframe src="/"></iframe>
+<script>
+  onload = async () => {
+    const app = document.querySelector('iframe').contentWindow;
+    try {
+      await app.animationReady;
+      const test = app.document.createElement('script');
+      test.type = 'module';
+      test.src = '/Tests/check.js';
+      app.document.body.append(test);
+    } catch (error) { window.animationError = error.message; }
+  };
+</script>

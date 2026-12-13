@@ -1,0 +1,13 @@
+{
+  "name": "code-film",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node Preview/server.mjs",
+    "preview": "node Preview/server.mjs",
+    "test": "node Tests/run.mjs",
+    "render": "node Render/export.mjs",
+    "offline": "node Render/offline.mjs"
+  }
+}
