@@ -19,7 +19,7 @@ try {
   await writeFile(join(dir, 'preview.png'), await page.frame(-1));
   await writeFile(join(dir, 'overview.png'), await page.frame(-2));
   const edits=JSON.parse(await readFile(settings));
-  assert.equal(edits[edits.$tracks.camera[0].id].rx,13);
+  assert.equal(edits.$camera.tracks.rx[0].value,13);
   const a = await page.frame(1);
   const b = await page.frame(4.3);
   assert(!a.equals(b), 'test motion did not render');
@@ -30,6 +30,12 @@ try {
   console.log('PNG channel differences', await page.inspect(-3));
   const capture = await browser.openScene(server.origin + '/?capture', {width:960,height:720});
   assert.equal((await capture.inspect(timing.type+.5)).camera.rx, 13);
+  const preview=await browser.openScene(server.origin+'/?t=0',size);
+  for(const t of [0,2.4,6.7,timing.type,timing.push-.02,timing.push,timing.push+.4,timing.close,timing.hold]){
+    const display=await preview.inspect(t), output=await capture.inspect(t);
+    assert.deepEqual(output.camera,display.camera,'preview and output framing '+t);
+    assert.deepEqual(output.corners,display.corners,'projection '+t);
+  }
   const first=await capture.frame(0);
   const finish=await capture.frame(timing.hold);
   assert(!finish.equals(first), 'empty brand');

@@ -33,8 +33,8 @@ export function guides(plane) {
   return host;
 }
 
-export function overview(plane, corners) {
-  const bounds = [[540-w/2,960-h/2],[540+w/2,960+h/2],...corners];
+export function overview(plane, corners,cam) {
+  const bounds = [[0,0],[1080,1920],...corners,[cam.focusX,cam.focusY]];
   const extent = i => {
     const coords = bounds.map(p => p[i]);
     return [Math.min(...coords), Math.max(...coords)];
@@ -46,5 +46,8 @@ export function overview(plane, corners) {
   overlay.classList.add('layer');
   svg(overlay, 'polygon', { points: corners.join(' '), stroke: '#70dec8', fill: '#70dec810', 'stroke-width': 3 / scale });
   svg(overlay, 'circle', { cx: corners[0][0], cy: corners[0][1], r: 7 / scale, fill: '#70dec8' });
+  overlay.dataset.overview='true';
+  svg(overlay,'rect',{x:0,y:0,width:1080,height:1920,fill:'none',stroke:'#9ba9bf','stroke-width':1/scale});
+  svg(overlay,'circle',{cx:cam.focusX,cy:cam.focusY,r:6/scale,fill:'white',stroke:'#865be4','stroke-width':2/scale});
   return overlay;
 }

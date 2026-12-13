@@ -5,7 +5,7 @@ import { assetEditor } from './assets.js';
 import { keyEditor } from './keys.js';
 import { blockEditor } from './tracks.js';
 import { activeBlock, totalFrames } from '../Timeline/blocks.js';
-import { fields, subFields, neutral, lensFields, defaultDepth, validate, styleDefaults, styleFields } from '../Tune/index.js';
+import { lensFields, defaultDepth, validate, styleDefaults, styleFields } from '../Tune/index.js';
 import { shots } from '../Shots/index.js';
 
 const $ = id => document.getElementById(id);
@@ -59,13 +59,8 @@ function controls(engine, edits) {
   const { timeline, renderAt } = engine;
   let frames=totalFrames(edits),last=frames-1;
   const event=()=>activeBlock(edits,'event',frame);
-  const cameraLane=()=>$('cameraTrack').value;
-  const cameraValues=original=>{
-    const state=cameraLane()==='sub'?(original?neutral:engine.inspect().subCamera):engine.inspect()[original?'original':'mainCamera'];
-    return Object.fromEntries(Object.keys(fields).map(k=>[k,state[k]]));
-  };
   const depthValues=()=>edits.$corners?.[depthBlock?.id]??defaultDepth();
-  let frame = 0, current, request, started, cameraBlock, depthBlock, refreshFields=true;
+  let frame = 0, current, request, started, depthBlock, refreshFields=true;
   let clean = params.has('clean');
   let saving = Promise.resolve(), revision = 0;
   const inputs = {};
@@ -93,7 +88,7 @@ function controls(engine, edits) {
     $('save').textContent = '正在保存…';
     saving = saving.then(async () => {
       const response = await fetch('/Tune/overrides.json', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: true,
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: body.length < 30000,
       });
       if (!response.ok) throw Error('保存失败');
       if (version === revision) $('save').textContent = '已保存到 Tune/overrides.json';
@@ -102,11 +97,6 @@ function controls(engine, edits) {
 
   function loadFields() {
     const b=event();
-    const camera=cameraValues();
-    for(const key in fields){
-      inputs[key].disabled=!cameraBlock;
-      inputs[key].value=+camera[key].toFixed(4);
-    }
     const depth=depthValues();
     for(const key in lensFields){
       inputs['lens-'+key].disabled=!depthBlock;
@@ -114,16 +104,10 @@ function controls(engine, edits) {
     }
     $('lensCurve').disabled=!depthBlock;
     $('lensCurve').value=depth.curve;
-    const sub=cameraLane()==='sub';
-    for(const [key,[label,min,max]] of Object.entries(sub?subFields:fields)){
-      const el=inputs[key];
-      el.closest('label').firstChild.nodeValue=label;
-      el.min=min;el.max=max;
-    }
-    tips($('projectPanel'),sub);
-    $('newCamera').textContent=sub?'＋ 次相机':'＋ 主相机';
-    $('reset').disabled=!cameraBlock;
-    $('newCamera').disabled=!!cameraBlock;
+    $('lensFollow').disabled=!depthBlock;
+    $('lensFollow').checked=!!depth.follow;
+    for(const key of ['focusX','focusY'])inputs['lens-'+key].disabled=!depthBlock||!!depth.follow;
+    tips($('projectPanel'));
     $('newDepth').disabled=!!depthBlock;
     $('copyDepth').disabled=!depthBlock;
     if(document.activeElement!==inputs.length)inputs.length.value=b.end-b.start;
@@ -167,12 +151,7 @@ function controls(engine, edits) {
   }
   inputs.length=number('length','length',['事件时长 · 帧',1,36000,1],
     value=>editor.length(Math.round(value)),()=>event().end-event().start);
-  for(const [key,field] of Object.entries(fields)){
-    inputs[key]=number('fields',key,field,v=>{
-      if(!cameraBlock)return;
-      keys.update(key,v);
-    },()=>cameraValues()[key]);
-  }
+  $('lensFollow').onchange=()=>{refreshFields=true;setLens('follow',$('lensFollow').checked);};
   function setLens(key,v){
     if(!depthBlock)return;
     const entry=(edits.$corners??={})[depthBlock.id]??=defaultDepth();
@@ -192,7 +171,7 @@ function controls(engine, edits) {
     redraw();saveSoon();
   }
   focusPoint.onpointerdown=e=>{
-    if(e.button||!depthBlock)return;
+    if(e.button||!depthBlock||depthValues().follow||$('viewTool').value!=='asset')return;
     pause();editor.checkpoint();focusPoint.setPointerCapture(e.pointerId);
     moveFocus(e);
   };
@@ -215,31 +194,16 @@ function controls(engine, edits) {
     seek(b.start+Math.floor((b.end-b.start)*.65));
   };
   const editor=blockEditor({edits,timeline,seek,pause,save,
-    cameraLane,
-    defaults:k=>k==='sub'?{...neutral}:k==='camera'?cameraValues():k==='secondary'?assets.defaults():defaultDepth(),
-    inspectLane:k=>{
-      if(k==='camera'||k==='sub'){$('cameraTrack').value=k;refreshFields=true;}
-      assets.showProject(k==='sub'?'camera':k);
-    },
+    defaults:k=>k==='secondary'?assets.defaults():defaultDepth(),
+    inspectLane:k=>assets.showProject(k),
     invalidate:()=>{refreshFields=true;}
   });
-  const keys=keyEditor({editor,inputs,read:cameraValues,redraw,edits});
   const assets=assetEditor({editor,edits,redraw,pause,saveSoon,number,style});
-  const clipboards={};
-  $('cameraTrack').onchange=()=>{
-    pause();editor.choose(cameraLane());refreshFields=true;redraw();
-  };
-  for(const key of ['Depth','Camera']){
-    const lane=()=>key==='Camera'?cameraLane():'depth';
-    $('new'+key).onclick=()=>editor.add(lane());
-    $('copy'+key).onclick=()=>{
-      pause();
-      clipboards[lane()]=structuredClone(key==='Camera'?cameraValues():depthValues());
-      $('paste'+key).disabled=false;
-    };
-    $('paste'+key).onclick=()=>editor.apply(lane(),clipboards[lane()]);
-  }
-  $('reset').onclick=()=>editor.apply(cameraLane(),cameraValues(true));
+  const keys=keyEditor({editor,engine,edits,redraw,saveSoon,save,pause,seek,number,assets});
+  let depthCopy;
+  $('newDepth').onclick=()=>editor.add('depth');
+  $('copyDepth').onclick=()=>{pause();depthCopy=structuredClone(depthValues());$('pasteDepth').disabled=false;};
+  $('pasteDepth').onclick=()=>editor.apply('depth',depthCopy);
   $('area').onclick=()=>{toggle('area');redraw();};
   function draw(next) {
     if(refreshFields){
@@ -251,16 +215,15 @@ function controls(engine, edits) {
     frame = MotionCore.clamp(next, 0, last);
     const t = frame / c.fps;
     const god=!clean&&pressed('god');
-    const { camera: a, sourceTime } = renderAt(t, { grid: !clean && pressed('grid'), god,showArea:!clean&&pressed('area') });
+    const { camera: a, sourceTime } = renderAt(t, { before:pressed('before'),grid: !clean && pressed('grid'), god,showArea:!clean&&pressed('area') });
     const shot = timeline.shotAt(sourceTime);
-    const aBlock=activeBlock(edits,cameraLane(),frame), dBlock=activeBlock(edits,'depth',frame);
-    if(shot!==current||aBlock!==cameraBlock||dBlock!==depthBlock||refreshFields){
-      current=shot;cameraBlock=aBlock;depthBlock=dBlock;loadFields();refreshFields=false;
+    const dBlock=activeBlock(edits,'depth',frame);
+    if(shot!==current||dBlock!==depthBlock||refreshFields){
+      current=shot;depthBlock=dBlock;loadFields();refreshFields=false;
     }
     editor.sync(frame);
     if(!clean&&request!=null)revealFrame(frame,frames,previous);
-    $('pasteCamera').disabled=!clipboards[cameraLane()];
-    keys.sync(cameraBlock,frame,cameraLane()==='sub');
+    keys.sync(frame,clean,god);
     assets.sync(frame);
     $('live').textContent = [
       'XY    ' + a.x.toFixed(1) + '  ' + a.y.toFixed(1),
@@ -293,7 +256,7 @@ function controls(engine, edits) {
     request = requestAnimationFrame(tick);
   }
   function cleanView() {
-    clean = !clean;
+    keys.clearView();clean = !clean;
     document.body.classList.toggle('clean', clean);
     fit();
     draw(frame);
@@ -324,7 +287,7 @@ async function init() {
   await mark.decode();
   let edits = validate(offline ?? await (await fetch('/Tune/overrides.json')).json(), shots);
   if(offline){
-    try{const raw=localStorage.getItem(storageKey); if(raw)edits=validate(JSON.parse(raw),shots);}catch{}
+    try{const raw=localStorage.getItem(storageKey); if(raw)edits=validate(JSON.parse(raw),shots);}catch(error){throw Error('旧版设置读取失败，原记录已保留。'+error.message);}
   }
   const engine = createEngine($('stage'), edits);
   if (capture) {

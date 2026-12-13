@@ -34,6 +34,13 @@ export function cameraAt(t, shot, edits, positionAt) {
   return camera;
 }
 
+export function worldPoint(matrix,u,v){
+  const a=matrix.m11-u*matrix.m14,b=matrix.m21-u*matrix.m24,
+    d=matrix.m12-v*matrix.m14,e=matrix.m22-v*matrix.m24,
+    h=u*matrix.m44-matrix.m41,k=v*matrix.m44-matrix.m42,det=a*e-b*d;
+  return [(h*e-b*k)/det,(a*k-h*d)/det];
+}
+
 // The camera transforms the parent plane only. All object poses stay in world units.
 export function projectPlane(cam) {
   const { x, y, zoom, rx, ry, rz, fov } = cam;
@@ -48,12 +55,6 @@ export function projectPlane(cam) {
     ? new DOMMatrix([zoom,0,0,zoom,c.width/2-zoom*x,c.height/2-zoom*y])
     : new DOMMatrix().translate(c.width / 2, c.height / 2).multiply(perspective).multiply(plane);
   // Intersect the four camera rays with the scene plane for the overview.
-  const corners = [[0,0], [c.width,0], [c.width,c.height], [0,c.height]].map(([u,v]) => {
-    const a = matrix.m11 - u * matrix.m14, b = matrix.m21 - u * matrix.m24;
-    const d = matrix.m12 - v * matrix.m14, e = matrix.m22 - v * matrix.m24;
-    const h = u * matrix.m44 - matrix.m41, k = v * matrix.m44 - matrix.m42;
-    const det = a * e - b * d;
-    return [(h * e - b * k) / det, (a * k - h * d) / det];
-  });
+  const corners = [[0,0], [c.width,0], [c.width,c.height], [0,c.height]].map(([u,v])=>worldPoint(matrix,u,v));
   return { matrix, corners };
 }

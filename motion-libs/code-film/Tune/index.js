@@ -1,3 +1,4 @@
+import { validateLayer } from '../Camera/channels.js';
 import { validKeys } from '../Camera/keys.js';
 import { validateAssets } from './assets.js';
 import { checkTracks } from '../Timeline/blocks.js';
@@ -44,6 +45,7 @@ export function validate(data, shots) {
   if (!record(data)) throw Error('镜头参数格式错误');
   if(data.$tracks)checkTracks(data.$tracks,shots);
   validateAssets(data);
+  validateLayer(data.$camera);
   for(const b of data.$tracks?.camera??[])if(!validKeys(b,fields))throw Error('相机关键帧无效');
   for(const b of data.$tracks?.sub??[])if(!validKeys(b,subFields)||!/^clip_/.test(b.id)||data.$tracks.camera.some(a=>a.id===b.id))throw Error('次相机参数无效');
   delete data.$masks;
@@ -54,7 +56,7 @@ export function validate(data, shots) {
   }
   const known=(id,lane)=>shots.some(s=>s.id===id)||data.$tracks?.[lane].some(b=>b.id===id);
   for (const [id, values] of Object.entries(data)) {
-    if(['$tracks','$assets','$wiggles'].includes(id))continue;
+    if(['$camera','$tracks','$assets','$wiggles'].includes(id))continue;
     if(id==='$style'){
       if(!record(values)||!/^#[0-9a-f]{6}$/i.test(values.ink)||
         !Object.keys(styleFields).every(k=>valid(values[k],styleFields[k])))throw Error('指针参数错误');

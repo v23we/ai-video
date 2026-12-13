@@ -18,7 +18,9 @@ function pack(path) {
   return name;
 }
 const main=pack('Preview/app.js');
-const css=read('Preview/style.css').replace(/\/(Assets\/\w+\.otf)/g,(_,path)=>data('font/otf',path));
+const css=read('Preview/style.css')
+  .replace(/@import url\("\/lib\/([^"]+)"\);/,(_,path)=>read('../../motion-libs/'+path))
+  .replace(/\/(Assets\/\w+\.otf)/g,(_,path)=>data('font/otf',path));
 const html=read('index.html')
   .replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
   .replace(/<script src="\/lib\/([^"]+)"><\/script>/g,(_,file)=>

@@ -8,7 +8,6 @@ import { openBrowser } from '../../../motion-libs/exporter/chromium.mjs';
 import { serve, root } from '../Preview/server.mjs';
 import { composition as c } from '../Composition/settings.js';
 import { totalFrames } from '../Timeline/blocks.js';
-const duration=totalFrames(JSON.parse(await readFile(join(root,'Tune/overrides.json'),'utf8')))/c.fps;
 
 function ffmpeg() {
   if (process.env.FFMPEG_BIN) return process.env.FFMPEG_BIN;
@@ -46,8 +45,10 @@ async function encode(images, output, audio, first, count) {
 }
 
 const { values: args } = parseArgs({ options: Object.fromEntries(
-  ['from','to','at','frames','out','audio'].map(key => [key, { type: 'string' }])
+  ['from','to','at','frames','out','audio','settings'].map(key => [key, { type: 'string' }])
 ) });
+const settings=args.settings?resolve(args.settings):join(root,'Tune/overrides.json');
+const duration=totalFrames(JSON.parse(await readFile(settings,'utf8')))/c.fps;
 const from = Number(args.from ?? 0), to = Number(args.to ?? duration);
 const single = args.at !== undefined;
 const time = Number(args.at);
@@ -62,7 +63,7 @@ if (!args.frames && !output.endsWith(single ? '.png' : '.mp4')) throw Error('输
 if (existsSync(output)) throw Error('输出已存在，请另选路径 ' + output);
 await mkdir(dirname(output), { recursive: true });
 
-const server = await serve();
+const server = await serve({settings});
 let browser;
 try {
   browser = await openBrowser();

@@ -4,7 +4,9 @@ import { carries, layout, grip, timing, opening } from '../Tune/astra.js';
 import { compile } from '../Timeline/index.js';
 import { cursorClip } from '../Motion/index.js';
 import { createEngine } from '../Composition/engine.js';
-import { projectPlane } from '../Camera/index.js';
+import { initTracks,totalFrames,activeBlock,localTime } from '../Timeline/blocks.js';
+import { cameraSystem } from '../Camera/global.js';
+import { cameraAt,projectPlane } from '../Camera/index.js';
 
 const $ = id => document.getElementById(id);
 function check(condition, message) { if (!condition) throw Error(message); }
@@ -24,7 +26,16 @@ async function run() {
   ];
   const film=compile(story.events,reel);
   check([...$('lanes').querySelectorAll('.lane')].map(el=>el.id).join(',')===
-    'depthLane,subLane,cameraLane,secondaryLane,eventLane','track order');
+    'depthLane,cameraLane,secondaryLane,eventLane','track order');
+  const original={};
+  initTracks(film,original);
+  const evaluate=cameraSystem(film,original);
+  for(let f=0;f<totalFrames(original);f++){
+    const t=localTime(activeBlock(original,'event',f),f);
+    const baseline=cameraAt(t,film.shotAt(t),{},(id,s)=>film.stateAt(s).get(id));
+    const actual=evaluate(f).camera;
+    for(const n in baseline)check(actual[n]===baseline[n],'base camera changed '+f+' '+n);
+  }
   for (const [actor,part,start] of carries) {
     const e=film.byId.get('carry-'+part), [gx,gy]=grip[part]??[0,0];
     for(let t=start;t<start+e.milestones.release;t+=1/60){
@@ -96,45 +107,36 @@ async function run() {
   check(Math.abs(window.inspectMotionFrame().sourceTime-timing.type-.55)<.001,'retime event');
   $('undoBlock').click();
   check(+$('seek').max===previousEnd,'restore event');
-  $('newCamera').click();
-  $('addKey').click();
-  $('curve').value='linear';
-  $('curve').dispatchEvent(new Event('change'));
   const seekFrame=f=>{
     $('seek').value=f;
     $('seek').dispatchEvent(new Event('input'));
   };
+  const choose=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('change'));};
+  const state=()=>window.inspectMotionFrame();
+  seekFrame(previousStart);
+  $('addKey').click();
+  choose('curve','linear');
   seekFrame(previousStart+40);
-  editValue('x',740);
-  document.querySelector('#fields .fieldKey').click();
-  check(window.inspectMotionFrame().camera.x===740,'record existing key');
-  seekFrame(previousStart+90);
-  check(window.inspectMotionFrame().camera.x===740,'hold after camera clip');
-  $('holdAfter').click();
-  check(window.inspectMotionFrame().camera.x!==740,'restore authored camera');
-  $('holdAfter').click();
-  check(window.inspectMotionFrame().camera.x===740,'resume hold');
+  editValue('x',200);
+  check(state().camera.x===state().ai.x+200,'record global key');
   seekFrame(previousStart+20);
-  check(Math.abs(window.inspectMotionFrame().camera.x-640)<.001,'camera interpolation');
+  check(Math.abs(state().camera.x-state().ai.x-100)<.001,'interpolation');
   check($('cameraLane').querySelectorAll('em').length===2,'key markers');
   $('nextKey').click();
-  $('deleteKey').click();
-  seekFrame(previousStart);
-  $('deleteKey').click();
-  $('cameraTrack').value='sub';
-  $('cameraTrack').dispatchEvent(new Event('change'));
-  $('newCamera').click();
-  editValue('zoom',1.5);
-  $('addKey').click();
-  const dual=window.inspectMotionFrame();
-  check(Math.abs(dual.camera.zoom-dual.mainCamera.zoom*1.5)<1e-6,'relative secondary zoom');
+  editValue('zoom',1.1);
+  const prior=JSON.stringify(state().camera);
+  choose('mode','absolute');
+  check(JSON.stringify(state().camera)===prior,'switch mode without moving');
+  editValue('zoom',2);
   seekFrame(previousStart+90);
-  const outside=window.inspectMotionFrame();
-  check(outside.camera.zoom===outside.mainCamera.zoom,'secondary camera cannot spill');
+  check(state().camera.x===state().ai.x+200 && state().camera.zoom===2,'offset and absolute across cut');
+  $('before').click();
+  check(JSON.stringify(state().camera)===JSON.stringify(state().ai),'before');
+  $('before').click();
+  check(state().camera.zoom===2,'after');
+  $('clearLayer').click();
+  choose('mode','offset');
   seekFrame(previousStart);
-  $('removeBlock').click();
-  $('cameraTrack').value='camera';
-  $('cameraTrack').dispatchEvent(new Event('change'));
   $('newDepth').click();
   editValue('lens-radius',18);
   check(document.querySelector('[name=lens-radius]').closest('label').title,'lens tooltip');

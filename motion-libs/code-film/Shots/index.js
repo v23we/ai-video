@@ -5,7 +5,7 @@ const centered={x,y,zoom};
 const caret=n=>layout.textLeft+layout.textSize*n;
 const typing={x:caret(3)-6,y:layout.bar[1]+55,zoom:2.21,shutter};
 const follow={event:'track-input',to:{x:caret(input.content.length)-58}};
-function shot(id,name,at,camera={},moves=[]){return {id,name,at,scene:'astra',camera,moves};}
+function shot(id,name,at,camera={},moves=[]){return {id,name,at,hardCut:id==='push',scene:'astra',camera,moves};}
 export const shots=[
   shot('blank','空白',0),
   shot('create','橙色入场',lead,{},[{event:'close-in',to:a.close}]),

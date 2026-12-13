@@ -28,12 +28,15 @@
   <script src="/lib/cursor-drag-reference/lib/typing.js"></script>
   <script src="/lib/cursor-drag-reference/cursor-drag-reference.js"></script>
   <script src="/lib/Cursor-Motion-Library/lib/number-scrub.js"></script>
+  <script src="/lib/motion-curve-editor/motion-curve-editor.js"></script>
   <script type="module" src="Preview/app.js"></script>
 </head>
 <body>
   <header>
     <strong><i></i> Code Film</strong><span id="format"></span>
     <nav>
+      <select id="viewTool" title="选择素材或编辑镜头，滚轮调整镜头倍率，中键拖动仅平移预览"><option value="asset">素材编辑</option><option value="move">相机构图</option><option value="tilt">倾斜镜头</option><option value="focus">相机对焦</option><option value="view">预览平移缩放</option></select>
+      <button id="fitView" title="恢复预览显示比例和位置，不修改镜头">适配</button>
       <select id="assetList" aria-label="选择素材" title="选择素材，或直接点选画面"><option value="">选择素材</option></select>
       <button id="grid" aria-pressed="false">校准网格</button>
       <button id="god" aria-pressed="false" title="G">上帝视角</button>
@@ -49,6 +52,64 @@
       <select id="shot" aria-label="事件切换"></select>
       <div id="interval"></div>
       <div id="length"></div>
+      <section id="cameraPanel">
+      <h2 id="cameraTitle">Camera · 全局修正 <button id="before" aria-pressed="false" title="同一帧对照原始 AI 镜头，不改变关键帧">对比原片</button></h2>
+      <div class="keyTools">
+        <select id="mode" title="相对修正叠加在基础镜头上，绝对模式直接指定所编辑参数的最终值"><option value="offset">相对修正</option><option value="absolute">绝对目标</option></select>
+        <button id="enableCam" aria-pressed="true" title="临时开关全部修正，不删除关键帧">修正开启</button>
+      </div>
+      <p id="migration" hidden></p>
+      <div class="keyTools">
+        <button id="prevKey" title="跳到前一个相机关键帧">‹</button>
+        <button id="addKey" title="记录当前参数，继承此帧构图">◇ 记录</button>
+        <button id="nextKey" title="跳到后一个相机关键帧">›</button>
+        <button id="deleteKey" title="删除当前参数在播放头处的关键帧">删帧</button>
+      </div>
+      <div id="fields"></div>
+      <details id="values"><summary>AI 原值 · 修正 · 最终值</summary><div id="breakdown"></div></details>
+      <details id="curves"><summary>运动曲线</summary>
+        <select id="channel" title="选择要调整曲线的参数"></select>
+        <label class="curve">出帧曲线<select id="curve" title="从当前关键帧到下一帧的插值。保持会在下一关键帧直接切换"></select></label>
+        <div id="springParams" class="fieldGrid" hidden></div>
+        <select id="graphMode" title="查看当前区间的值或速度，拖动手柄可自定义贝塞尔曲线"><option value="value">数值曲线</option><option value="speed">速度曲线</option></select>
+        <div class="motion-curve-plot"><canvas id="graph" tabindex="0"></canvas></div>
+        <output id="curveInfo"></output>
+      </details>
+      <details id="helpers"><summary>匹配、过渡与恢复</summary>
+        <div id="scope"></div>
+        <div class="camButtons">
+          <button id="copyCam" title="复制勾选组的当前值，未勾选时复制当前参数，保留相对或绝对模式">复制参数</button>
+          <button id="pasteCam" disabled title="在播放头创建对应参数的关键帧，不改其他参数">粘贴参数</button>
+        </div>
+        <div id="transition"></div>
+        <select id="transitionEase" title="只调整新建过渡区间的曲线，不改变区间外的关键帧"></select>
+        <div class="camButtons">
+          <button id="matchFrame" title="仅让选中参数匹配上一帧的最终值">匹配上一帧</button>
+          <button id="matchShot" title="在本分镜开头匹配上一分镜的最后一帧">匹配上个分镜</button>
+          <button id="hold" title="维持此刻的相对修正，直到下一个关键帧">保持偏移</button>
+          <button id="smooth" title="从播放头向后按过渡时长连接两个状态，替换区间内所选参数的关键帧">平滑过渡</button>
+          <button id="reset" title="从当前帧交还选中参数，0 帧立即恢复">选项归还 AI</button>
+          <button id="resetAll" title="从当前帧恢复所有参数，保留区间外关键帧">全相机归还 AI</button>
+          <button id="clearLayer" title="删除当前修正层所有关键帧，可撤销">清空修正层</button>
+          <button id="checkCuts" title="对比每个分镜边界的前后帧，保留主动硬切">检查衔接</button>
+        </div>
+        <div id="report"></div>
+      </details>
+      <details><summary>轨道与关键帧</summary>
+        <div class="camButtons">
+          <button id="baseRow" title="显示原始 AI 分镜，只读" aria-pressed="false">AI 基础轨</button>
+          <button id="snap" title="在 8 个屏幕像素内吸附事件边界，拖动时按 Alt 暂停吸附" aria-pressed="true">吸附事件</button>
+        </div>
+        <div id="trackOptions"></div>
+        <select id="linkTo" title="让选中关键帧跟随某个事件起点移动"></select>
+        <button id="bind" title="更改关联时保持关键帧当前时间">应用关联</button>
+      </details>
+      <details><summary>基础版本与项目保存</summary>
+        <select id="versions" title="切换基础相机版本，原始 AI 版本始终保留"></select>
+        <div class="camButtons"><button id="bake" title="确认后将当前合成结果保存为可恢复的基础版本">烘焙相机</button>
+        <button id="saveProject" title="保存当前工程参数为 overrides.json，供工程导出时读取">保存工程参数</button></div>
+      </details>
+      </section>
       <section id="wigglePanel">
         <h2>次要事件 · Wiggle <button id="newWiggle">＋ 摇曳</button></h2>
         <div id="wiggleControls" hidden>
@@ -57,28 +118,13 @@
         </div>
       </section>
       <h2 id="depthTitle">Lens Blur <button id="area" aria-pressed="false">显示焦平面</button></h2>
+      <label class="holdCamera"><input id="lensFollow" type="checkbox">跟随最终相机焦点与倾斜</label>
       <div class="fieldGrid" id="lensFields"></div>
       <label class="curve">焦外过渡<select id="lensCurve"><option value="smooth">平滑</option><option value="linear">线性</option><option value="in">缓入</option><option value="out">缓出</option></select></label>
       <div class="params">
         <button id="newDepth">＋ 景深块</button>
         <button id="copyDepth">复制参数</button>
         <button id="pasteDepth" disabled>粘贴参数</button>
-      </div>
-      <h2 id="cameraTitle"><select id="cameraTrack"><option value="camera">主相机</option><option value="sub">次相机</option></select> <button id="reset">还原相机</button></h2>
-      <div class="keyTools">
-        <button id="prevKey" title="上一个关键帧">‹</button>
-        <button id="addKey" title="记录当前机位的所有参数">◇ 打关键帧</button>
-        <button id="nextKey" title="下一个关键帧">›</button>
-        <button id="deleteKey" title="移除当前帧的所有相机关键帧">删帧</button>
-      </div>
-      <label class="curve">出帧曲线<select id="curve"></select></label>
-      <label class="holdCamera"><input type="checkbox" id="holdAfter" checked>块后保持已打点参数</label>
-      <div id="keyHint"></div>
-      <div id="fields"></div>
-      <div class="params">
-        <button id="newCamera">＋ 相机块</button>
-        <button id="copyCamera">复制参数</button>
-        <button id="pasteCamera" disabled>粘贴参数</button>
       </div>
       <h2>指针 <button id="findThink">定位 Thinking</button></h2>
       <div class="ink"><label for="baseInk">Thinking 常态字色</label><input type="color" id="baseInk"><output id="hex"></output></div>
@@ -93,7 +139,7 @@
     <div id="timelineView">
       <div id="trackNames">
         <button id="fitTimeline" title="Alt + 滚轮缩放，点击恢复全览">1×</button>
-        <span>景深</span><span>次相机</span><span>主相机</span><span>次要事件</span><span>主事件</span>
+        <span>景深</span><button id="expand" title="展开有关键帧的参数轨，可在右侧指定其他参数">▸ 相机</button><div id="channelNames"></div><span>次要事件</span><span>主事件</span>
       </div>
       <div id="timelineScroll"><div id="timelineScale">
     <div id="ruler"><div id="cuts"></div>
@@ -101,8 +147,8 @@
     </div>
     <div id="lanes">
       <div id="depthLane" class="lane" aria-label="景深时间轴"></div>
-      <div id="subLane" class="lane" aria-label="次相机时间轴"></div>
-      <div id="cameraLane" class="lane" aria-label="主相机时间轴"></div>
+      <div id="cameraLane" class="lane" aria-label="全局相机修正"></div>
+      <div id="channelRows"></div>
       <div id="secondaryLane" class="lane" aria-label="次要事件时间轴"></div>
       <div id="eventLane" class="lane" aria-label="主事件时间轴"></div>
       <div id="playhead"></div>

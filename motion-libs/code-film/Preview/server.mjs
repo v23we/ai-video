@@ -27,7 +27,7 @@ export async function serve({ port = 0, editable = false, settings = join(root, 
         let body = '';
         for await (const chunk of req.setEncoding('utf8')) {
           body += chunk;
-          if (body.length > 2097152) return fail(413);
+          if (body.length > 16777216) return fail(413);
         }
         const edits = validate(JSON.parse(body), shots);
         const temp = settings + '.' + randomUUID() + '.tmp';
@@ -43,7 +43,7 @@ export async function serve({ port = 0, editable = false, settings = join(root, 
       const name = path === '/' ? 'index.html' : path.slice(lib ? 5 : 1);
       const file = resolve(base, name);
       const ext = extname(file);
-      if (!file.startsWith(base + sep) || !mime[ext] || (lib && ext !== '.js')) return fail(404);
+      if (!file.startsWith(base + sep) || !mime[ext] || (lib && ext !== '.js' && name !== 'motion-curve-editor/motion-curve-editor.css')) return fail(404);
       const content = await readFile(path === '/Tune/overrides.json' ? settings : file);
       res.writeHead(200, { 'Content-Type': mime[ext] });
       res.end(content);

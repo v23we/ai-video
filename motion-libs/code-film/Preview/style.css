@@ -1,3 +1,4 @@
+@import url("/lib/motion-curve-editor/motion-curve-editor.css");
 @font-face{font-family:"Astra UI";src:url(/Assets/Regular.otf);font-weight:400}
 @font-face{font-family:"Astra UI";src:url(/Assets/Medium.otf);font-weight:500}
 *{box-sizing:border-box}
@@ -88,7 +89,7 @@ footer{min-width:0}
 #timelineView{display:grid;grid-template-columns:50px minmax(0,1fr);margin-bottom:7px}
 #timelineScroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#536476 transparent;overscroll-behavior-x:contain}
 #timelineScale{width:calc((100% - 16px)*var(--zoom,1) + 16px);overflow:clip}
-#trackNames{display:grid;grid-template-rows:22px repeat(5,28px);gap:4px;align-items:center;color:#919cae;font-size:12px}
+#trackNames{display:grid;grid-template-rows:22px 28px 28px auto 28px 28px;gap:4px;align-items:center;color:#919cae;font-size:12px}
 #fitTimeline{padding:0;font:12px/19px Consolas,monospace;color:var(--mint)}
 #ruler{height:26px}
 #lanes{position:relative;margin:0 8px 5px;display:grid;gap:4px;user-select:none}
@@ -100,12 +101,9 @@ footer{min-width:0}
 #cameraLane{--line:#68dbc2;--base:#234b46;--ink:#bceee5}
 #depthLane{--line:#bd9aff;--base:#473966;--ink:#e0d3ff}
 #timelineView:has(#depthLane.chosen) #trackNames span:nth-of-type(1){color:#bd9aff}
-#subLane{--line:#75c5ff;--base:#22506b;--ink:#cceeff}
-#timelineView:has(#subLane.chosen) #trackNames span:nth-of-type(2){color:#75c5ff}
-#timelineView:has(#cameraLane.chosen) #trackNames span:nth-of-type(3){color:#68dbc2}
-#timelineView:has(#secondaryLane.chosen) #trackNames span:nth-of-type(4){color:#eeb367}
-#timelineView:has(#eventLane.chosen) #trackNames span:nth-of-type(5){color:#8cbcff}
-#cameraTrack{width:60%}
+#timelineView:has(#cameraLane.chosen) #expand{color:var(--mint)}
+#timelineView:has(#secondaryLane.chosen) #trackNames span:nth-of-type(2){color:#eeb367}
+#timelineView:has(#eventLane.chosen) #trackNames span:nth-of-type(3){color:#8cbcff}
 #lensFields{margin-bottom:10px}
 .holdCamera[hidden]{display:none}
 .block{position:absolute;top:0;height:100%;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff28;background:var(--base);color:var(--ink);overflow:hidden;cursor:grab}
@@ -127,11 +125,6 @@ button:disabled,input:disabled{cursor:default;opacity:.45}
 @media(max-width:890px){.controls{flex-wrap:wrap}#blockTools{margin-left:0}#blockTools button{padding:3px 6px}}
 #wigglePanel{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge)}
 #wiggleFields{margin-top:8px}
-:is(#cameraLane,#subLane) .block{overflow:visible}
-:is(#cameraLane,#subLane) .block span{padding:0 10px;line-height:21px;pointer-events:none}
-:is(#cameraLane,#subLane) .block em{position:absolute;bottom:0;width:14px;height:14px;display:grid;place-items:center;transform:translateX(-50%);cursor:ew-resize;z-index:3}
-:is(#cameraLane,#subLane) .block em:after{content:"";width:7px;height:7px;transform:rotate(45deg);border:1px solid #14382f;background:#96e7d4}
-:is(#cameraLane,#subLane) .block em.on:after,:is(#cameraLane,#subLane) .block em:hover:after{background:#ffcf78;border-color:#50340a}
 .keyTools,.curve{display:flex;align-items:center;gap:5px;margin-bottom:8px}
 .keyTools #addKey{flex:1}
 .curve select{width:65%;padding:4px;margin-left:auto}
@@ -161,5 +154,45 @@ button:disabled,input:disabled{cursor:default;opacity:.45}
 #stage [data-asset] [data-badge] *{cursor:move}
 @media(max-width:680px){header{gap:5px}#assetList{width:80px}header strong{display:none}}
 .holdCamera{display:flex;align-items:center;gap:5px;color:#dae6ef}
-#holdAfter{margin:0;accent-color:var(--mint)}
+#lensFollow{margin:0;accent-color:var(--mint)}
 #keyHint{color:var(--muted);font-size:11px;margin:5px 0 8px}
+#viewTool{width:auto}
+#cameraPanel{padding-top:12px;margin-top:12px;border-top:1px solid var(--edge)}
+#cameraPanel .keyTools select{flex:1;width:auto}
+#cameraPanel .keyTools button{white-space:nowrap}
+#cameraPanel details{margin:9px 0;padding-top:8px;border-top:1px solid var(--edge)}
+#cameraPanel summary{cursor:pointer;color:#c9d3e3}
+#cameraPanel details[open] summary,#cameraPanel details select{margin-bottom:8px}
+#cameraPanel [hidden]{display:none!important}
+#fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#fields label{position:relative;display:block;padding:4px;border:1px solid #313741;border-radius:5px}
+#fields label.editing{border-color:#4f8a7d}
+.channelStrip{display:flex;float:right;gap:1px}
+.channelStrip button{border:none;padding:0 2px;background:none;font-size:12px;line-height:17px}
+.channelStrip .fieldKey{font-size:15px}
+#fields small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:11px/1.6 Consolas,monospace;color:#a3c6bf}
+#fields .scrub-field{clear:both}
+#breakdown,#curveInfo,#migration,#report{white-space:pre-wrap;font:11px/1.8 Consolas,monospace;color:#b2c6d7}
+#scope,#trackOptions,.camButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+#scope input,#trackOptions input{vertical-align:middle;accent-color:var(--mint)}
+#cameraPanel .motion-curve-plot{height:180px}
+#timelineView{max-height:35vh;overflow-y:auto;scrollbar-width:thin}
+#trackNames{align-content:start}
+#expand,#channelNames button{padding:0;font-size:11px;height:26px;border:0;background:none;color:#b0c2d6}
+#channelNames,#channelRows{display:grid;gap:3px}
+#channelNames button,.channelRow{height:22px;overflow:hidden;white-space:nowrap}
+#channelNames:empty,#channelRows:empty{display:none}
+#trackNames:has(#channelNames:empty){grid-template-rows:22px repeat(4,28px)}
+.channelRow{background:#121921;overflow:visible}
+.channelRow span{position:absolute;height:100%;box-shadow:inset 0 0 0 1px #475263;color:#8a98af;padding-left:4px;overflow:hidden;font-size:11px;cursor:pointer}
+#cameraLane:empty:after{content:"双击记录当前参数 · Shift 多选 · 拖动改时间"}
+.channelRow:empty:after{content:""}
+:is(#cameraLane,.channelRow) em{position:absolute;top:50%;width:14px;height:16px;translate:-50% -50%;display:grid;place-items:center;cursor:ew-resize}
+:is(#cameraLane,.channelRow) em:after{content:"";width:8px;height:8px;rotate:45deg;background:#75d6c3;border:1px solid #0f352c}
+.channelRow em:after{width:6px;height:6px}
+:is(#cameraLane,.channelRow) em.linked:after{border-color:#ec9b44}
+:is(#cameraLane,.channelRow) em.on:after{background:#ffbc68}
+:is(#cameraLane,.channelRow) em.picked:after{background:#fff;box-shadow:0 0 0 2px #388e7c}
+#cameraFocus{position:absolute;z-index:50;width:22px;height:22px;border-radius:50%;border:3px solid #9a64df;box-shadow:0 0 0 2px white;translate:-50% -50%;pointer-events:none}
+#stage[data-camera-tool]:not([data-camera-tool=asset]),#stage[data-camera-tool]:not([data-camera-tool=asset]) *{cursor:grab!important}
+#stage[data-camera-tool=focus] *{cursor:crosshair!important}
