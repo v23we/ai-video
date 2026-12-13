@@ -27,12 +27,14 @@
   <script src="/lib/cursor-drag-reference/lib/shapes.js"></script>
   <script src="/lib/cursor-drag-reference/lib/typing.js"></script>
   <script src="/lib/cursor-drag-reference/cursor-drag-reference.js"></script>
+  <script src="/lib/Cursor-Motion-Library/lib/number-scrub.js"></script>
   <script type="module" src="Preview/app.js"></script>
 </head>
 <body>
   <header>
     <strong><i></i> Code Film</strong><span id="format"></span>
     <nav>
+      <select id="assetList" aria-label="选择素材" title="选择素材，或直接点选画面"><option value="">选择素材</option></select>
       <button id="grid" aria-pressed="false">校准网格</button>
       <button id="god" aria-pressed="false" title="G">上帝视角</button>
       <button id="clean" title="C 进入，Esc 返回">纯净画面</button>
@@ -41,19 +43,71 @@
   <main>
     <section id="monitor"><div id="stage"></div></section>
     <aside>
-      <h2>当前镜头</h2>
-      <select id="shot" aria-label="镜头切换"></select>
+      <section id="assetPanel" hidden></section>
+      <section id="projectPanel">
+      <h2>当前事件 <output id="speed"></output></h2>
+      <select id="shot" aria-label="事件切换"></select>
       <div id="interval"></div>
-      <h2>相机起始参数 <button id="reset">还原本镜头</button></h2>
+      <div id="length"></div>
+      <section id="wigglePanel">
+        <h2>次要事件 · Wiggle <button id="newWiggle">＋ 摇曳</button></h2>
+        <div id="wiggleControls" hidden>
+          <select id="wiggleTarget" aria-label="摇曳目标"></select>
+          <div class="fieldGrid" id="wiggleFields"></div>
+        </div>
+      </section>
+      <h2 id="depthTitle">Lens Blur <button id="area" aria-pressed="false">显示焦平面</button></h2>
+      <div class="fieldGrid" id="lensFields"></div>
+      <label class="curve">焦外过渡<select id="lensCurve"><option value="smooth">平滑</option><option value="linear">线性</option><option value="in">缓入</option><option value="out">缓出</option></select></label>
+      <div class="params">
+        <button id="newDepth">＋ 景深块</button>
+        <button id="copyDepth">复制参数</button>
+        <button id="pasteDepth" disabled>粘贴参数</button>
+      </div>
+      <h2 id="cameraTitle"><select id="cameraTrack"><option value="camera">主相机</option><option value="sub">次相机</option></select> <button id="reset">还原相机</button></h2>
+      <div class="keyTools">
+        <button id="prevKey" title="上一个关键帧">‹</button>
+        <button id="addKey" title="记录当前机位的所有参数">◇ 打关键帧</button>
+        <button id="nextKey" title="下一个关键帧">›</button>
+        <button id="deleteKey" title="移除当前帧的所有相机关键帧">删帧</button>
+      </div>
+      <label class="curve">出帧曲线<select id="curve"></select></label>
+      <label class="holdCamera"><input type="checkbox" id="holdAfter" checked>块后保持已打点参数</label>
+      <div id="keyHint"></div>
       <div id="fields"></div>
-      <p id="save" role="status"></p>
+      <div class="params">
+        <button id="newCamera">＋ 相机块</button>
+        <button id="copyCamera">复制参数</button>
+        <button id="pasteCamera" disabled>粘贴参数</button>
+      </div>
+      <h2>指针 <button id="findThink">定位 Thinking</button></h2>
+      <div class="ink"><label for="baseInk">Thinking 常态字色</label><input type="color" id="baseInk"><output id="hex"></output></div>
+      <div class="pairs" id="pointerFields"></div>
       <h2>实时取景</h2>
       <output id="live"></output>
+      </section>
+      <p id="save" role="status"></p>
     </aside>
   </main>
   <footer>
+    <div id="timelineView">
+      <div id="trackNames">
+        <button id="fitTimeline" title="Alt + 滚轮缩放，点击恢复全览">1×</button>
+        <span>景深</span><span>次相机</span><span>主相机</span><span>次要事件</span><span>主事件</span>
+      </div>
+      <div id="timelineScroll"><div id="timelineScale">
     <div id="ruler"><div id="cuts"></div>
       <input id="seek" type="range" value="0" min="0" step="1" aria-label="时间轴">
+    </div>
+    <div id="lanes">
+      <div id="depthLane" class="lane" aria-label="景深时间轴"></div>
+      <div id="subLane" class="lane" aria-label="次相机时间轴"></div>
+      <div id="cameraLane" class="lane" aria-label="主相机时间轴"></div>
+      <div id="secondaryLane" class="lane" aria-label="次要事件时间轴"></div>
+      <div id="eventLane" class="lane" aria-label="主事件时间轴"></div>
+      <div id="playhead"></div>
+    </div>
+      </div></div>
     </div>
     <div class="controls">
       <button id="prev" title="上一帧 ←" aria-label="上一帧">❮</button>
@@ -62,7 +116,15 @@
       <button id="restart" title="R">重播</button>
       <button id="loop" aria-pressed="true">循环</button>
       <output id="time"></output>
-      <span class="hint">空格 播放　← → 逐帧　G 上帝视角　C 纯净画面</span>
+      <div id="blockTools">
+        <output id="selectionInfo"></output>
+        <button id="addBlock" title="在播放头处的空白区新增块">＋ 块</button>
+        <button id="copyBlock" title="Ctrl+C">复制</button>
+        <button id="pasteBlock" title="从播放头覆盖粘贴 · Ctrl+V">粘贴</button>
+        <button id="removeBlock" title="Delete">删除</button>
+        <button id="undoBlock" title="Ctrl+Z">撤销</button>
+        <button id="redoBlock" title="Ctrl+Shift+Z">重做</button>
+      </div>
     </div>
   </footer>
   <div id="error" hidden></div>

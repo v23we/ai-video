@@ -27,7 +27,7 @@ export async function serve({ port = 0, editable = false, settings = join(root, 
         let body = '';
         for await (const chunk of req.setEncoding('utf8')) {
           body += chunk;
-          if (body.length > 65536) return fail(413);
+          if (body.length > 2097152) return fail(413);
         }
         const edits = validate(JSON.parse(body), shots);
         const temp = settings + '.' + randomUUID() + '.tmp';

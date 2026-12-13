@@ -30,6 +30,6 @@ const html=read('index.html')
     '<!-- '+read('Assets/OFL.txt')+' -->',
   ].join('\n'));
 mkdirSync(new URL('out/',root),{recursive:true});
-const out=new URL('out/ChatGPT-Astra-6.3.html',root);
+const out=new URL('out/ChatGPT-Astra-6.3-v3.html',root);
 writeFileSync(out,html);
 console.log(fileURLToPath(out));

@@ -38,14 +38,28 @@ export function cursorClip(event) {
   const release = event.transport ? span * .77 : clip.releaseAt;
   function local(t) {
     if (!event.transport) return t * (clip.duration / span);
-    const grip = span * .06;
+    const grip = span * (event.grabFraction ?? .06);
     if (t < grip) return clip.grabAt * t / grip;
     if (t < release) return MotionCore.lerp(clip.grabAt, clip.releaseAt, (t-grip)/(release-grip));
     return MotionCore.lerp(clip.releaseAt, clip.duration, (t-release)/(span-release));
   }
+  const travel=event.travel&&curveFor(event.travel);
   const at = seconds => {
     const frame = clip.at(local(seconds));
     const pose = typing ? { ...frame.pointer, thinkingBadge: frame.badge } : frame[0];
+    if(travel){
+      // Keep the pointer under the text during the pan; retain the preset tilt and badge lag.
+      const u=travel(seconds/span);
+      const x=MotionCore.lerp(options.from[0],options.to[0],u);
+      const y=MotionCore.lerp(options.from[1],options.to[1],u)+18*Math.sin(u*Math.PI);
+      if(pose.badge)pose.badge={...pose.badge,x:pose.badge.x+x-pose.x,y:pose.badge.y+y-pose.y};
+      pose.x=x;pose.y=y;
+    }
+    if(event.landingAngle!=null && pose.object){
+      pose.object.selection=1;
+      const blend=MotionCore.remap(seconds/release,.52,1);
+      pose.object.angle=MotionCore.lerp(pose.object.angle,event.landingAngle,blend*blend*(3-2*blend));
+    }
     if (event.pivot && pose.object) {
       const [dx,dy]=event.pivot, rad=pose.object.angle*Math.PI/180;
       const cos=Math.cos(rad)*pose.object.scale, sin=Math.sin(rad)*pose.object.scale;

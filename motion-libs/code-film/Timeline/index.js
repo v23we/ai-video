@@ -69,7 +69,7 @@ export function compile(events, shots, config = composition) {
         const pose = e.sample(local);
         state.set(e.target, pose);
         if (e.object && pose.object) state.set(e.object, { ...state.get(e.object), ...pose.object,
-          color: pose.color, selectionStyle: pose.selectionStyle });
+          owner:e.target, grip:pose.grip??0, color: pose.color, selectionStyle: pose.selectionStyle });
       } else {
         const next = { ...state.get(e.target) };
         for (const [key, value] of Object.entries(e.to ?? {})) {

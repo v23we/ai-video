@@ -12,12 +12,17 @@ export function objectsOf(scene) {
 export function mountScene(plane, scene) {
   const root = svg(plane, 'svg', { width: c.width, height: c.height, overflow: 'visible' });
   const updates = objectsOf(scene).map(([id, spec]) => {
+    spec.id=id;
     if (spec.type === 'cursor') {
       const draw = mountCursor(root, spec);
-      return state => draw(state.get(id) ?? spec.pose);
+      return (state,time,style,edits) => draw(state.get(id) ?? spec.pose,time,style,edits?.[id]);
     }
     const draw = mountObject(root, spec);
-    return state => draw({ ...spec.pose, ...state.get(id) });
+    return (state,time,style,edits) => {
+      const pose={ ...spec.pose,...state.get(id) };
+      pose.color=edits?.[pose.owner??(id==='title'?'orange':'')]?.cursor?.color??pose.color;
+      draw({...pose,glow:edits?.[id]?.glow,selectionStyle:{...pose.selectionStyle,...edits?.[id]?.selection}});
+    };
   });
-  return state => updates.forEach(draw => draw(state));
+  return (state,time,style,edits) => updates.forEach(draw => draw(state,time,style,edits));
 }

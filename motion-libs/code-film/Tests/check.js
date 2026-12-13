@@ -1,6 +1,6 @@
 import { story } from '../Story/index.js';
 import { shots as reel } from '../Shots/index.js';
-import { carries, layout, grip } from '../Tune/astra.js';
+import { carries, layout, grip, timing, opening } from '../Tune/astra.js';
 import { compile } from '../Timeline/index.js';
 import { cursorClip } from '../Motion/index.js';
 import { createEngine } from '../Composition/engine.js';
@@ -23,6 +23,8 @@ async function run() {
       curve: 'spring', from: { y: 500 }, to: { y: 400 }, duration: 1 },
   ];
   const film=compile(story.events,reel);
+  check([...$('lanes').querySelectorAll('.lane')].map(el=>el.id).join(',')===
+    'depthLane,subLane,cameraLane,secondaryLane,eventLane','track order');
   for (const [actor,part,start] of carries) {
     const e=film.byId.get('carry-'+part), [gx,gy]=grip[part]??[0,0];
     for(let t=start;t<start+e.milestones.release;t+=1/60){
@@ -30,10 +32,14 @@ async function run() {
       check(Math.hypot(o.x+gx*Math.cos(a)-gy*Math.sin(a)-p.x,
                        o.y+gx*Math.sin(a)+gy*Math.cos(a)-p.y)<.001,'grip '+part);
     }
-    const final=film.stateAt(4.5).get(part);
+    const final=film.stateAt(timing.type).get(part);
     check(Math.hypot(final.x-layout[part][0],final.y-layout[part][1])<.001,'drop '+part);
   }
-  const snapshots=[4.5,7.2,10.55,0,6.4,3.1,8.33,9.44,11.99].map(t=>[t,JSON.stringify([...film.stateAt(t)])]);
+  const tilted=film.stateAt(opening.fix-.1).get('title');
+  check(tilted.angle<0 && tilted.selection===1,'title waits for correction');
+  const aligned=film.stateAt(opening.fix+.65).get('title');
+  check(aligned.angle===0 && aligned.selection===0,'aligned title');
+  const snapshots=[timing.type,timing.close,timing.hold,0,6.4,3.1,8.33,9.44,11.99].map(t=>[t,JSON.stringify([...film.stateAt(t)])]);
   for (const [t,expected] of snapshots.reverse()) {
     check(JSON.stringify([...film.stateAt(t)])===expected,'seek '+t);
   }
@@ -71,12 +77,84 @@ async function run() {
   for (let i = 0; i < 50 && $('seek').valueAsNumber > 100; i++) await wait(50);
   $('play').click();
   check($('seek').valueAsNumber < 100, 'loop playback');
-  $('shot').selectedIndex = 1;
+  $('shot').value = 'type';
   $('shot').dispatchEvent(new Event('change'));
   check(window.inspectMotionFrame().shot === 'type', 'shot');
+  check($('eventLane').children.length===reel.length,'continuous event row');
+  check(!$('cameraLane').children.length&&!$('depthLane').children.length,'empty effect rows');
+  const editValue=(name,value)=>{
+    const field=document.querySelector('[name='+name+']');
+    field.value=value;
+    field.dispatchEvent(new Event('input'));
+  };
+  const previousEnd=+$('seek').max;
+  const previousStart=+$('seek').value;
+  editValue('length',132);
+  check(+$('seek').max===previousEnd+66,'ripple duration');
+  $('seek').value=previousStart+66;
+  $('seek').dispatchEvent(new Event('input'));
+  check(Math.abs(window.inspectMotionFrame().sourceTime-timing.type-.55)<.001,'retime event');
+  $('undoBlock').click();
+  check(+$('seek').max===previousEnd,'restore event');
+  $('newCamera').click();
+  $('addKey').click();
+  $('curve').value='linear';
+  $('curve').dispatchEvent(new Event('change'));
+  const seekFrame=f=>{
+    $('seek').value=f;
+    $('seek').dispatchEvent(new Event('input'));
+  };
+  seekFrame(previousStart+40);
+  editValue('x',740);
+  document.querySelector('#fields .fieldKey').click();
+  check(window.inspectMotionFrame().camera.x===740,'record existing key');
+  seekFrame(previousStart+90);
+  check(window.inspectMotionFrame().camera.x===740,'hold after camera clip');
+  $('holdAfter').click();
+  check(window.inspectMotionFrame().camera.x!==740,'restore authored camera');
+  $('holdAfter').click();
+  check(window.inspectMotionFrame().camera.x===740,'resume hold');
+  seekFrame(previousStart+20);
+  check(Math.abs(window.inspectMotionFrame().camera.x-640)<.001,'camera interpolation');
+  check($('cameraLane').querySelectorAll('em').length===2,'key markers');
+  $('nextKey').click();
+  $('deleteKey').click();
+  seekFrame(previousStart);
+  $('deleteKey').click();
+  $('cameraTrack').value='sub';
+  $('cameraTrack').dispatchEvent(new Event('change'));
+  $('newCamera').click();
+  editValue('zoom',1.5);
+  $('addKey').click();
+  const dual=window.inspectMotionFrame();
+  check(Math.abs(dual.camera.zoom-dual.mainCamera.zoom*1.5)<1e-6,'relative secondary zoom');
+  seekFrame(previousStart+90);
+  const outside=window.inspectMotionFrame();
+  check(outside.camera.zoom===outside.mainCamera.zoom,'secondary camera cannot spill');
+  seekFrame(previousStart);
+  $('removeBlock').click();
+  $('cameraTrack').value='camera';
+  $('cameraTrack').dispatchEvent(new Event('change'));
+  $('newDepth').click();
+  editValue('lens-radius',18);
+  check(document.querySelector('[name=lens-radius]').closest('label').title,'lens tooltip');
+  $('removeBlock').click();
+  $('newWiggle').click();
+  check($('wiggleTarget').value==='blue','default Wiggle target');
+  editValue('amplitude',37);
+  seekFrame(previousStart+30);
+  const blue=()=>document.querySelector('[data-pick=true] [data-asset=blue] > g > path').getAttribute('transform');
+  const moved=blue();
+  seekFrame(previousStart);
+  seekFrame(previousStart+30);
+  check(moved===blue(),'wiggle seek');
+  $('removeBlock').click();
+  check(blue()!==moved,'wiggle removed');
+  seekFrame(previousStart);
   const input = document.querySelector('[name=rx]');
   input.value = '13';
   input.dispatchEvent(new Event('input'));
+  await wait(180);
   for (let i = 0; i < 40 && !$('save').textContent.startsWith('已保存'); i++) await wait(50);
   check($('save').textContent.startsWith('已保存'), 'save');
   $('clean').click();

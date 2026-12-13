@@ -1,12 +1,14 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import { openBrowser } from '../../../motion-libs/exporter/chromium.mjs';
 import { serve, root } from '../Preview/server.mjs';
 import { composition as c } from '../Composition/settings.js';
+import { totalFrames } from '../Timeline/blocks.js';
+const duration=totalFrames(JSON.parse(await readFile(join(root,'Tune/overrides.json'),'utf8')))/c.fps;
 
 function ffmpeg() {
   if (process.env.FFMPEG_BIN) return process.env.FFMPEG_BIN;
@@ -46,14 +48,14 @@ async function encode(images, output, audio, first, count) {
 const { values: args } = parseArgs({ options: Object.fromEntries(
   ['from','to','at','frames','out','audio'].map(key => [key, { type: 'string' }])
 ) });
-const from = Number(args.from ?? 0), to = Number(args.to ?? c.duration);
+const from = Number(args.from ?? 0), to = Number(args.to ?? duration);
 const single = args.at !== undefined;
 const time = Number(args.at);
 const first = Math.ceil(from * c.fps - 1e-8), end = Math.ceil(to * c.fps - 1e-8);
-if (single && (args.from || args.to || args.frames || args.audio || !(time >= 0 && time < c.duration))) {
+if (single && (args.from || args.to || args.frames || args.audio || !(time >= 0 && time < duration))) {
   throw Error('--at 只接受合成范围内的单一时间，可配合 --out 保存 PNG');
 }
-if (!(from >= 0 && to <= c.duration && first < end)) throw Error('时间范围内没有有效帧');
+if (!(from >= 0 && to <= duration && first < end)) throw Error('时间范围内没有有效帧');
 if (args.frames && (args.audio || args.out)) throw Error('--frames 请单独指定目录');
 const output = resolve(args.frames || args.out || join(root, single ? 'out/frame.png' : 'out/film.mp4'));
 if (!args.frames && !output.endsWith(single ? '.png' : '.mp4')) throw Error('输出扩展名不匹配');

@@ -6,6 +6,7 @@ const { width: w, height: h } = c;
 export function guides(plane) {
   const host = document.createElement('div');
   host.className = 'layer';
+  host.style.transform='translate('+(540-w/2)+'px,'+(960-h/2)+'px)';
   plane.append(host);
   StudioGridBg.mount(host, {
     width: w, height: h, bleed: w, baseColor: 'transparent', paperGradient: 'none',
@@ -33,7 +34,7 @@ export function guides(plane) {
 }
 
 export function overview(plane, corners) {
-  const bounds = [[0,0],[w,h],...corners];
+  const bounds = [[540-w/2,960-h/2],[540+w/2,960+h/2],...corners];
   const extent = i => {
     const coords = bounds.map(p => p[i]);
     return [Math.min(...coords), Math.max(...coords)];
